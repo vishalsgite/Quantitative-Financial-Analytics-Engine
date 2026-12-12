@@ -1,5 +1,39 @@
 # Execution tracker
 
+## Prompt 10.2A architecture investigation
+
+- [x] Verify clean local and remote G3 baselines. MBDC `785257ec08adb97628bc7aacd681244799f97bad` and QFAE `b995087888ee179c4b799ed6343a20026a8be152`.
+- [x] Reproduce the two-route Kafka ingress fixture at 1,000/s with Java Flight Recorder and UTC. The isolated test exited 0.
+- [x] Compare read-committed stage visibility at 250/1,000/5,000 source/s and a separate logging control. Profile JVM roles and allocation, compare real PostgreSQL transaction grouping and run matched Java, Rust and C++ experiments against Decimal references.
+- [x] Record conditional live architecture, proposed designs and the finite implementation plan. Preserve QFAE serving sources, migrations and authority, and the MBDC baseline.
+
+The temporary working evidence directory is `qfae-102a`. Reproduce from the [test commands](../architecture/TESTING_STRATEGY.md#102a-benchmark-reproduction). Raw logs and JFR remain local. The sanitized delivery archive records the published revision and its verification.
+
+| Gate | Disposition | Evidence |
+| --- | --- | --- |
+| A01 | PASS | Both clean local and GitHub G3 baselines verified before edits. |
+| A02 | PASS | Identity, temporal, numerical, state, revision, durability and recovery catalogue tied to G3 regressions. |
+| A03 | PASS | Current ingress, three internal owner paths, workers, publication and SQL boundaries traced. |
+| A04 | PASS | Profiled and unprofiled L1 both accumulated backlog. Lower-rate, L2-burst and logging controls also drained after submission. |
+| A05 | PARTIAL | Stage visibility, bytes and sampled role data collected. Exact queue, CPU, transactions and store attribution for a complete eligible pipeline remains open. |
+| A06 | PASS | JFR execution, allocation, GC, I/O and monitor samples, plus profiler overhead sensitivity. |
+| A07 | PARTIAL | Kafka topology, fan-out, EOS, source retention refusal, RocksDB paths and broker samples reviewed. Transaction duration/count and changelog, skew and compaction costs require controlled isolation. |
+| A08 | PARTIAL | Pricing, eight Greeks, IV, realized volatility, surface and combined-shock attribution measured independently. Full chain/contract, parity and scenario-family measurements remain open. |
+| A09 | PASS | Rust scalar probe and in-process Java FFM experiment executed. Full native replacement remains unqualified. |
+| A10 | PASS | C++ scalar probe and in-process Java FFM experiment executed with fast-math disabled. Full native replacement remains unqualified. |
+| A11 | PASS | Flink, scaled Streams, native workers and hybrid deployment compared with clear evidence levels. Flink performance remains untested. |
+| A12 | PASS | Jackson and fixed binary compared on a bounded schema. Proposed SIMD, protocol and columnar choices evaluated by applicability. Full-contract format change remains gated. |
+| A13 | PASS | Real PostgreSQL immutable materializer timed at one and eight records per transaction with WAL and row reconciliation. Mixed projection capacity remains open. |
+| A14 | PARTIAL | Three production oracles reproduced. Both native scalar probes passed the ordinary price envelope on 534 cases while exposing near-zero cancellation. Broader numerical/status and semantic equivalence remains unqualified. |
+| A15 | PARTIAL | Hardware, sampled allocation, GC, ABI hazards and memory risks documented. Long-duration memory and resource stability remain untested. |
+| A16 | PASS | Conditional single-node, multi-worker and distributed resource model with workload and bottleneck prerequisites. |
+| A17 | PASS | Conditional A decision with scoped historical isolation. No alternative has stronger full-path evidence. |
+| A18 | PASS | Proposed HLD, LLD, bounds, state ownership and durability boundaries recorded. |
+| A19 | PASS | Dependency-ordered work packages with rollback and gates. No 10.2B implementation began. |
+| A20 | PASS | Applicable QFAE Maven verification, focused benchmark reruns and all three independent numerical oracles. Scoped skips recorded in the evidence. |
+| A21 | PASS | Canonical designs, decisions, tracking, gap analysis, testing, configuration and AI navigation updated. |
+| A22 | See delivery archive | Final Git publication and archive integrity are verified after this source commit. |
+
 ## G3 targeted correctness remediation
 
 - [x] Verify clean starting `main` and GitHub refs at MBDC `087938ac4f329cf9014e9842313c2294e9d0c04f` and QFAE `694c76b5b05bd5842c40decef3038c740cf8afdd`. Completed the pre-change QFAE default verify and focused MBDC PostgreSQL baseline.

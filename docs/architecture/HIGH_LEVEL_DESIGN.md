@@ -1,5 +1,32 @@
 # Service 2 high-level design
 
+## 10.2A proposed live architecture
+
+The [performance decision](TECHNOLOGY_DECISIONS.md#102a-architecture-decision) conditionally retains Java and Kafka Streams for the live data plane. The proposal prioritizes the measured ingress path and an independent SQL projection budget. G3 supplies the correctness and serving-authority baseline.
+
+```mermaid
+flowchart LR
+    M[MBDC normalized topics and reference endpoints]
+    J[Canonical admission and source journal]
+    S[Kafka task owned routing and market state]
+    K[Coherent cuts and Java valuation]
+    O[Read committed analytical observations]
+    P[Bounded SQL projection and progress]
+    D[Consumer eligibility and reproducibility contracts]
+    R[Reference refresh and correction replay]
+    H[Resource isolated pinned historical reader]
+    M --> J --> S --> K --> O --> P --> D
+    M --> R --> K
+    M --> H
+```
+
+- **Retain** MBDC inputs, shadow topic ownership, durable source coordinates, exactly-once task state, coherent cuts, Java model semantics, managed reference controls and the independent SQL projection.
+- **Optimize** ingress and state processing after measuring attributable decode, deduplication, append, restore and commit costs. Reduce redundant payload work before evaluating durable-boundary fusion. Optimize analytical work within its original captured cut. Budget projection independently.
+- **Introduce** benchmark-side correlation from eligible source coordinates to mandatory Kafka and SQL obligations. A coalesced decision needs an explicit terminal reason and the identity of its satisfying cut.
+- **Defer** engine replacement, public serialization changes, revised authority and Prompt 11 historical processing. A bounded pinned reader can exercise contention in a private namespace. Isolate live worker CPU, Kafka traffic, SQL connections and disk write budgets.
+
+Measure local, dedicated single-node, multi-worker and distributed configurations separately. Partition ownership can move with Kafka recovery. Gate any state or topology migration on source-prefix equivalence, correction replay and observed-prefix SQL checks. [Experiments and capacity model](PERFORMANCE_ARCHITECTURE.md#102a-experiments-and-capacity)
+
 This document applies to Quantitative Financial Analytics Engine (QFAE), Service 2.
 
 The shared Batch 2 numerical core is implemented and available to both established legacy adapters and the independent aligned-history handoff. Runtime topology scheduling and authoritative v2 publication remain target design. [Current numerical boundary](LOW_LEVEL_DESIGN.md#current-batch-2-numerical-boundary)

@@ -1,5 +1,36 @@
 # Testing and operational acceptance
 
+## 10.2A benchmark reproduction
+
+Use JDK 21, JFR, Maven, Python 3, a C++20 compiler and Rust 2024 for the probes. All payloads are synthetic. Run mixed workloads separately from the diagnostic profiling run. Capture offered rate, phase, queue backlog, processor clocks and exact committed output identities. Report cache, recorder and logging modes. The current load driver prepares observations before timing and uses a fixed wall-clock offer schedule. Read-committed fixture completion counts each source offset after both distinct routes. Production completion also requires mandated analytical dispositions and any required projected prefix.
+
+```powershell
+$bench = Join-Path $env:TEMP 'qfae-102a'
+New-Item -ItemType Directory -Force -Path $bench | Out-Null
+mvn -o '-Duser.timezone=UTC' '-Dtest=ShadowLoadTest' '-Dqfae.shadow.load-test=true' '-Dqfae.shadow.load-count=2000' '-Dqfae.shadow.load-rate=1000' test
+mvn -o '-Duser.timezone=UTC' '-Dtest=EuropeanKernelLoadTest,PointInTimeVolatilityTest,PointInTimeSurfaceTest' '-Dqfae.batch2.benchmark=true' '-Dqfae.batch3.benchmark=true' test
+python -B verification/performance/compare_kernels.py
+foreach ($batch in 2..4) { python "verification/batch${batch}_oracle.py" }
+```
+
+For JFR use the same ingress command with `"-DargLine=-Duser.timezone=UTC -XX:StartFlightRecording=filename=$bench/ingress.jfr,settings=profile,dumponexit=true"`. Run `jfr summary` and then `jfr print --json --events jdk.ExecutionSample,jdk.ObjectAllocationSample,jdk.GarbageCollection,jdk.FileWrite,jdk.SocketWrite,jdk.JavaMonitorEnter "$bench/ingress.jfr"`. Feed the redirected JSON to `python -B verification/performance/summarize_jfr.py` with the optional UTC sample window. Keep raw profiles and logs local. Compare the planned 250/1,000/5,000 source/s short runs and use a separate WARN-only Logback override as a logging control. These are diagnostic experiments, with a shared process for the driver, embedded KRaft and Streams.
+
+Use a dedicated PostgreSQL test database that permits Flyway setup and cleanup. For example, run `mvn -o '-Duser.timezone=UTC' '-Dtest=ShadowChainProjectionPostgresTest' '-Dqfae.chain.projection-test=true' "-Dqfae.chain.jdbc-url=$env:QFAE_TEST_JDBC_URL" '-Dqfae.chain.projection-benchmark-count=1200' '-Dqfae.chain.projection-benchmark-group=8' test`. Repeat with group 1. The fixture excludes the Kafka listener's transport/lag and measures grouped calls to the same materializer, including the transaction, latest writes and WAL advance. Group wall time is the latency of the whole committed group.
+
+For the wire experiment use `mvn -o dependency:build-classpath "-Dmdep.outputFile=$bench/classpath.txt"`, then `$cp=(Get-Content "$bench/classpath.txt" -Raw).Trim()`. Compile `javac -cp $cp -d $bench verification/performance/WireProbe.java` and run `java -cp "$bench;$cp" WireProbe`. These experiments have no production dependencies beyond the project's existing libraries. Keep the dependency classpath out of shared evidence.
+
+For an isolated Windows FFM experiment compile the same C++ and Rust sources as libraries. Java 21 preview support applies to this probe only.
+
+```powershell
+g++ -std=c++20 -O3 -fno-fast-math -ffp-contract=off -shared verification/performance/kernel_probe.cpp -o "$bench/qfae_cpp_probe.dll"
+rustc --crate-type cdylib --edition 2024 -C opt-level=3 verification/performance/kernel_probe.rs -o "$bench/qfae_rust_probe.dll"
+javac --release 21 --enable-preview -d $bench verification/performance/ForeignCallProbe.java
+java --enable-preview --enable-native-access=ALL-UNNAMED -cp $bench ForeignCallProbe "$bench/qfae_rust_probe.dll" Rust
+java --enable-preview --enable-native-access=ALL-UNNAMED -cp $bench ForeignCallProbe "$bench/qfae_cpp_probe.dll" C++
+```
+
+Run the full applicable `mvn verify` with isolated Kafka/projection flags. Use the [invariant catalogue](PERFORMANCE_ARCHITECTURE.md#current-data-path-and-invariant-catalogue) for comparisons and the [workload ladder](PERFORMANCE_ARCHITECTURE.md#workloads-and-qualification) for throughput qualification. Preserve G3 calendar and restored-IV regressions and the real Kafka ownership-transfer and failed-send tests.
+
 For G3, exercise managed bootstrap and exact-date revision on the authenticated reference fixture with Kafka and PostgreSQL. The daily topology fixture checks non-anchor closure, transport failure, replacement coverage and numerical recovery. The IV history fixture serializes the e58d06b record shape and verifies the rank and percentile using independently chosen inputs. Run Kafka/SQL opt-ins on isolated resources. The Linux database fixture uses UTC in the test JVM to avoid Windows-only time zone aliases.
 
 ## Managed replay and correction fences

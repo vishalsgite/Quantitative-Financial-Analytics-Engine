@@ -95,7 +95,10 @@ class ShadowChainProjectionPostgresTest {
             assertEquals(4, jdbc.queryForObject("SELECT count(*) FROM shadow_chain_observation", Integer.class));
             verifyImmutableContractProjection(jdbc, transaction, topic, scope, instrument, expires, cut, corrected, newer);
             int benchmark = Integer.getInteger("qfae.chain.projection-benchmark-count", 0);
-            if (benchmark != 0) measureProjection(jdbc, transaction, topic, scope, instrument, expires, cut, benchmark);
+            if (benchmark != 0) {
+                int group = Integer.getInteger("qfae.chain.projection-benchmark-group", 1);
+                measureProjection(jdbc, transaction, topic, scope, instrument, expires, cut, benchmark, group);
+            }
             verifyTermStructure(jdbc, topic.replace(".v2-chain", "-term.v2-chain"), instrument, cut, expires);
             verifyLaterKnowledgeWithdrawal(jdbc, transaction, topic, cut, expires);
         } finally {
@@ -235,8 +238,9 @@ class ShadowChainProjectionPostgresTest {
     }
 
     private static void measureProjection(JdbcTemplate jdbc, TransactionTemplate transaction, String topic, String scope,
-                                          UUID instrument, Instant expiry, Instant base, int count) {
+                                          UUID instrument, Instant expiry, Instant base, int count, int groupSize) {
         assertTrue(count >= 100 && count <= 10_000);
+        assertTrue(groupSize >= 1 && groupSize <= 64 && count % groupSize == 0);
         var payloads = new String[count + 64];
         for (int i = 0; i < payloads.length; i++) {
             var cut = base.plusSeconds(i + 10);
@@ -248,13 +252,16 @@ class ShadowChainProjectionPostgresTest {
                     jdbc, ShadowFoundationTest.JSON, topic, scope, payload));
         }
         String walStart = jdbc.queryForObject("SELECT pg_current_wal_insert_lsn()::text", String.class);
-        long[] samples = new long[count];
+        long[] samples = new long[count / groupSize];
         long started = System.nanoTime();
-        for (int i = 0; i < count; i++) {
-            String payload = payloads[i + 64];
+        for (int i = 0; i < samples.length; i++) {
+            int start = i * groupSize + 64;
             long before = System.nanoTime();
-            transaction.executeWithoutResult(tx -> ShadowChainProjection.materialize(
-                    jdbc, ShadowFoundationTest.JSON, topic, scope, payload));
+            transaction.executeWithoutResult(tx -> {
+                for (int j = start; j < start + groupSize; j++) {
+                    ShadowChainProjection.materialize(jdbc, ShadowFoundationTest.JSON, topic, scope, payloads[j]);
+                }
+            });
             samples[i] = System.nanoTime() - before;
         }
         long elapsed = System.nanoTime() - started;
@@ -263,8 +270,10 @@ class ShadowChainProjectionPostgresTest {
         assertEquals(new UUID(2, payloads.length), jdbc.queryForObject("SELECT event_id FROM shadow_chain_latest", UUID.class));
         java.util.Arrays.sort(samples);
         System.out.printf(java.util.Locale.ROOT,
-                "CHAIN_SQL count=%d commits_per_sec=%.1f p50_ms=%.3f p95_ms=%.3f p99_ms=%.3f p99_9_ms=%.3f max_ms=%.3f wal_bytes=%d%n",
-                count, count * 1e9 / elapsed, millis(samples, .5), millis(samples, .95), millis(samples, .99),
+                "CHAIN_SQL count=%d group=%d rows_per_sec=%.1f commits_per_sec=%.1f p50_ms=%.3f p95_ms=%.3f "
+                        + "p99_ms=%.3f p99_9_ms=%.3f max_ms=%.3f wal_bytes=%d%n",
+                count, groupSize, count * 1e9 / elapsed, samples.length * 1e9 / elapsed,
+                millis(samples, .5), millis(samples, .95), millis(samples, .99),
                 millis(samples, .999), millis(samples, 1), wal);
     }
 

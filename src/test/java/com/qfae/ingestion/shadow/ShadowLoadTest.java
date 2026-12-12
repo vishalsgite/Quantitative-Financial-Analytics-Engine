@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -80,18 +81,27 @@ class ShadowLoadTest {
                 long[] sentAt = new long[count];
                 long[] lastShardSeen = new long[count];
                 int[] shardsSeen = new int[count];
+                String[] firstRoute = new String[count];
+                var stages = new HashMap<String, long[]>();
+                for (String stage : List.of("ingress", "router", "context", "shard")) {
+                    stages.put(stage, new long[count]);
+                }
+                long[] stageBytes = new long[4];
+                var stageOrder = List.of("ingress", "router", "context", "shard");
                 long start = System.nanoTime();
                 long cpuStart = ProcessHandle.current().info().totalCpuDuration().orElse(Duration.ZERO).toMillis();
                 long allocatedStart = totalAllocation();
                 long gcStart = gcMillis();
                 int sent = 0;
                 int committedShards = 0;
+                int completed = 0;
                 int journals = 0;
                 int unexpected = 0;
                 int outsideHistory = 0;
                 long journalBytes = 0;
                 long lastOutput = start;
                 long completedAtLastSubmission = -1;
+                long coordinatesAtLastSubmission = -1;
                 long deadline = start + Duration.ofSeconds(90).toNanos()
                         + (long) count * 1_000_000_000L / rate;
                 while (System.nanoTime() < deadline && (journals < count || committedShards < 2 * count)) {
@@ -99,7 +109,10 @@ class ShadowLoadTest {
                         sentAt[sent] = System.nanoTime();
                         producer.send(new ProducerRecord<>(TICKS, 0, NOW.toEpochMilli(), SPOT.toString(), events.get(sent)));
                         sent++;
-                        if (sent == count) completedAtLastSubmission = committedShards;
+                        if (sent == count) {
+                            completedAtLastSubmission = committedShards;
+                            coordinatesAtLastSubmission = completed;
+                        }
                     }
                     for (var record : reader.poll(Duration.ofMillis(1))) {
                         if (record.topic().equals(topics.journal())) {
@@ -108,6 +121,12 @@ class ShadowLoadTest {
                             continue;
                         }
                         var progress = JSON.readValue(record.value(), ShadowTopology.Progress.class);
+                        int index = Math.toIntExact(progress.source().offset());
+                        long observedAt = System.nanoTime();
+                        long[] stageTimes = stages.get(progress.stage());
+                        assertThat(stageTimes).isNotNull();
+                        stageTimes[index] = observedAt - sentAt[index];
+                        stageBytes[stageOrder.indexOf(progress.stage())] += record.serializedValueSize();
                         if (progress.disposition() == CanonicalObservation.Reason.OUTSIDE_QUOTE_HISTORY
                                 && progress.stage().equals("shard")) {
                             outsideHistory++;
@@ -116,10 +135,14 @@ class ShadowLoadTest {
                             unexpected++;
                         }
                         if (progress.stage().equals("shard")) {
-                            int index = Math.toIntExact(progress.source().offset());
-                            shardsSeen[index]++;
+                            assertThat(progress.route()).isNotBlank();
+                            if (++shardsSeen[index] == 1) firstRoute[index] = progress.route();
+                            else {
+                                assertThat(progress.route()).isNotEqualTo(firstRoute[index]);
+                                completed++;
+                            }
                             committedShards++;
-                            lastOutput = lastShardSeen[index] = System.nanoTime();
+                            lastOutput = lastShardSeen[index] = observedAt;
                         }
                     }
                     if (sent < count) {
@@ -129,6 +152,7 @@ class ShadowLoadTest {
                 assertThat(journals).isEqualTo(count);
                 assertThat(committedShards).isEqualTo(2 * count);
                 assertThat(shardsSeen).containsOnly(2);
+                assertThat(completed).isEqualTo(count);
                 assertThat(unexpected).isZero();
                 long sourceBytes = events.stream().mapToLong(value -> value.length).sum();
                 long[] latency = new long[count];
@@ -158,6 +182,18 @@ class ShadowLoadTest {
                         completedAtLastSubmission, Math.max(0, lastOutput - sentAt[count - 1]) / 1e6,
                         allocatedStart < 0 || allocatedEnd < 0 ? -1 : allocatedEnd - allocatedStart, gcMillis() - gcStart,
                         routed.count());
+                System.out.printf(java.util.Locale.ROOT,
+                        "SHADOW_COORDINATES complete=%d complete_at_offer_end=%d coordinates_per_sec=%.1f%n",
+                        completed, coordinatesAtLastSubmission, completed * 1e9 / (lastOutput - start));
+                for (int i = 0; i < stageOrder.size(); i++) {
+                    String stage = stageOrder.get(i);
+                    long[] arrival = stages.get(stage);
+                    java.util.Arrays.sort(arrival);
+                    assertThat(arrival[0]).isPositive();
+                    System.out.printf(java.util.Locale.ROOT,
+                            "SHADOW_STAGE stage=%s progress_bytes=%d source_to_observed_p50_ms=%.2f p99_ms=%.2f%n",
+                            stage, stageBytes[i], percentile(arrival, .50), percentile(arrival, .99));
+                }
                 runtime.stop();
                 var source = new TopicPartition(TICKS, 0);
                 String group = namespace + "-v1-" + plan.epoch();

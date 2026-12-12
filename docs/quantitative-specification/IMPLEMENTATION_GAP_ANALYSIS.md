@@ -136,3 +136,6 @@ Source inspections use `src/main/java/com/qfae` and `src/test/java/com/qfae`. Th
 ### Owner decisions before operational acceptance
 
 Approve cohort and official session/spec coverage (including Cas cutovers), rate/yield assumptions and benchmark hardware/SLOs. Decide minimum chain coverage and spread/staleness thresholds, approved LTP/fallback use, market-anchored versus fixed-model attribution, and which modes require exact historical data. Release scope requiring public effective specs/weights or complete archived rolling updates needs an independent decision. See [FR priorities](FUNCTIONAL_REQUIREMENTS.md).
+## 10.2A qualification gaps
+
+G3 correctness evidence remains the baseline. This phase reproduced a queue before analytical valuation, measured standalone numerical and SQL workloads, and kept the existing serving architecture. Required follow-up evidence includes eligible source-to-SQL completion, integrated latency attribution and steady-state scale and recovery. External provider qualification and Prompt 11 bulk work have separate gates. [Measured architecture scope](../architecture/PERFORMANCE_ARCHITECTURE.md#102a-experiments-and-capacity)

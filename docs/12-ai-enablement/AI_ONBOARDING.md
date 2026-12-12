@@ -1,5 +1,7 @@
 # AI onboarding
 
+For QFAE performance work, start with the [10.2A decision](../architecture/TECHNOLOGY_DECISIONS.md#102a-architecture-decision), [invariant catalogue and results](../architecture/PERFORMANCE_ARCHITECTURE.md#102a-experiments-and-capacity) and [reproduction commands](../architecture/TESTING_STRATEGY.md#102a-benchmark-reproduction). Code under `verification/performance` is experimental. Preserve the independent Kafka and SQL durability boundaries and require complete eligible source obligations before reporting end-to-end throughput. Work from the tracker and obtain separate authorization before implementing proposed 10.2B packages.
+
 The G3 worker keeps calendar contradiction and missing coverage distinct. Use the stored daily slots, the authoritative covered days and both their knowledge boundaries. IV comparisons cannot treat unmapped restored samples as evidence. See the [data contracts](../architecture/DATA_AND_EVENT_CONTRACTS.md#candle-recovery-and-daily-session-evidence).
 
 This document applies to Quantitative Financial Analytics Engine (QFAE), Service 2.

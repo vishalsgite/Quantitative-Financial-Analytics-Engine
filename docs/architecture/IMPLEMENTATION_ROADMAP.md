@@ -1,5 +1,19 @@
 # Service 2 implementation roadmap
 
+## Proposed 10.2B work packages
+
+This is a conditional implementation plan. Owner authorization and the measurement prerequisites in the [decision](TECHNOLOGY_DECISIONS.md#102a-architecture-decision) still apply. Source paths below are relative to `src/main/java/com/qfae` unless stated otherwise.
+
+| Order | Purpose and files | Compatibility, verification and rollback |
+| --- | --- | --- |
+| B1 baseline | Extend `ShadowLoadTest` and `ShadowKafkaRuntimeTest` in `src/test/java/com/qfae/ingestion/shadow` into an isolated, paced W01/W03/W04 runner. Track partition/offset to complete required route sets, cuts, read-committed publications and observed-prefix SQL. Record broker, store and projected-row counters and a fixed resource envelope. | Preserve serving inputs and output schemas. Require independently repeatable experiments at two rates, reconciliation of all admitted coordinates and reason counts, monotonic commit progress and hard restart/peer transfer. Roll back test harness only. |
+| B2 ingress | Profile `ingestion/shadow/MbdcObservationDecoder.java`, `ShadowTopology.java` and `ShadowRuntime.java`. Retain all existing durable boundaries while testing redundant serialization, bounded local state reuse and safe task/partition placement. Remove duplicate copies only when bytes and lineage are equivalent. | Compare bounded runs before/after using the same workload and durability. Require zero terminal-set and accepted-revision differences, same correction and fail-closed decisions, correct topic and retention fencing, and lower cost in the targeted stage. Feature flag byte-path trials. Changed state formats use compatible private epochs and retain a known-good consumer checkpoint. |
+| B3 calculation | Measure and optimize `ingestion/shadow/ChainCutCoordinator.java`, `VolatilityCutWork.java`, `LiveIvHistory.java`, `pricing/blackscholes/BlackScholesFormula.java` and their existing callers. Reuse prepared contexts and skip duplicated work only within coherent evidence boundaries. | Verify all independent oracles, source-match checks, IV retention/revision and daily calendar retractions, chain/contract equivalence and temporal replay. Measure per-family throughput and tails, work by cohort and recovered ownership. Roll back by selecting the previous pure Java path. |
+| B4 projection | Test bounded grouping and lock/WAL pressure in `ingestion/shadow/ShadowChainProjection.java` and `ShadowChainProjectionPostgresTest.java`. Maintain read-committed consumption and independently budget SQL lag. | Compare with a single-row transaction on identical immutable inputs. Require identical conflicts, latest heads, eligible observations and prefix reconciliation after retries and hard restart. Keep per-record application as the rollback and preserve historical records. |
+| B5 integration | Run W02 scale/skew, W05 pinned read contention and W04 recovery on a dedicated single node then on a separated multi-worker profile. Sweep one resource or setting at a time before escalating the ladder. | Maintain one serving authority, durable markers and replay equivalence. Require no unaccounted work, bounded resource use, accurate result denominators and qualified latency. 10.2C owns longer qualification/soak and broader failure drills. Revert only private experimental topology and settings. |
+
+Reopen a native or Flink trial only if reproduced stage attribution shows the corresponding software boundary dominates and a matched implementation proves measured benefit under the full invariant catalogue. No production topic, schema migration or MBDC change follows from this plan alone.
+
 ## Pre-10.2A decision and order
 
 G3 closes the three scoped correctness fixes and the representative synthetic acceptance gate. Production serving and sustained throughput qualification have their own gates. See the [G3 tracker](../11-roadmap/EXECUTION_TRACKER.md#g3-targeted-correctness-remediation).

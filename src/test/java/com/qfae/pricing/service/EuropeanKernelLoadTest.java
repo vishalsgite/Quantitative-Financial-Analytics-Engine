@@ -39,6 +39,16 @@ class EuropeanKernelLoadTest {
         profile("iv", 128, i -> solver.solve(inputs[i], ivTargets[i]).iterations());
         profile("three-iv-trials", 128, i -> solver.solve(inputs[i], ivTargets[i] - .001).iterations()
                 + solver.solve(inputs[i], ivTargets[i]).iterations() + solver.solve(inputs[i], ivTargets[i] + .001).iterations());
+        var shocked = new Input[inputs.length];
+        for (int i = 0; i < inputs.length; i++) {
+            var before = inputs[i];
+            shocked[i] = new Input(before.model(), before.call(), before.underlying() + 3, before.strike(),
+                    before.time() * .98, before.rate() + .0001, before.yield());
+        }
+        profile("combined-shock-attribution", 128, i -> {
+            var change = PremiumAttribution.change(inputs[i], vol(i), shocked[i], vol(i) + .002);
+            return change.exactModelChange() + change.approximationResidual();
+        });
         int[] iterations = new int[inputs.length];
         for (int i = 0; i < inputs.length; i++) iterations[i] = solver.solve(inputs[i], ivTargets[i]).iterations();
         Arrays.sort(iterations);

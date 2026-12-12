@@ -1,5 +1,18 @@
 # Service 2 low-level design
 
+## 10.2A implementation boundaries for the proposed design
+
+| Decision | Component and boundary | Implementation guard and measurement |
+| --- | --- | --- |
+| Retain | `MbdcObservationDecoder`, `ShadowTopology.Ingress`, private canonical journal | Qualify identities, schema, exact numbers and time domains. Time decode and publication visibility independently. |
+| Optimize | `ShadowTopology.Router`, `ContextOwner`, `ShardOwner` and their stores, owned by `ShadowRuntime` tasks | Measure encoding, hashing, reads, writes, broker bytes, partition skew and commit wait. Reuse immutable bytes in an owner or during same-scope fan-out. Bound caches. A changed store or record format requires a compatible generation and rollback. |
+| Optimize | `CausalCutControl`, `ChainCutCoordinator`, `VolatilityCutWork`, `LiveIvHistory`, existing pricing and volatility packages | Preserve original market cut and eligible knowledge cut. Reuse calculations only for equivalent inputs and obligations. Bound queued cuts and captured state by size and age. Preserve correction precedence, links, precision and expiry gating. |
+| Optimize | `ShadowChainProjection` and independent read-committed consumers | Compare bounded ordered transaction groups. Advance progress after durable row writes. Retain transaction abort, duplicate replay, conflict rejection and separation of current/latest/observed-prefix reads. |
+| Introduce | Benchmark-side counters for immutable source coordinates, terminal route sets, cut obligations and projected IDs | Correlate bounded synthetic fixtures exactly. Aggregate steady metrics using bounded labels. Measure p50/p95/p99/p99.9, growth and drain. |
+| Defer | Rust/C++ ABI, internal binary contract, alternate engine and durable-stage fusion | If reopened, bound owned buffers and timeouts, pin field layout and status mapping, prove OTM stability, deterministic replay, isolated failure and measured batch benefit. |
+
+Streams commits the offsets, outputs and state associated with each Kafka processing transaction. PostgreSQL materialization commits independently before listener acknowledgement. A delayed projection may still have incomplete parent, child or prefix evidence after Kafka commit. Recovery and replacement preserve the actual predecessor and original quote evidence. Keep upstream HTTP off market threads. [Proposed work packages](IMPLEMENTATION_ROADMAP.md#proposed-102b-work-packages)
+
 
 G3 uses the existing control-plane refresh worker and authenticated MBDC latest-applicable rate lookup. `ShadowTopology.applyDailyCalendar` validates bounded covered days and the volatility worker compares them against its retained slots before changing a head. `ChainCutCoordinator` stages predecessor-owned IV removals with the chain/contract publications in the Kafka Streams transaction. Immutable PostgreSQL projections remain a separate read-committed boundary. No state store names or Flyway migrations changed. [Data contracts](DATA_AND_EVENT_CONTRACTS.md)
 

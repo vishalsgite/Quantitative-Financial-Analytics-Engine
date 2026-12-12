@@ -1,5 +1,11 @@
 # Changelog
 
+## Prompt 10.2A performance architecture investigation
+
+- Record bounded ingress, JFR, numerical, native ABI, serialization and independent PostgreSQL measurements and the conditional architecture decision.
+- Extend isolated benchmarks with source-coordinate completion, stage visibility and grouped transaction measurements. Add reproducible probes outside serving source.
+- Document the dependent 10.2B work packages and outstanding full-path measurement gates.
+
 ## G3 targeted correctness remediation
 
 - Use MBDC's latest-applicable pricing endpoint for managed bootstrap, preserving exact-date historical reconciliation and distinct source clocks.
