@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
@@ -18,6 +20,7 @@ import org.apache.kafka.streams.state.WindowStore;
 /** Existing volatility kernels run outside shard admission on immutable selected candle inputs. */
 final class VolatilityCutWork extends ContextualProcessor<String, byte[], String, byte[]> {
     static final String REVISIONS = "live-volatility-revisions-v2";
+    static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Kolkata");
     record Policy(UUID instrument, String timeFrame, int bars, double periodsPerYear) {
         Policy {
             if (instrument == null || timeFrame == null
@@ -27,16 +30,23 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
             }
         }
     }
+    record CalendarDay(Instant start, Instant end, Instant recordedAt) {
+        boolean contradicts(PointInTimeVolatility.Slot slot) {
+            return !slot.start().equals(start) || !slot.end().equals(end);
+        }
+    }
     record Intent(String epoch, PointInTimeVolatility.Request request, List<CanonicalObservation> candles,
-                  Map<Instant, Integer> disputes, List<UUID> calendarEvidence, Instant calendarRecordedAt) {
+                  Map<Instant, Integer> disputes, List<UUID> calendarEvidence, Instant calendarRecordedAt,
+                  Instant calendarKnownBy, Map<LocalDate, CalendarDay> coveredDays, boolean incompleteCalendar) {
         Intent(String epoch, PointInTimeVolatility.Request request, List<CanonicalObservation> candles,
                Map<Instant, Integer> disputes) {
-            this(epoch, request, candles, disputes, List.of(), null);
+            this(epoch, request, candles, disputes, List.of(), null, null, Map.of(), false);
         }
         Intent {
             candles = List.copyOf(candles);
             disputes = Map.copyOf(disputes);
             calendarEvidence = calendarEvidence == null ? List.of() : List.copyOf(calendarEvidence);
+            coveredDays = coveredDays == null ? Map.of() : Map.copyOf(coveredDays);
         }
         String policy() {
             if (request.basis() == PointInTimeVolatility.Basis.SUCCESSIVE_TRADING_SESSIONS) {
@@ -47,7 +57,9 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
         String key() { return request.instrument() + "/" + request.provider() + "/" + request.marketCut() + "/" + policy(); }
     }
     record Evidence(int sequence, String digest, boolean conflicting) {}
-    record Head(Instant knownAt, UUID eventId, UUID revisionId, Map<String, Evidence> evidence, Instant calendarRecordedAt) {}
+    record Head(Instant knownAt, UUID eventId, UUID revisionId, Map<String, Evidence> evidence, Instant calendarRecordedAt,
+                Instant calendarKnownBy, List<UUID> calendarEvidence, List<PointInTimeVolatility.Slot> dailySlots,
+                boolean calendarUnavailable) {}
     record Envelope(int schemaVersion, String eventType, String authority, String logicalKey, UUID eventId,
                     UUID revisionId, UUID supersedesEventId, Instant cutoffAt, Instant knowledgeCut,
                     Instant calculatedAt, Instant durablyAvailableAt, boolean eligibleForPointInTime,
@@ -99,6 +111,7 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
         long window = request.marketCut().toEpochMilli();
         var existing = revisions.fetch(record.key(), window);
         var past = existing == null ? null : read(existing);
+        if (work.incompleteCalendar() && (past == null || !contradicts(work, past))) return;
         if (past != null && !advances(past, work, proof)) return;
         boolean disputed = proof.values().stream().anyMatch(Evidence::conflicting);
         var result = disputed ? PointInTimeVolatility.conflicting(request) : calculation.calculate(request, work.candles());
@@ -113,11 +126,41 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
                 null, false, request.referenceGeneration(), result.formulaVersion(), config, work.epoch(), inputs,
                 result, result.coverage(), work.calendarEvidence().isEmpty() ? null : work.calendarEvidence());
         context().forward(new Record<>(record.key(), encode(envelope), record.timestamp()), "volatility-shadow-v2");
-        revisions.put(record.key(), encode(new Head(request.knowledgeCut(), event, revision, proof, work.calendarRecordedAt())), window);
+        var dailySlots = work.incompleteCalendar() ? past.dailySlots()
+                : work.calendarRecordedAt() == null ? null : request.expected();
+        revisions.put(record.key(), encode(new Head(request.knowledgeCut(), event, revision,
+                work.incompleteCalendar() ? past.evidence() : proof, work.calendarRecordedAt(),
+                work.calendarKnownBy(), work.calendarEvidence(), dailySlots, work.incompleteCalendar())), window);
+    }
+
+    private boolean contradicts(Intent work, Head past) {
+        var marketCut = work.request().marketCut();
+        var anchor = work.coveredDays().get(marketCut.minusNanos(1).atZone(MARKET_ZONE).toLocalDate());
+        if (anchor != null && !marketCut.equals(anchor.end())) return true;
+        if (past.dailySlots() != null) {
+            return past.dailySlots().stream().anyMatch(slot -> {
+                var day = work.coveredDays().get(slot.start().atZone(MARKET_ZONE).toLocalDate());
+                return day != null && day.contradicts(slot);
+            });
+        }
+        // Pre-G3 heads retained admitted starts but no calendar slot ends. A newer observed
+        // calendar row replacing that date cannot certify the old interval.
+        return past.evidence().keySet().stream().map(Instant::parse).anyMatch(start -> {
+            var day = work.coveredDays().get(start.atZone(MARKET_ZONE).toLocalDate());
+            return day != null && (!start.equals(day.start())
+                    || past.calendarRecordedAt() != null && day.recordedAt().isAfter(past.calendarRecordedAt()));
+        });
     }
 
     private boolean advances(Head past, Intent work, Map<String, Evidence> proof) {
         if (past.knownAt().isAfter(work.request().knowledgeCut())) return false;
+        if (past.calendarKnownBy() != null) {
+            if (work.calendarKnownBy() == null || work.calendarKnownBy().isBefore(past.calendarKnownBy())) return false;
+            if (!work.calendarEvidence().equals(past.calendarEvidence())) {
+                return work.calendarKnownBy().isAfter(past.calendarKnownBy());
+            }
+            if (work.incompleteCalendar() || past.calendarUnavailable()) return false;
+        }
         if (past.calendarRecordedAt() != null) {
             if (work.calendarRecordedAt() == null || work.calendarRecordedAt().isBefore(past.calendarRecordedAt())) return false;
             if (work.calendarRecordedAt().isAfter(past.calendarRecordedAt())) return true;
@@ -141,6 +184,13 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
         if (request.basis() == PointInTimeVolatility.Basis.SUCCESSIVE_TRADING_SESSIONS
                 && (work.calendarEvidence().size() < request.expected().size() || work.calendarEvidence().size() > 64
                     || work.calendarRecordedAt() == null || work.calendarRecordedAt().isAfter(request.knowledgeCut()))) return null;
+        if (work.incompleteCalendar() && (request.basis() != PointInTimeVolatility.Basis.SUCCESSIVE_TRADING_SESSIONS
+                || work.calendarKnownBy() == null || work.coveredDays().isEmpty() || !request.expected().isEmpty())) return null;
+        if (work.calendarKnownBy() != null && (work.calendarKnownBy().isAfter(request.knowledgeCut())
+                || work.calendarRecordedAt() == null || work.calendarRecordedAt().isAfter(work.calendarKnownBy())
+                || work.coveredDays().size() != work.calendarEvidence().size()
+                || work.coveredDays().values().stream().anyMatch(day -> day.recordedAt() == null
+                        || day.recordedAt().isAfter(work.calendarKnownBy())))) return null;
         if (request.expected().size() > 32 || work.candles().size() + work.disputes().size() > 32) return null;
         var slots = new java.util.HashMap<Instant, Instant>();
         for (var slot : request.expected()) slots.put(slot.start(), slot.end());

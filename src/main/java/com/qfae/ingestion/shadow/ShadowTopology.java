@@ -937,10 +937,11 @@ final class ShadowTopology {
                 return;
             }
             var expectedDate = q.endDate().minusDays(covered.size() - 1L);
-            var zone = java.time.ZoneId.of("Asia/Kolkata");
+            var zone = VolatilityCutWork.MARKET_ZONE;
             Instant latestEvidence = Instant.EPOCH;
             var slots = new java.util.ArrayList<com.qfae.volatility.realized.PointInTimeVolatility.Slot>();
             var evidence = new java.util.ArrayList<UUID>();
+            var days = new java.util.LinkedHashMap<java.time.LocalDate, VolatilityCutWork.CalendarDay>();
             for (var day : covered) {
                 var recorded = Instant.parse(day.path("recordedAt").asText());
                 var id = UUID.fromString(day.path("evidenceId").asText());
@@ -960,21 +961,20 @@ final class ShadowTopology {
                         throw new IllegalArgumentException("Trading session outside attested date");
                     }
                     slots.add(new com.qfae.volatility.realized.PointInTimeVolatility.Slot(start, end, id.toString()));
-                }
+                    days.put(expectedDate, new VolatilityCutWork.CalendarDay(start, end, recorded));
+                } else days.put(expectedDate, new VolatilityCutWork.CalendarDay(null, null, recorded));
                 expectedDate = expectedDate.plusDays(1);
             }
             var anchorDay = covered.get(covered.size() - 1);
             boolean contradicted = "CLOSED".equals(anchorDay.path("type").asText())
                     || !q.marketCut().equals(Instant.parse(anchorDay.path("end").asText()));
-            if (!contradicted && !complete) {
-                dailyUnavailable(q, "DAILY_CALENDAR_UNAVAILABLE");
-                return;
-            }
+            boolean incomplete = contradicted || !complete;
+            if (incomplete) dailyUnavailable(q, "DAILY_CALENDAR_UNAVAILABLE");
             var policies = volatilityPolicies.getOrDefault(q.instrument(), List.of());
             var known = result.acquiredAt();
             var candles = new java.util.ArrayList<CanonicalObservation>();
             var disputes = new java.util.TreeMap<Instant, Integer>();
-            if (contradicted) slots.clear();
+            if (incomplete) slots.clear();
             else {
                 if (slots.size() != q.count()) throw new IllegalArgumentException("Calendar session count differs");
                 var anchor = references.bindingAt(q.instrument(), q.provider(), slots.getLast().start(), q.knownBy());
@@ -988,7 +988,8 @@ final class ShadowTopology {
                         references.generation(), "live-journal/" + plan.epoch(), "ONE_DAY/" + policy.bars(), "ONE_DAY",
                         com.qfae.volatility.realized.PointInTimeVolatility.Basis.SUCCESSIVE_TRADING_SESSIONS,
                         q.marketCut(), known, policy.periodsPerYear(), slots);
-                var work = new VolatilityCutWork.Intent(plan.epoch(), request, candles, disputes, evidence, latestEvidence);
+                var work = new VolatilityCutWork.Intent(plan.epoch(), request, candles, disputes, evidence, latestEvidence,
+                        q.knownBy(), days, incomplete);
                 send("volatility-work-v1", work.key(), work, now.toEpochMilli());
             }
         }

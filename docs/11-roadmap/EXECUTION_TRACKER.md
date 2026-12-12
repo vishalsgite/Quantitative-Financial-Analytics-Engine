@@ -1,5 +1,43 @@
 # Execution tracker
 
+## G3 targeted correctness remediation
+
+- [x] Verify clean starting `main` and GitHub refs at MBDC `087938ac4f329cf9014e9842313c2294e9d0c04f` and QFAE `694c76b5b05bd5842c40decef3038c740cf8afdd`. Completed the pre-change QFAE default verify and focused MBDC PostgreSQL baseline.
+- [x] Add MBDC's authenticated strict latest-applicable selection. Keep the legacy and exact-date endpoints separate. The focused MBDC run passed 13 tests with real PostgreSQL.
+- [x] Connect strict reference bootstrap, non-anchor calendar correction and restored IV lineage filtering to the existing QFAE runtime paths.
+- [x] Complete the MBDC main build (892 discovered, 891 passed, one skipped) and Flink suite (101 passed). Complete QFAE verify with real Kafka, PostgreSQL and the smoke opt-ins (190 discovered, 179 passed, 11 skipped). All three independent numerical outputs match F2.
+- [x] Publish and verify MBDC `785257ec08adb97628bc7aacd681244799f97bad` before the dependent QFAE cycle.
+- [x] Run the ten complementary MBDC PostgreSQL and TimescaleDB cases (39 passed), the isolated MBDC application context (one passed), and the QFAE legacy trigger and outbox cases (seven passed). Totals across unique tests are 931 MBDC main passes, 101 Flink passes and 186 QFAE passes out of 190. QFAE had three disabled optional benchmarks and one live historical assumption abort. The Kolkata JVM cross-check separately passed 17 focused tests with one benchmark skipped.
+- [x] Run the two final applications with isolated Kafka, TimescaleDB and Redis. The NIFTY and BANKNIFTY fixture used four futures, 16 options and four maturity scopes. PostgreSQL held 206 chain and 824 contract revisions, including 153 eligible chain and 612 eligible contract revisions. All 42 scoped rate successors resolved at their later knowledge cuts and all 42 original revisions resolved at their earlier cuts. No chain revision duplicates or orphaned contract rows were found. All 824 committed child prefixes were readable and all 824 requests beyond projector progress were withheld.
+- [x] Independently check 306 paired CE/PE implied-forward midpoints against the premium and ACT/365 rate inputs. Maximum absolute error was 7.28e-12. The current rate remained on the December 11 observation in all four scopes after the December 10 correction.
+- [x] Use a UTC QFAE JVM with exact Asia/Kolkata session slots. The two December 11 daily windows closed at 10:00 UTC (15:30 IST) and each published one predecessor-linked unavailable successor after the December 10 closure. Both configured derivative expiries independently mapped to 15:30 IST. Each window then recovered after the December 8 replacement session arrived. Independent calculations matched the original annualized close-to-close volatility of 0.10060497284562626 and the recovered value of 0.4891060250302541.
+- [x] Hard-stop the actual UTC QFAE process after the non-anchor closure was committed at MBDC and before the five-minute recheck. The same Kafka group restored into a fresh state directory and emitted exactly two linked unavailable successors. All ten previously committed positions were preserved or advanced. An earlier attempt demonstrated startup refusal when a previously unused partition had acquired data without a committed starting position.
+- [x] Verify four live exact-cut term-structure slices across both underlyings using a controlled rate and quotes that satisfy paired parity and bracket ATM. The original quote fixture lacked a valid ATM surface and the current SQL read returned no slices. The isolated PostgreSQL term-structure test also verifies withholding on constituent withdrawal.
+- [x] Account for synthetic inputs from the named publication phases. The rate-correction application fixture sent 1,914 normalized quotes. The fresh restart and cohort verification phases sent eight daily candles and 3,036 normalized quotes in total. Broker offsets also include earlier fixture inputs and control records.
+
+The targeted F2 residual reconciliation is recorded below. [F2 dispositions](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#f2-acceptance-reconciliation)
+
+| G3 gate | Disposition | Evidence |
+| --- | --- | --- |
+| G3-AC01 | PASS | Starting local and remote revisions matched the expected baselines. Both working trees started clean. |
+| G3-AC02 | PASS | Confirmed the legacy availability-only rate lookup, anchor-only partial-window handling and null history-reference cleanup bypass in the previous source. |
+| G3-AC03 | PASS | Real MBDC PostgreSQL tests exclude late retrieval, late publication, future-effective and ineligible rows. |
+| G3-AC04 | PASS | The December 10 correction left the December 11 rate active in all four running-application scopes. |
+| G3-AC05 | PASS | Exact-date correction and immutable eligible revisions passed in PostgreSQL. The legacy latest route keeps its prior selection semantics. |
+| G3-AC06 | PASS | Strict cold bootstrap and historical reconciliation passed in the reference fixture and the running applications. PostgreSQL confirmed 42 scoped historical successors. |
+| G3-AC07 | PASS | Both actual daily instruments emitted predecessor-linked unavailable successors when December 10 closed and the December 11 anchor stayed fixed. |
+| G3-AC08 | PASS | The committed daily stream preserves both original complete payloads, both incomplete-window successors and both recovered payloads at distinct knowledge cuts. The independent numerical check passed after replacement evidence arrived. |
+| G3-AC09 | PASS | The focused topology test preserves the accepted window on transport failure and supersedes it on positive calendar contradiction. |
+| G3-AC10 | PASS | The e58d06b-compatible serialized IV state and independent unknown-lineage exclusion assertions passed. |
+| G3-AC11 | PASS | Withdrawn chain samples are excluded, independent evidenced samples survive, and the real Kafka test restores the old head format across owners. |
+| G3-AC12 | PASS | Independent prior-only rank and percentile assertions and duplicate-safe comparison identities passed. |
+| G3-AC13 | PASS | Both final applications exercised NIFTY and BANKNIFTY across four maturity scopes. Rates, daily invalidation, implied forward and immutable projection passed. Parity-consistent quotes through the same application paths produced four live exact-cut term slices. |
+| G3-AC14 | PASS | Actual SQL counts reconcile committed revisions, earlier and later knowledge cuts and observed prefixes. The isolated PostgreSQL test covers the positive exact-cut term structure and withdrawal. |
+| G3-AC15 | PASS | Real Kafka ownership transfer passed. The actual UTC application resumed its existing group after a hard stop and a fresh local state directory restored both pending calendar withdrawals exactly once. |
+| G3-AC16 | PASS | MBDC main, Docker PostgreSQL/TimescaleDB and Flink, QFAE UTC regression and legacy PostgreSQL, Kolkata focused tests and all three numerical oracles passed. |
+| G3-AC17 | PASS | Existing architecture, migrations and external topic and schema contracts were preserved. The bounded smoke run is recorded separately from throughput qualification. |
+| G3-AC18 | PASS | Canonical documentation, compatible Git publications and the CRC-verified sanitized evidence archive document G3. |
+
 ## Pre-10.2A targeted review
 
 - [x] Verify both published F2 revisions, local working-tree integrity and the F2 closure archive. The [current scope assessment](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#pre-102a-scope-decision) records the per-gate re-evaluation and evidence levels.

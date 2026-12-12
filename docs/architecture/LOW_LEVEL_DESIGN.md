@@ -1,5 +1,8 @@
 # Service 2 low-level design
 
+
+G3 uses the existing control-plane refresh worker and authenticated MBDC latest-applicable rate lookup. `ShadowTopology.applyDailyCalendar` validates bounded covered days and the volatility worker compares them against its retained slots before changing a head. `ChainCutCoordinator` stages predecessor-owned IV removals with the chain/contract publications in the Kafka Streams transaction. Immutable PostgreSQL projections remain a separate read-committed boundary. No state store names or Flyway migrations changed. [Data contracts](DATA_AND_EVENT_CONTRACTS.md)
+
 ## Certified chain authority
 
 The coordinator holds the retained exact-market head per scope and policy. It compares the authorized predecessor and evidence knowledge boundary before accepting a correction. The output keeps the authority digest and the immutable chain and contract predecessor event IDs. Successors can have a later knowledge boundary on the same market cut. Semantic revision hashing excludes the operational predecessor event ID. The applied SQL history is immutable, and the single-successor constraint prevents competing branches.

@@ -1,5 +1,11 @@
 # Changelog
 
+## G3 targeted correctness remediation
+
+- Use MBDC's latest-applicable pricing endpoint for managed bootstrap, preserving exact-date historical reconciliation and distinct source clocks.
+- Publish predecessor-linked daily volatility withdrawals for authoritative contradictions of retained non-anchor slots.
+- Exclude restored IV samples without both rate and chain ownership lineage and stage scoped removals in the Kafka transaction.
+
 ## Prompt 10.1-F2 closure
 
 - Recheck retained daily calendar evidence, discover exact-date historical rate corrections, and preserve a newer active rate while replaying affected cuts.

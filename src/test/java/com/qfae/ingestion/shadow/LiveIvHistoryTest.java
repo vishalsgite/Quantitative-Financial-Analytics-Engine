@@ -17,48 +17,48 @@ class LiveIvHistoryTest {
 
     @Test
     void repeatedQuoteRestoredHistoryAndAnOlderKnowledgeCut() throws Exception {
-        var first = LiveIvHistory.evaluate(POLICY, "policy", null, sample(1, 1, 1, .20, PremiumSource.MID));
-        var repriced = LiveIvHistory.evaluate(POLICY, "policy", first.state(), sample(1, 1, 2, .28, PremiumSource.MID));
+        var first = evaluate(POLICY, "policy", null, sample(1, 1, 1, .20, PremiumSource.MID));
+        var repriced = evaluate(POLICY, "policy", first.state(), sample(1, 1, 2, .28, PremiumSource.MID));
         assertThat(repriced.state().samples()).hasSize(1);
-        var second = LiveIvHistory.evaluate(POLICY, "policy", repriced.state(), sample(2, 3, 3, .30, PremiumSource.MID));
+        var second = evaluate(POLICY, "policy", repriced.state(), sample(2, 3, 3, .30, PremiumSource.MID));
         var restored = ShadowFoundationTest.JSON.readValue(ShadowFoundationTest.JSON.writeValueAsBytes(second.state()),
                 LiveIvHistory.State.class);
-        var third = LiveIvHistory.evaluate(POLICY, "policy", restored, sample(3, 4, 4, .25, PremiumSource.MID));
+        var third = evaluate(POLICY, "policy", restored, sample(3, 4, 4, .25, PremiumSource.MID));
         assertThat(third.comparison().status()).isEqualTo("AVAILABLE");
         assertThat(third.comparison().sampleCount()).isEqualTo(2);
         assertThat(third.comparison().percentile()).isEqualTo(.5);
-        assertThat(third.comparison()).isEqualTo(LiveIvHistory.evaluate(POLICY, "policy", second.state(),
+        assertThat(third.comparison()).isEqualTo(evaluate(POLICY, "policy", second.state(),
                 sample(3, 4, 4, .25, PremiumSource.MID)).comparison());
-        var sparse = LiveIvHistory.evaluate(POLICY, "policy", first.state(), sample(3, 4, 4, .25, PremiumSource.MID));
+        var sparse = evaluate(POLICY, "policy", first.state(), sample(3, 4, 4, .25, PremiumSource.MID));
         assertThat(sparse.comparison().valuationId()).isEqualTo(third.comparison().valuationId());
         assertThat(sparse.comparison().evidenceId()).isNotEqualTo(third.comparison().evidenceId());
         assertThat(third.comparison().inputValuations()).hasSize(2);
         assertThat(third.state().samples()).extracting(PointInTimeIvHistory.Sample::sourceIdentity)
                 .containsExactly(new UUID(0, 2), new UUID(0, 3));
-        var earlier = LiveIvHistory.evaluate(POLICY, "policy", third.state(), sample(2, 3, 3, .30, PremiumSource.MID));
+        var earlier = evaluate(POLICY, "policy", third.state(), sample(2, 3, 3, .30, PremiumSource.MID));
         assertThat(earlier.comparison().status()).isEqualTo("OUT_OF_ORDER");
         assertThat(earlier.state()).isNull();
         assertThat(LiveIvHistory.retired(third.state(), POLICY, START.plusSeconds(363))).isFalse();
         assertThat(LiveIvHistory.retired(third.state(), POLICY, START.plusSeconds(364))).isTrue();
-        assertThat(LiveIvHistory.evaluate(POLICY, "policy", third.state(), sample(4, 5, 5, .30, PremiumSource.BID)).state()).isNull();
+        assertThat(evaluate(POLICY, "policy", third.state(), sample(4, 5, 5, .30, PremiumSource.BID)).state()).isNull();
     }
 
     @Test
     void dependencyCorrectionRebuildsPriorOnlyComparisonWithoutDoubleCounting() {
         var policy = new LiveIvHistory.Policy(60, 8, 2);
-        var first = LiveIvHistory.evaluate(policy, "policy", null, sample(1, 1, 1, .20, PremiumSource.MID), "old", false);
-        var second = LiveIvHistory.evaluate(policy, "policy", first.state(), sample(2, 2, 2, .30, PremiumSource.MID), "valid", false);
+        var first = evaluate(policy, "policy", null, sample(1, 1, 1, .20, PremiumSource.MID), "old", false);
+        var second = evaluate(policy, "policy", first.state(), sample(2, 2, 2, .30, PremiumSource.MID), "valid", false);
         var current = sample(3, 3, 3, .25, PremiumSource.MID);
-        var original = LiveIvHistory.evaluate(policy, "policy", second.state(), current, "valid", false);
+        var original = evaluate(policy, "policy", second.state(), current, "valid", false);
         assertThat(original.comparison().percentile()).isEqualTo(.5);
         assertThat(original.comparison().rank()).isCloseTo(.5, org.assertj.core.data.Offset.offset(1e-12));
 
         var filtered = LiveIvHistory.retainUnaffected(original.state(), "old");
         var corrected = withKnowledge(sample(1, 1, 1, .28, PremiumSource.MID), 4);
-        var successor = LiveIvHistory.evaluate(policy, "policy", filtered, corrected, "new", true);
-        var duplicate = LiveIvHistory.evaluate(policy, "policy", successor.state(), corrected, "new", true);
+        var successor = evaluate(policy, "policy", filtered, corrected, "new", true);
+        var duplicate = evaluate(policy, "policy", successor.state(), corrected, "new", true);
         assertThat(duplicate.state()).isEqualTo(successor.state());
-        var recalculated = LiveIvHistory.evaluate(policy, "policy", successor.state(), withKnowledge(current, 4), "valid", true);
+        var recalculated = evaluate(policy, "policy", successor.state(), withKnowledge(current, 4), "valid", true);
         assertThat(recalculated.comparison().percentile()).isZero();
         assertThat(recalculated.comparison().rank()).isCloseTo(-1.5, org.assertj.core.data.Offset.offset(1e-12));
         assertThat(recalculated.comparison().sampleCount()).isEqualTo(2);
@@ -68,7 +68,7 @@ class LiveIvHistoryTest {
         assertThat(original.state().samples()).hasSize(3);
         assertThat(original.comparison().inputValuations()).containsExactly(new UUID(0, 1), new UUID(0, 2));
         var conflicting = withKnowledge(sample(1, 1, 1, .29, PremiumSource.MID), 4);
-        assertThat(LiveIvHistory.evaluate(policy, "policy", successor.state(), conflicting, "new", true).comparison().status())
+        assertThat(evaluate(policy, "policy", successor.state(), conflicting, "new", true).comparison().status())
                 .isEqualTo("INCONSISTENT_HISTORY");
     }
 
@@ -76,15 +76,15 @@ class LiveIvHistoryTest {
     void withdrawingOneCertifiedSourceChainLeavesIndependentSamplesAvailable() {
         var first = new UUID(1, 1);
         var second = new UUID(1, 2);
-        var old = LiveIvHistory.evaluate(POLICY, "policy", null, sample(1, 1, 1, .20, PremiumSource.MID),
+        var old = evaluate(POLICY, "policy", null, sample(1, 1, 1, .20, PremiumSource.MID),
                 "same-reference", first, false);
-        var other = LiveIvHistory.evaluate(POLICY, "policy", old.state(), sample(2, 2, 2, .30, PremiumSource.MID),
+        var other = evaluate(POLICY, "policy", old.state(), sample(2, 2, 2, .30, PremiumSource.MID),
                 "same-reference", second, false);
         var current = sample(3, 3, 3, .25, PremiumSource.MID);
-        var original = LiveIvHistory.evaluate(POLICY, "policy", other.state(), current, "same-reference", false);
+        var original = evaluate(POLICY, "policy", other.state(), current, "same-reference", false);
         assertThat(original.comparison().inputChainEvents()).containsExactly(first, second);
         var surviving = LiveIvHistory.withoutChain(other.state(), first);
-        var revised = LiveIvHistory.evaluate(POLICY, "policy", surviving, withKnowledge(current, 4), "same-reference", true);
+        var revised = evaluate(POLICY, "policy", surviving, withKnowledge(current, 4), "same-reference", true);
         assertThat(revised.comparison().status()).isEqualTo("INSUFFICIENT_HISTORY");
         assertThat(revised.comparison().inputChainEvents()).containsExactly(second);
         assertThat(original.comparison().percentile()).isEqualTo(.5);
@@ -92,15 +92,68 @@ class LiveIvHistoryTest {
 
     @Test
     void conflictingImmutableValuationCannotMutateHistoryAndPoliciesDoNotShareWatermarks() {
-        var original = LiveIvHistory.evaluate(POLICY, "policy-a", null, sample(1, 1, 3, .20, PremiumSource.MID));
-        var conflict = LiveIvHistory.evaluate(POLICY, "policy-a", original.state(), sample(1, 1, 3, .30, PremiumSource.MID));
+        var original = evaluate(POLICY, "policy-a", null, sample(1, 1, 3, .20, PremiumSource.MID));
+        var conflict = evaluate(POLICY, "policy-a", original.state(), sample(1, 1, 3, .30, PremiumSource.MID));
         assertThat(conflict.comparison().status()).isEqualTo("INCONSISTENT_HISTORY");
         assertThat(conflict.state()).isNull();
         assertThat(original.state().samples()).containsExactly(sample(1, 1, 3, .20, PremiumSource.MID));
 
-        var independent = LiveIvHistory.evaluate(POLICY, "policy-b", original.state(), sample(2, 1, 2, .25, PremiumSource.MID));
+        var independent = evaluate(POLICY, "policy-b", original.state(), sample(2, 1, 2, .25, PremiumSource.MID));
         assertThat(independent.comparison().status()).isEqualTo("INSUFFICIENT_HISTORY");
         assertThat(independent.state().samples()).containsExactly(sample(2, 1, 2, .25, PremiumSource.MID));
+    }
+
+    @Test
+    void oldSerializedStateCannotSupplyUnknownOrWithdrawnSamples() throws Exception {
+        var policy = new LiveIvHistory.Policy(60, 8, 2);
+        var old = sample(1, 1, 1, .99, PremiumSource.MID);
+        var withdrawn = sample(2, 2, 2, .50, PremiumSource.MID);
+        var independentLow = sample(3, 3, 3, .20, PremiumSource.MID);
+        var independentHigh = sample(4, 4, 4, .30, PremiumSource.MID);
+        var current = sample(5, 5, 5, .24, PremiumSource.MID);
+        var owner = new UUID(9, 1);
+        var lowOwner = new UUID(9, 2);
+        var highOwner = new UUID(9, 3);
+        var json = ShadowFoundationTest.JSON;
+
+        // On-disk e58d06b State record fields. The prior writer did not serialize chainEvents.
+        record LegacyState(String policyId, Instant marketCut, Instant knowledgeCut, Instant lastObservation,
+                           UUID lastSourceId, Instant expiry, java.util.List<PointInTimeIvHistory.Sample> samples,
+                           java.util.Map<UUID, String> rateReferences) {}
+        var encoded = json.writeValueAsBytes(new LegacyState("policy", old.valuationAt(), old.knownAt(), old.observedAt(),
+                old.sourceIdentity(), old.cohort().expiry(), java.util.List.of(old), java.util.Map.of(old.sourceIdentity(), "rate")));
+        var legacy = json.readValue(encoded, LiveIvHistory.State.class);
+        assertThat(legacy.chainEvents()).isEmpty();
+        var upgraded = evaluate(policy, "policy", legacy, withdrawn, "rate", owner, false);
+        assertThat(upgraded.state().samples()).containsExactly(withdrawn);
+        var input = evaluate(policy, "policy", upgraded.state(), independentLow, "rate", lowOwner, false);
+        var prior = evaluate(policy, "policy", input.state(), independentHigh, "rate", highOwner, false);
+        var before = evaluate(policy, "policy", prior.state(), current, "rate", false);
+        assertThat(before.comparison().sampleCount()).isEqualTo(3);
+        var filtered = LiveIvHistory.withoutChain(prior.state(), owner);
+        var corrected = evaluate(policy, "policy", filtered, current, "rate", false);
+        assertThat(corrected.comparison().inputChainEvents()).containsExactly(lowOwner, highOwner);
+        assertThat(corrected.comparison().inputValuations()).containsExactly(independentLow.valuationIdentity(), independentHigh.valuationIdentity());
+        assertThat(corrected.comparison().rank()).isCloseTo(.4, org.assertj.core.data.Offset.offset(1e-12));
+        assertThat(corrected.comparison().percentile()).isEqualTo(.5);
+        var duplicate = evaluate(policy, "policy", LiveIvHistory.withoutChain(corrected.state(), owner), current, "rate", false);
+        assertThat(duplicate.comparison()).isEqualTo(corrected.comparison());
+        assertThat(duplicate.state()).isEqualTo(corrected.state());
+    }
+
+    private static LiveIvHistory.Update evaluate(LiveIvHistory.Policy policy, String policyId, LiveIvHistory.State prior,
+                                                PointInTimeIvHistory.Sample sample) {
+        return evaluate(policy, policyId, prior, sample, "rate", false);
+    }
+
+    private static LiveIvHistory.Update evaluate(LiveIvHistory.Policy policy, String policyId, LiveIvHistory.State prior,
+                                                PointInTimeIvHistory.Sample sample, String rate, boolean replay) {
+        return evaluate(policy, policyId, prior, sample, rate, sample.valuationIdentity(), replay);
+    }
+
+    private static LiveIvHistory.Update evaluate(LiveIvHistory.Policy policy, String policyId, LiveIvHistory.State prior,
+                                                PointInTimeIvHistory.Sample sample, String rate, UUID owner, boolean replay) {
+        return LiveIvHistory.evaluate(policy, policyId, prior, sample, rate, owner, replay);
     }
 
     private static PointInTimeIvHistory.Sample withKnowledge(PointInTimeIvHistory.Sample sample, int known) {

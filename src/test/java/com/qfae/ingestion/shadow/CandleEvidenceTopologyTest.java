@@ -81,7 +81,8 @@ class CandleEvidenceTopologyTest {
     @Test
     void automaticDailyWindowUsesFridayCloseAcrossVerifiedWeekendAndRevisesIt() throws Exception {
         var dates = List.of(LocalDate.parse("2026-12-03"), LocalDate.parse("2026-12-04"), LocalDate.parse("2026-12-07"));
-        var start = dates.getFirst().atTime(3, 45).toInstant(ZoneOffset.UTC);
+        var replacementDate = dates.getFirst().minusDays(1);
+        var start = replacementDate.atTime(3, 45).toInstant(ZoneOffset.UTC);
         var spot = new ReferenceSnapshot.Entry(new CanonicalObservation.Binding(SPOT, SPOT, "kite", 101, "NSE", "EQ",
                 "CONTROLLED", CanonicalObservation.Product.SPOT, null, null, null, null, null, "fixture"),
                 start.minusSeconds(60), null, start.minusSeconds(60), null);
@@ -94,13 +95,19 @@ class CandleEvidenceTopologyTest {
             long seconds = date.equals(dates.getLast()) ? 3600 : 22500;
             return new ReferenceSnapshot.Session("NSE", "NFO", open, open.plusSeconds(seconds), start.minusSeconds(60));
         }).toList();
-        var references = new ReferenceSnapshot(new ReferenceSnapshot.Manifest("daily-fixture", entries, sessions));
+        var replacementSession = new ReferenceSnapshot.Session("NSE", "NFO", start, start.plusSeconds(22500),
+                start.minusSeconds(60));
+        var admittedSessions = new ArrayList<>(sessions);
+        admittedSessions.addFirst(replacementSession);
+        var references = new ReferenceSnapshot(new ReferenceSnapshot.Manifest("daily-fixture", entries, admittedSessions));
         try (var driver = launch(references, "ONE_DAY", 252, "marketdata.candles.htf", CORRECTED)) {
             var originals = input(driver, "marketdata.candles.htf");
             var corrections = input(driver, CORRECTED);
             var responses = input(driver, topics.shards());
             var requests = driver.createOutputTopic(cuts.candleEvidence(), keys.deserializer(), bytes.deserializer());
             var realized = driver.createOutputTopic(cuts.volatility(), keys.deserializer(), bytes.deserializer());
+            var replacementCandle = bar(replacementSession.from(), replacementSession.to(), "ONE_DAY", 94).put("low", 93);
+            originals.pipeInput(CALL.toString(), envelope("CANDLE_HIGHER_TIMEFRAME", replacementCandle, replacementCandle, 0, null), NOW);
             var candles = new ArrayList<ObjectNode>();
             for (int i = 0; i < dates.size(); i++) {
                 var session = sessions.get(i);
@@ -108,7 +115,7 @@ class CandleEvidenceTopologyTest {
                 candles.add(candle);
                 originals.pipeInput(CALL.toString(), envelope("CANDLE_HIGHER_TIMEFRAME", candle, candle, 0, null), NOW);
             }
-            assertThat(requests.getQueueSize()).isEqualTo(3);
+            assertThat(requests.getQueueSize()).isEqualTo(4);
             var job = JSON.readValue(requests.readValuesToList().getLast(), CandleEvidenceControl.Job.class);
             assertThat(job.daily().endDate()).isEqualTo(dates.getLast());
             evidence(responses, job, "UNAVAILABLE", null);
@@ -141,17 +148,40 @@ class CandleEvidenceTopologyTest {
                     .filter(work -> work.daily().endDate().equals(dates.getLast())).findFirst().orElseThrow();
             assertThat(recheck.daily().knownBy()).isEqualTo(clock.instant());
             assertThat(recheck.daily().marketCut()).isEqualTo(job.daily().marketCut());
+            evidence(responses, recheck, "TEMPORARILY_UNAVAILABLE", null);
+            assertThat(realized.isEmpty()).isTrue();
             var revisedCalendar = active.deepCopy().put("status", "UNAVAILABLE")
                     .put("knownBy", recheck.daily().knownBy().toString());
             revisedCalendar.putArray("sessions");
             var days = revisedCalendar.withArray("coveredDays");
-            ((ObjectNode) days.get(days.size() - 1)).put("type", "CLOSED").putNull("start").putNull("end")
+            ((ObjectNode) days.get(1)).put("type", "CLOSED").putNull("start").putNull("end")
                     .put("recordedAt", clock.instant().minusSeconds(1).toString()).put("evidenceId", UUID.randomUUID().toString());
             evidence(responses, recheck, "UNAVAILABLE", revisedCalendar);
             var withdrawn = JSON.readValue(realized.readValue(), VolatilityCutWork.Envelope.class);
             assertThat(withdrawn.supersedesEventId()).isEqualTo(successor.eventId());
             assertThat(withdrawn.knowledgeCut()).isAfter(successor.knowledgeCut());
+            assertThat(withdrawn.cutoffAt()).isEqualTo(successor.cutoffAt());
+            assertThat(withdrawn.payload().status().name()).isIn("INSUFFICIENT", "MISSING_COVERAGE");
             assertThat(withdrawn.payload().closeToClose()).isNull();
+            evidence(responses, recheck, "UNAVAILABLE", revisedCalendar);
+            assertThat(realized.isEmpty()).isTrue();
+
+            clock.advance(Duration.ofMinutes(5));
+            driver.advanceWallClockTime(Duration.ofMinutes(5));
+            var recovery = requests.readValuesToList().stream().map(this::readJob)
+                    .filter(work -> work.daily().endDate().equals(dates.getLast())).findFirst().orElseThrow();
+            var complete = calendar(recovery, List.of(replacementSession, sessions.getFirst(), sessions.getLast()),
+                    List.of(replacementDate, dates.getFirst(), dates.getLast()));
+            var replacementDay = complete.withArray("coveredDays").get(0);
+            complete.putArray("coveredDays").add(replacementDay).addAll(days);
+            complete.putArray("sessions").add(replacementDay).add(days.get(0)).add(days.get(days.size() - 1));
+            evidence(responses, recovery, "COMPLETE", complete);
+            var restored = JSON.readValue(realized.readValue(), VolatilityCutWork.Envelope.class);
+            assertThat(restored.supersedesEventId()).isEqualTo(withdrawn.eventId());
+            assertThat(restored.payload().status().name()).isEqualTo("COMPLETE");
+            assertThat(restored.payload().closeToClose().annualVolatility())
+                    .isCloseTo(expectedDailyVol(94, 100, 102), offset(1e-14));
+            assertThat(restored.eligibleForPointInTime()).isFalse();
             evidence(responses, recheck, "UNAVAILABLE", revisedCalendar);
             assertThat(realized.isEmpty()).isTrue();
         }

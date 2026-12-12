@@ -42,21 +42,14 @@ final class LiveIvHistory {
                       List<UUID> inputValuations, List<String> inputRateReferences, List<UUID> inputChainEvents) {}
     record Update(State state, Comparison comparison) {}
 
-    static Update evaluate(Policy policy, String policyId, State prior, PointInTimeIvHistory.Sample current) {
-        return evaluate(policy, policyId, prior, current, null, false);
-    }
-
-    static Update evaluate(Policy policy, String policyId, State prior, PointInTimeIvHistory.Sample current,
-                           String rateReference, boolean retainedReplay) {
-        return evaluate(policy, policyId, prior, current, rateReference, null, retainedReplay);
-    }
-
     static Update evaluate(Policy policy, String policyId, State prior, PointInTimeIvHistory.Sample current,
                            String rateReference, UUID chainEvent, boolean retainedReplay) {
-        if (!current.eligible() || current.cohort().premiumSource() != com.qfae.pricing.service.AlignedOptionValuation.PremiumSource.MID) {
+        if (!current.eligible() || rateReference == null || rateReference.isBlank() || chainEvent == null
+                || current.cohort().premiumSource() != com.qfae.pricing.service.AlignedOptionValuation.PremiumSource.MID) {
             return unavailable("INELIGIBLE", policy, policyId, current);
         }
         if (prior != null && !prior.policyId().equals(policyId)) prior = null;
+        if (prior != null) prior = withLineage(prior);
         if (prior != null && prior.samples().stream().anyMatch(sample ->
                 sample.valuationIdentity().equals(current.valuationIdentity()) && !sample.equals(current))) {
             return unavailable("INCONSISTENT_HISTORY", policy, policyId, current);
@@ -92,8 +85,10 @@ final class LiveIvHistory {
                 .filter(java.util.Objects::nonNull).distinct().sorted().toList();
         var inputChains = comparisonInputs.stream().map(sample -> chains.get(sample.sourceIdentity()))
                 .filter(java.util.Objects::nonNull).distinct().sorted().toList();
-        if (!repeated && rateReference != null) references.put(current.sourceIdentity(), rateReference);
-        if (!repeated && chainEvent != null) chains.put(current.sourceIdentity(), chainEvent);
+        if (!repeated) {
+            references.put(current.sourceIdentity(), rateReference);
+            chains.put(current.sourceIdentity(), chainEvent);
+        }
         if (samples.size() > policy.maxSamples()) samples.removeFirst();
         boolean earlierReplay = retainedReplay && prior != null && current.valuationAt().isBefore(prior.marketCut());
         Instant latestKnowledge = prior != null && prior.knowledgeCut().isAfter(current.knownAt())
@@ -119,7 +114,7 @@ final class LiveIvHistory {
         if (prior == null) return null;
         var samples = prior.samples().stream().filter(sample -> {
             var reference = prior.rateReferences().get(sample.sourceIdentity());
-            return reference != null && !withdrawn.test(reference);
+            return hasLineage(prior, sample) && !withdrawn.test(reference);
         }).toList();
         return retained(prior, samples);
     }
@@ -127,8 +122,19 @@ final class LiveIvHistory {
     static State withoutChain(State prior, UUID chainEvent) {
         return retained(prior, prior.samples().stream().filter(sample -> {
             var owner = prior.chainEvents().get(sample.sourceIdentity());
-            return owner != null && !chainEvent.equals(owner);
+            return hasLineage(prior, sample) && !chainEvent.equals(owner);
         }).toList());
+    }
+
+    private static boolean hasLineage(State state, PointInTimeIvHistory.Sample sample) {
+        UUID source = sample.sourceIdentity();
+        var reference = state.rateReferences().get(source);
+        return reference != null && !reference.isBlank() && state.chainEvents().containsKey(source);
+    }
+
+    private static State withLineage(State state) {
+        if (state.samples().stream().allMatch(sample -> hasLineage(state, sample))) return state;
+        return retained(state, state.samples().stream().filter(sample -> hasLineage(state, sample)).toList());
     }
 
     private static State retained(State prior, List<PointInTimeIvHistory.Sample> samples) {
@@ -138,7 +144,9 @@ final class LiveIvHistory {
     }
 
     static State merge(Policy policy, State transferred, State current) {
+        current = withLineage(current);
         if (!current.policyId().equals(transferred.policyId())) return current;
+        transferred = withLineage(transferred);
         var samples = new java.util.LinkedHashMap<UUID, PointInTimeIvHistory.Sample>();
         var references = new java.util.HashMap<>(current.rateReferences());
         var chains = new java.util.HashMap<>(current.chainEvents());

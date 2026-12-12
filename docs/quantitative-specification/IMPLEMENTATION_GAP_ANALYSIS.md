@@ -2,6 +2,8 @@
 
 ## Pre-10.2A scope decision
 
+G3 implements the three corresponding remediations. M-G03/Q-G01 uses an additive request path for strict pricing-reference evidence while keeping the legacy endpoint compatible. Q-G02 compares authoritative covered days with the retained worker's daily slots and records a linked unavailable successor where reconstruction is impossible. Q-G03 requires sample ownership and rate evidence, including on same-epoch restored state. The [G3 tracker](../11-roadmap/EXECUTION_TRACKER.md#g3-targeted-correctness-remediation) records verification and readiness. The F2 findings and matrix below retain the evidence at the audited F2 revisions.
+
 **TARGETED MANDATORY REMEDIATION REQUIRED BEFORE PROMPT 10.2A.** This audit reviewed QFAE `680efd167b46ca6a105e04f206d5e27b4520de81` and MBDC `80ebf35f2988bbca402658c9284dfc5c73e76418`. Local HEAD, local tracking refs and GitHub `main` matched and both working trees were clean before the documentation review.
 
 The product needs probabilistic short-horizon forecasts and uncertainty for each futures, CE and PE contract as well as underlying direction and volatility regimes. Buyer and seller evaluation, costs and expected net value belong to Service 5. Downside checks, sizing, exposure limits and independent rejection belong to Service 6. Service 7 owns calibration monitoring, drift, retraining and promotion. Service 4 owns forecasting and Service 3 owns technical and statistical features, cross-market alignment, labels and training availability. MBDC supplies attributable market/reference evidence. QFAE supplies reproducible deterministic measurements. Trading execution and portfolio management are outside the product scope.
@@ -9,6 +11,17 @@ The product needs probabilistic short-horizon forecasts and uncertainty for each
 Status applies to the named path and evidence. **VERIFIED** means prior executable evidence at the stated scope. **IMPLEMENTED — VERIFICATION PENDING** means source implementation without sufficient deployment or scenario evidence. **PARTIAL** includes usable subsets and explicit policy bounds. **MISSING**, **PROVIDER BLOCKED**, **EXTERNAL DATA SOURCE REQUIRED**, **DEFERRED** and **NOT APPLICABLE** describe distinct disposition reasons. P0 is correctness or core forecasting readiness, P1 justified intelligence expansion, and P2 research. “Live” below refers to the admitted path or documented API, with runtime evidence called out explicitly. There was no fresh broker run or application-suite rerun during this documentation audit.
 
 ### F2 acceptance reconciliation
+
+The G3 follow-up verified the targeted F2 residuals within the retained scope.
+
+| F2 gate | G3 scoped result | Evidence |
+| --- | --- | --- |
+| F2-AC06 | VERIFIED | The managed route selected the newer applicable observation in all four scopes while older-date corrections reached their retained outputs. The UTC application fixture invalidated daily windows when an authoritative non-anchor closure contradicted their slots. |
+| F2-AC07 | VERIFIED | Faithfully serialized older heads and IV state were exercised with real Kafka ownership transfer. The comparison tests independently verify exclusion of unknown and withdrawn lineage, preservation of independent samples and duplicate-safe results. |
+| F2-AC09 | VERIFIED | PostgreSQL checked the strict knowledge boundary and preserved the exact-date revision contract. All 42 corrected chain pairs resolved before and after correction and all 824 observed prefixes withheld requests beyond projector progress. |
+| F2-AC13 | VERIFIED | The actual daily windows produced unavailable successors when a verified non-anchor closure left incomplete coverage. Transport uncertainty and unproven IV lineage were tested separately. |
+
+The audited F2 dispositions below describe the original F2 evidence. Full-application G3 availability gates remain in the [G3 tracker](../11-roadmap/EXECUTION_TRACKER.md#g3-targeted-correctness-remediation).
 
 The F2 execution tracker and sanitized closure archive were checked against source and its archived test summaries. The 20-entry archive passed its CRC check. The historical F2 report marked all gates PASS. The dispositions below qualify what carries forward. The archived QFAE suite discovered 189 tests, passed 185 and skipped four, with zero failures or errors. MBDC passed 929 main tests across the base and isolated opt-in runs with one skip, and 101 Flink tests. All three independent numerical oracles and QFAE packaging passed. The earlier running-app test used synthetic MBDC inputs, Kafka and PostgreSQL and recovered after a hard stop across two expiries. The final correction path adds embedded Kafka ownership-transfer, PostgreSQL and topology-driver evidence. That evidence does not extend the running test to every final-build edge case. See the [F2 execution tracker](../11-roadmap/EXECUTION_TRACKER.md#prompt-101-f2-managed-analytical-corrections) and [numerical validation standard](NUMERICAL_VALIDATION_STANDARD.md).
 

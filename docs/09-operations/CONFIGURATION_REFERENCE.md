@@ -1,5 +1,7 @@
 # Existing configuration and verification
 
+For a G3 private shadow upgrade, publish the compatible MBDC pricing endpoint first. Stop earlier binaries serving the same private shadow group before resuming its documented offsets on G3. The worker reads the earlier head and IV record shape, and current comparisons withhold samples without chain and rate lineage. In-flight daily jobs remain readable; newer jobs carry actual coverage. Deploy one compatible writer generation per private group and keep original changelog offsets and historical analytical records.
+
 ## Candle evidence and daily volatility
 
 Set `qfae.shadow.candle-evidence-enabled=true` with shadow and chain cuts enabled. Provision the private `candle-evidence` epoch topic with the routing partition count and pin its UUID in the manifest. Use a new compatible epoch and the existing MBDC service token. The listener retries a temporary HTTP failure up to three times with bounded backoff. An exhausted or unavailable request leaves shard correction state unresolved and retains the result disposition. The worker acknowledges the job only after Kafka acknowledges the reply. Restrict the shard input and evidence topic to internal producers.

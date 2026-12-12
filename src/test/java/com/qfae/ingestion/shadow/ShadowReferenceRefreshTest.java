@@ -111,12 +111,13 @@ class ShadowReferenceRefreshTest {
             }
             String path = exchange.getRequestURI().getPath();
             var response = json.createObjectNode();
-            if (path.contains("/risk-free-rate/")) {
+            if (path.endsWith("/latest-applicable") || path.contains("/observations/")) {
                 boolean current = newerObservation.get() && !path.contains("/observations/");
                 var selectedDate = date.minusDays(current ? 1 : 2).toString();
                 var reading = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(current ? rate(1, "7.1")
                         : rate(revision.get(), "6." + revision.get()));
                 reading.put("availabilityTimestamp", now.minusSeconds(1800).toString())
+                        .put("retrievalTimestamp", now.minusSeconds(900).toString())
                         .put("observationDate", selectedDate).put("effectiveDate", selectedDate);
                 response.put("availabilityStatus", "AVAILABLE").set("observation", reading);
             } else if (path.contains("/calendar/")) {

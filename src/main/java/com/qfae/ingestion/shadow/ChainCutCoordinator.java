@@ -342,22 +342,14 @@ final class ChainCutCoordinator {
                 }
 
                 var published = last == null ? event : event.superseding(last.eventId());
-                if (claim != null && !retainedReplay && last.historyReference() != null) {
-                    for (var contract : last.contractEvents().keySet()) {
-                        var historyKey = historyKey(scope, contract, event.calculationConfigHash(), last.historyReference());
-                        var stored = ivHistory.get(historyKey);
-                        if (stored != null) {
-                            var revised = LiveIvHistory.withoutChain(decode(stored, LiveIvHistory.State.class), last.eventId());
-                            ivHistory.put(historyKey, encode(revised));
-                        }
-                    }
-                }
+                var withdrawals = claim == null ? Map.<String, byte[]>of()
+                        : withdrawIvHistory(cut, last, event.calculationConfigHash(), liveBaseline);
                 var comparisons = new java.util.HashMap<UUID, LiveIvHistory.Comparison>();
                 var historyWrites = new java.util.LinkedHashMap<String, byte[]>();
                 for (var sample : calculation.midSamples()) {
                     var contract = sample.cohort().contract();
                     String historyKey = historyKey(scope, contract, event.calculationConfigHash(), historyReference(cut.carry()));
-                    byte[] stored = ivHistory.get(historyKey);
+                    byte[] stored = withdrawals.containsKey(historyKey) ? withdrawals.get(historyKey) : ivHistory.get(historyKey);
                     var update = LiveIvHistory.evaluate(historyPolicy, event.calculationConfigHash(),
                             stored == null ? null : decode(stored, LiveIvHistory.State.class), sample,
                             cut.carry().rateRef(), published.eventId(), retainedReplay || claim != null);
@@ -407,6 +399,7 @@ final class ChainCutCoordinator {
                 if (authorityHead == null || !authorityHead.knowledgeCut().isAfter(event.knowledgeCut())) {
                     revisions.put(authorityKey, revisionBytes, marketTime);
                 }
+                for (var write : withdrawals.entrySet()) ivHistory.put(write.getKey(), write.getValue());
                 for (var write : historyWrites.entrySet()) ivHistory.put(write.getKey(), write.getValue());
                 if (replay != null) revisions.put("replay/" + scope, replay, marketTime);
                 boolean replacesLiveBaseline = liveBaseline != null && claim != null
@@ -419,6 +412,41 @@ final class ChainCutCoordinator {
                         active.conflict() ? "CONFLICTING_CAPTURE"
                                 : active.captures().size() < active.expected().size() ? "CAPTURE_DEADLINE" : "EVALUATED");
                 return calculation.next();
+            }
+
+            private Map<String, byte[]> withdrawIvHistory(ChainCut cut, RevisionHead predecessor, String policy,
+                                                           ChainCutAnalytics.Prior liveBaseline) {
+                var references = new java.util.LinkedHashSet<String>();
+                references.add(historyReference(cut.carry()));
+                if (predecessor.historyReference() != null) {
+                    references.add(predecessor.historyReference());
+                } else {
+                    // e58d06b heads have no historyReference. Resolve the original namespace
+                    // from its exact retained cut or its matching live baseline when available.
+                    var original = revisions.fetch("replay/" + cut.scope(), cut.marketCut().toEpochMilli());
+                    if (original != null) {
+                        var replay = decode(original, Replay.class);
+                        if (predecessor.eventId().equals(replay.eventId())) {
+                            references.add(historyReference(replay.input().cut().carry()));
+                        }
+                    }
+                    if (liveBaseline != null && predecessor.eventId().equals(liveBaseline.eventId())
+                            && liveBaseline.carry() != null) {
+                        references.add(historyReference(liveBaseline.carry()));
+                    }
+                }
+                var writes = new java.util.LinkedHashMap<String, byte[]>();
+                for (var contract : predecessor.contractEvents().keySet()) {
+                    for (String reference : references) {
+                        String key = historyKey(cut.scope(), contract, policy, reference);
+                        byte[] stored = ivHistory.get(key);
+                        if (stored != null) {
+                            var state = decode(stored, LiveIvHistory.State.class);
+                            writes.put(key, encode(LiveIvHistory.withoutChain(state, predecessor.eventId())));
+                        }
+                    }
+                }
+                return writes;
             }
 
             private void withdrawConflict(String key, Pending active, RevisionHead head, ChainCutAnalytics.Prior live, long now) {

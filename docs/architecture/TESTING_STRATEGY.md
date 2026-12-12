@@ -1,5 +1,7 @@
 # Testing and operational acceptance
 
+For G3, exercise managed bootstrap and exact-date revision on the authenticated reference fixture with Kafka and PostgreSQL. The daily topology fixture checks non-anchor closure, transport failure, replacement coverage and numerical recovery. The IV history fixture serializes the e58d06b record shape and verifies the rank and percentile using independently chosen inputs. Run Kafka/SQL opt-ins on isolated resources. The Linux database fixture uses UTC in the test JVM to avoid Windows-only time zone aliases.
+
 ## Managed replay and correction fences
 
 Enable `qfae.shadow.kafka-test` and `qfae.chain.projection-test` against a disposable PostgreSQL `qfae_chain_test` database. Run `ShadowReferenceRefreshTest`, `ShadowKafkaRuntimeTest`, `ShadowChainProjectionPostgresTest` and `LiveIvHistoryTest`. Verify durable work retry, committed same-market replacements, exact source inputs, revised attribution lineage, compact withdrawal and the nanosecond analytical as-of fence. `LiveIvHistoryTest` checks prior-only rank and percentile before and after sample supersession. Use the Batch 2 through 4 oracles for numerical parity.

@@ -64,7 +64,27 @@ final class ShadowReferenceRefresh implements AutoCloseable {
     record Rate(String seriesId, String currency, String sourceOrganization, String sourceSeriesId, String sourceLineage,
                 Instant publicationTimestamp, String sourceReference, LocalDate observationDate, LocalDate effectiveDate,
                 Instant availabilityTimestamp, BigDecimal observedRate, String rateUnits, String quotingConvention,
-                String validationStatus, int revision) {
+                String validationStatus, int revision, Instant retrievalTimestamp) {
+        boolean sameObservation(Rate other) {
+            if (equals(other)) return true;
+            // Older reference documents did not retain the MBDC retrieval clock.
+            return (retrievalTimestamp == null || other.retrievalTimestamp() == null)
+                    && withoutRetrieval().equals(other.withoutRetrieval());
+        }
+
+        private Rate withoutRetrieval() {
+            return new Rate(seriesId, currency, sourceOrganization, sourceSeriesId, sourceLineage, publicationTimestamp,
+                    sourceReference, observationDate, effectiveDate, availabilityTimestamp, observedRate, rateUnits,
+                    quotingConvention, validationStatus, revision, null);
+        }
+
+        void requireRetrievedBy(Instant boundary) {
+            if (retrievalTimestamp == null || retrievalTimestamp.isAfter(boundary)
+                    || publicationTimestamp != null && publicationTimestamp.isAfter(boundary)) {
+                throw new IllegalArgumentException("Rate was not verifiably available at the knowledge cut");
+            }
+        }
+
         double continuous(Instant boundary, String expectedSeries, Duration maxAge) {
             if (!expectedSeries.equals(seriesId) || !"INR".equals(currency) || !"VALID".equals(validationStatus)
                     || sourceOrganization == null || sourceOrganization.isBlank() || revision < 1 || observedRate == null
@@ -172,7 +192,7 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         }
         Evidence fetched;
         try {
-            fetched = acquire(scope, started, key);
+            fetched = acquire(scope, started);
         } catch (RuntimeException | IOException unavailable) {
             update(key, started, scope.expiry(), null);
             metrics.counter("qfae.shadow.reference.refresh", "result", "unavailable").increment();
@@ -328,18 +348,15 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         }
     }
 
-    private Evidence acquire(ChainCut.Automatic scope, Instant boundary, String scopeKey) throws IOException {
-        var rateDocument = get("/api/v1/reference-data/risk-free-rate/{id}?asOf={at}&maxAge={age}",
-                rateSeries, boundary, maxRateAge);
+    private Evidence acquire(ChainCut.Automatic scope, Instant boundary) throws IOException {
+        var valuationDate = boundary.atZone(MARKET_ZONE).toLocalDate();
+        var rateDocument = get("/api/v1/reference-data/risk-free-rate/{id}/latest-applicable?valuationDate={date}&knownBy={at}&maxAge={age}",
+                rateSeries, valuationDate, boundary, maxRateAge);
         if (!"AVAILABLE".equals(rateDocument.path("availabilityStatus").asText())) throw new IllegalArgumentException("Stale rate");
         var rate = json.treeToValue(rateDocument.path("observation"), Rate.class);
-        var latest = readLastVerified(scopeKey);
-        if (latest != null) {
-            var last = json.readValue(latest.document(), Evidence.class).rate();
-            if (rate.observationDate().isBefore(last.observationDate())) {
-                // A fresh late import can be the most recently available row without being the current observation date.
-                rate = exactRate(last.observationDate(), boundary);
-            }
+        rate.requireRetrievedBy(boundary);
+        if (rate.observationDate() == null || rate.observationDate().isAfter(valuationDate)) {
+            throw new IllegalArgumentException("Rate observation date is after the valuation date");
         }
         rate.continuous(boundary, rateSeries, maxRateAge);
         var expiryDate = scope.expiry().atZone(MARKET_ZONE).toLocalDate();
@@ -393,6 +410,7 @@ final class ShadowReferenceRefresh implements AutoCloseable {
                 rateSeries, date, boundary, maxRateAge);
         if (!"AVAILABLE".equals(result.path("availabilityStatus").asText())) throw new IllegalArgumentException("No exact rate evidence");
         var rate = json.treeToValue(result.path("observation"), Rate.class);
+        rate.requireRetrievedBy(boundary);
         if (!date.equals(rate.observationDate())) throw new IllegalArgumentException("Exact rate date differs");
         rate.continuous(boundary, rateSeries, maxRateAge);
         return rate;
@@ -527,7 +545,7 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         if (previous == null) return "mbdc:" + id;
         try {
             var before = json.readValue(previous.document(), Evidence.class);
-            if (ordinaryProgression(before, next) || CutIdentity.hash(next).equals(previous.content())) {
+            if (ordinaryProgression(before, next) || sameNonRateEvidence(before, next) && before.rate().sameObservation(next.rate())) {
                 return before.ivHistoryIdentity() == null ? "mbdc:" + previous.id() : before.ivHistoryIdentity();
             }
             return "mbdc:" + id;
@@ -561,7 +579,8 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         if (previous == null) return null;
         try {
             var before = json.readValue(previous.document(), Evidence.class);
-            if (ordinaryProgression(before, incoming) || CutIdentity.hash(incoming).equals(previous.content())) return null;
+            if (ordinaryProgression(before, incoming)
+                    || sameNonRateEvidence(before, incoming) && before.rate().sameObservation(incoming.rate())) return null;
             var rate = incoming.rate();
             ChainCut.Carry replacement = rateCorrection(before, incoming)
                     ? new ChainCut.Carry(rate.continuous(acquired, rateSeries, maxRateAge), incoming.assumption().yield(),
@@ -626,7 +645,7 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         if (!previous.seriesId().equals(incoming.seriesId())) return false;
         int date = incoming.observationDate().compareTo(previous.observationDate());
         if (date < 0 || date == 0 && (incoming.revision() < previous.revision()
-                || incoming.revision() == previous.revision() && !incoming.equals(previous))) return false;
+                || incoming.revision() == previous.revision() && !incoming.sameObservation(previous))) return false;
         var specsById = new java.util.HashMap<String, JsonNode>();
         for (var spec : before.specifications()) specsById.put(specificationKey(spec), spec);
         for (var spec : after.specifications()) {

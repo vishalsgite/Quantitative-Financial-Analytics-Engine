@@ -2,7 +2,9 @@
 
 ## Pre-10.2A decision and order
 
-The [current gap assessment](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#pre-102a-scope-decision) is the scope decision for advancing to performance engineering. It preserves the bounded F1/F2 capabilities and identifies three concrete correctness gaps. This assessment authorizes documentation only.
+G3 closes the three scoped correctness fixes and the representative synthetic acceptance gate. Production serving and sustained throughput qualification have their own gates. See the [G3 tracker](../11-roadmap/EXECUTION_TRACKER.md#g3-targeted-correctness-remediation).
+
+The original pre-G3 assessment identified the three correctness gaps and preserved the bounded F1/F2 capabilities. Its audit scope covered documentation only. See the [gap assessment](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#pre-102a-scope-decision).
 
 1. Establish strict series rate admissibility and latest effective selection with PostgreSQL evidence. Confirm the existing QFAE exact-date correction and history semantics. If an upstream compatibility change is necessary, review and publish the smallest MBDC change before updating QFAE. See Q-G01.
 2. Repair positively contradicted retained daily windows with incomplete replacement evidence and fail closed on unknown IV provenance at upgrade. Both workstreams can reuse the existing private owner topology and immutable projections. See Q-G02 and Q-G03.

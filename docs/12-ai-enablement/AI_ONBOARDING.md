@@ -1,5 +1,7 @@
 # AI onboarding
 
+The G3 worker keeps calendar contradiction and missing coverage distinct. Use the stored daily slots, the authoritative covered days and both their knowledge boundaries. IV comparisons cannot treat unmapped restored samples as evidence. See the [data contracts](../architecture/DATA_AND_EVENT_CONTRACTS.md#candle-recovery-and-daily-session-evidence).
+
 This document applies to Quantitative Financial Analytics Engine (QFAE), Service 2.
 
 Before proposing performance work, read the [current scope decision and F2 evidence](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#pre-102a-scope-decision) and the [pre-10.2A workload](../architecture/PERFORMANCE_ARCHITECTURE.md#pre-102a-qualification-workload). Use the explicitly scoped evidence and open correctness items instead of treating a historical batch verdict as authorization.

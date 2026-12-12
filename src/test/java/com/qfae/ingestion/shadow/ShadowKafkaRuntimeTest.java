@@ -49,7 +49,35 @@ class ShadowKafkaRuntimeTest {
                         "auto.create.topics.enable", "false"));
         var abortOnce = new java.util.concurrent.atomic.AtomicBoolean();
         var oversized = new java.util.concurrent.atomic.AtomicBoolean();
+        var legacyState = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var legacyHeads = new java.util.concurrent.atomic.AtomicInteger();
+        var legacySamples = new java.util.concurrent.atomic.AtomicInteger();
         var testCodec = JSON.copy().registerModule(new com.fasterxml.jackson.databind.module.SimpleModule()
+                .addSerializer(ChainCutCoordinator.RevisionHead.class, new com.fasterxml.jackson.databind.JsonSerializer<>() {
+                    @Override
+                    public void serialize(ChainCutCoordinator.RevisionHead value, com.fasterxml.jackson.core.JsonGenerator output,
+                                          com.fasterxml.jackson.databind.SerializerProvider serializers) throws java.io.IOException {
+                        var stored = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.valueToTree(value);
+                        // Match the record components written by e58d06b.
+                        if (legacyState.get()) {
+                            stored.remove("historyReference");
+                            legacyHeads.incrementAndGet();
+                        }
+                        output.writeTree(stored);
+                    }
+                })
+                .addSerializer(LiveIvHistory.State.class, new com.fasterxml.jackson.databind.JsonSerializer<>() {
+                    @Override
+                    public void serialize(LiveIvHistory.State value, com.fasterxml.jackson.core.JsonGenerator output,
+                                          com.fasterxml.jackson.databind.SerializerProvider serializers) throws java.io.IOException {
+                        var stored = (com.fasterxml.jackson.databind.node.ObjectNode) JSON.valueToTree(value);
+                        if (legacyState.get()) {
+                            stored.remove("chainEvents");
+                            legacySamples.addAndGet(value.samples().size());
+                        }
+                        output.writeTree(stored);
+                    }
+                })
                 .addSerializer(ChainCutAnalytics.Envelope.class, new com.fasterxml.jackson.databind.JsonSerializer<>() {
                     @Override
                     public void serialize(ChainCutAnalytics.Envelope value, com.fasterxml.jackson.core.JsonGenerator output,
@@ -224,6 +252,9 @@ class ShadowKafkaRuntimeTest {
                         assertThat(leg.ivHistory().status()).isEqualTo("INSUFFICIENT_HISTORY");
                     });
                     assertThat(legs.values().stream().filter(ContractCutObservation::eligibleForPointInTime)).hasSize(2);
+                    assertThat(legacyHeads.get()).isPositive();
+                    assertThat(legacySamples.get()).isPositive();
+                    legacyState.set(false);
                     if (Boolean.getBoolean("qfae.chain.projection-test")) {
                         verifyCommittedContractProjection(servers, cutTopics, cut, chain, legs);
                     }
