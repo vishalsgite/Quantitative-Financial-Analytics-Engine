@@ -1,5 +1,13 @@
 # Testing and operational acceptance
 
+## 10.2B.2A matched control-plane tests
+
+Use the [isolated benchmark launcher](#102b1-end-to-end-benchmark) with the same seed, cohort, worker/thread count, logging and heap profile in both builds. For W01 at 55/s use `--warm 22 --steady 20 --drain 30` with the disposable SQL projector. W01 at 150/s uses 5/10/25 seconds. W03 at L1 uses 5/10/35 seconds with SQL off for the matched ingress comparison. The two-second cadence control changes only `--cadence 2`. Report eligible quotes in the offer and after drain separately from route dispositions.
+
+For W04 use `--workload W04 --rate 80 --warm 18 --steady 16 --drain 110 --restart-after 24 --restore-timeout 85 --duplicate-every 31 --correction-every 70` with SQL. Add `--runtime-recovery` on the optimized build to call the production startup path directly. The baseline uses the previous harness owner wait. Match corrected successor timing by the exact input source coordinate. Record the remaining quote obligations even when the fixture emits no eligible results after an interruption.
+
+Run `ShadowFoundationTest` for restored slot state and deduplication, `BrokerCutAttestorTest` for missing metadata, expired proofs and recreated topic pins, and the isolated Kafka test `admissionPollCommitsOutputsWithItsOffsetAndRejectsStaleOwnership` for transaction abort visibility and offset safety. Retain the existing isolated Kafka, SQL, reference/calendar, authorization and numerical regressions.
+
 ## 10.2B.1 end-to-end benchmark
 
 Use JDK 21, Maven and Python 3. The runner starts a fresh single-node loopback KRaft broker, provisions an isolated topic namespace, starts an independent QFAE Streams worker and optionally starts a PostgreSQL projector. The driver uses separate sender and read-committed observer threads. Use a disposable PostgreSQL database named `qfae_chain_test` at a loopback address. The projector creates a fresh schema for every run and retains it for inspection. Never point the harness at a shared database or broker.

@@ -4,32 +4,55 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerGroupMetadata;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.consumer.OffsetAndMetadata;
 import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.Producer;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.actuate.health.Health;
+import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.listener.CommonContainerStoppingErrorHandler;
+import org.springframework.kafka.listener.BatchConsumerAwareMessageListener;
+import org.springframework.kafka.listener.ConsumerAwareRebalanceListener;
 import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.KafkaMessageListenerContainer;
-import org.springframework.kafka.listener.MessageListener;
 
 /** Broker attestation executes on its own bounded control listener, outside Streams owner threads. */
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "qfae.shadow", name = {"enabled", "chain-cuts-enabled", "chain-causal-enabled"},
         havingValue = "true")
 class CausalCutControl {
+    private static final int BATCH_SIZE = 4;
+    private static final int MAX_AUTOMATIC_ATTEMPTS = 4;
+    private static final Duration AUTOMATIC_ATTEMPT = Duration.ofSeconds(3);
+    static final String AUTOMATIC_RETRY_HEADER = "qfae-automatic-admission-retry-v1";
     @Bean
     Admission causalCutAdmission(ShadowRuntime runtime, ObjectMapper mapper, MeterRegistry metrics,
                                  ObjectProvider<ShadowReferenceRefresh> referenceRefresh) {
@@ -40,14 +63,29 @@ class CausalCutControl {
     KafkaMessageListenerContainer<String, byte[]> causalCutListener(Admission admission) {
         var config = Map.<String, Object>of("bootstrap.servers", admission.runtime.settings().bootstrapServers(),
                 "group.id", admission.topics.admissions() + ".attestor-v1", "enable.auto.commit", false,
-                "auto.offset.reset", "earliest", "isolation.level", "read_committed", "max.poll.records", 1);
+                "auto.offset.reset", "none", "isolation.level", "read_committed", "max.poll.records", BATCH_SIZE,
+                "max.poll.interval.ms", 600_000);
         var factory = new DefaultKafkaConsumerFactory<>(config, new StringDeserializer(), new ByteArrayDeserializer());
         var properties = new ContainerProperties(admission.topics.admissions());
-        properties.setAckMode(ContainerProperties.AckMode.RECORD);
-        properties.setMessageListener((MessageListener<String, byte[]>) admission::handle);
+        properties.setAckMode(ContainerProperties.AckMode.MANUAL);
+        properties.setMessageListener((BatchConsumerAwareMessageListener<String, byte[]>) admission::handle);
+        properties.setConsumerRebalanceListener(new ConsumerAwareRebalanceListener() {
+            @Override
+            public void onPartitionsAssigned(Consumer<?, ?> consumer, Collection<TopicPartition> partitions) {
+                admission.assign(consumer, partitions);
+            }
+        });
         var listener = new KafkaMessageListenerContainer<>(factory, properties);
         listener.setCommonErrorHandler(new CommonContainerStoppingErrorHandler());
         return listener;
+    }
+
+    @Bean
+    HealthIndicator causalCutHealthIndicator(Admission admission,
+            @Qualifier("causalCutListener") KafkaMessageListenerContainer<String, byte[]> listener) {
+        return () -> (listener.isRunning() ? Health.up() : Health.outOfService())
+                .withDetail("admissionsInPoll", admission.inPoll.get())
+                .withDetail("activeProofs", admission.activeProofs.get()).build();
     }
 
     static final class Admission implements AutoCloseable {
@@ -61,6 +99,11 @@ class CausalCutControl {
         private final BrokerCutAttestor attestor;
         private final ShadowReferenceRefresh referenceRefresh;
         private final Clock clock = Clock.systemUTC();
+        private final AtomicInteger inPoll = new AtomicInteger();
+        private final AtomicInteger activeProofs = new AtomicInteger();
+        private boolean transactionsInitialized;
+
+        private record Request(ConsumerRecord<String, byte[]> record, ChainCut original, ChainCut bound) {}
 
         Admission(ShadowRuntime runtime, ObjectMapper json, MeterRegistry metrics) {
             this(runtime, json, metrics, null);
@@ -71,6 +114,8 @@ class CausalCutControl {
             this.json = json;
             this.metrics = metrics;
             this.referenceRefresh = referenceRefresh;
+            metrics.gauge("qfae.shadow.cut.admission.in.poll", inPoll);
+            metrics.gauge("qfae.shadow.cut.proof.active", activeProofs);
             var settings = runtime.settings();
             String epoch = runtime.plan().epoch();
             topics = ShadowTopology.CutTopics.from(settings.namespace(), epoch);
@@ -82,61 +127,199 @@ class CausalCutControl {
                     "fetch.max.bytes", 262144, "max.partition.fetch.bytes", 131072),
                     new ByteArrayDeserializer(), new ByteArrayDeserializer());
             producer = new KafkaProducer<>(Map.of("bootstrap.servers", brokers, "acks", "all", "enable.idempotence", true,
-                    "max.block.ms", 5000, "request.timeout.ms", 3000, "delivery.timeout.ms", 5000),
+                    "transactional.id", settings.namespace() + "-cut-admission-" + UUID.randomUUID(),
+                    "transaction.timeout.ms", 15_000, "max.block.ms", 5000, "request.timeout.ms", 3000,
+                    "delivery.timeout.ms", 5000),
                     new StringSerializer(), new ByteArraySerializer());
-            attestor = new BrokerCutAttestor(settings.namespace() + "-v1-" + epoch, runtime.topicIds(), clock);
+            attestor = new BrokerCutAttestor(settings.namespace() + "-v1-" + epoch, runtime.topicIds(), clock, metrics);
         }
 
-        void handle(ConsumerRecord<String, byte[]> record) {
+        void assign(Consumer<?, ?> owner, Collection<TopicPartition> assigned) {
+            if (assigned.isEmpty()) return;
             try {
-                ChainCut cut;
-                try {
-                    cut = record.value() != null && record.value().length <= 4096
-                            ? json.readValue(record.value(), ChainCut.class) : null;
-                } catch (java.io.IOException | IllegalArgumentException malformed) {
-                    cut = null;
-                }
-                if (cut == null || cut.prefix() != null || cut.revisionAuthority() != null || !cut.scope().equals(record.key())
-                        || !cut.epoch().equals(runtime.plan().epoch())) {
-                    send(topics.requests(), record.key(), new byte[0]);
-                    return;
-                }
-                if (referenceRefresh != null) {
-                    var bound = referenceRefresh.bind(cut);
-                    if (bound == null) {
-                        var id = cut.id().toString();
-                        var position = new ShadowTopology.Coordinate(record.topic(), record.partition(), record.offset());
-                        send(topics.lifecycle(), id, json.writeValueAsBytes(new ShadowTopology.CutLifecycle(
-                                id, "reference", "UNAVAILABLE", "REFERENCE_EVIDENCE_UNAVAILABLE", position)));
-                        return;
+                var names = List.of(topics.admissions(), topics.certified(), topics.requests(), topics.lifecycle());
+                var described = admin.describeTopics(names).allTopicNames().get(2, TimeUnit.SECONDS);
+                for (String name : names) {
+                    var actual = described.get(name);
+                    if (actual == null || !actual.topicId().toString().equals(runtime.topicIds().get(name))
+                            || actual.partitions().size() != runtime.plan().partitions()) {
+                        throw new IllegalStateException("Admission topic identity or partition set changed");
                     }
-                    cut = bound;
                 }
-                CausalPrefix proof;
-                try {
-                    proof = attestor.attest(admin, reader, cut, runtime.settings().sourceTopics(), runtime.topics());
-                } catch (InterruptedException interrupted) {
-                    Thread.currentThread().interrupt();
-                    throw new IllegalStateException("Cut attestation interrupted", interrupted);
-                } catch (Exception unavailable) {
-                    var id = cut.id().toString();
-                    var position = new ShadowTopology.Coordinate(record.topic(), record.partition(), record.offset());
-                    send(topics.lifecycle(), id, json.writeValueAsBytes(new ShadowTopology.CutLifecycle(
-                            id, "attestation", "UNAVAILABLE", "PREFIX_EVIDENCE_UNAVAILABLE", position)));
-                    send(topics.requests(), cut.scope(), json.writeValueAsBytes(cut));
-                    metrics.counter("qfae.shadow.cut.attestation", "result", "unavailable").increment();
-                    return;
+                var positions = owner.committed(java.util.Set.copyOf(assigned), Duration.ofSeconds(2));
+                var starts = owner.beginningOffsets(assigned, Duration.ofSeconds(2));
+                var ends = owner.endOffsets(assigned, Duration.ofSeconds(2));
+                for (var partition : assigned) {
+                    var position = positions.get(partition);
+                    long previous = position == null ? 0 : position.offset();
+                    if (previous < starts.get(partition) || previous > ends.get(partition)) {
+                        throw new IllegalStateException("Admission input is outside its retained prefix");
+                    }
+                    owner.seek(partition, previous);
                 }
-                send(topics.certified(), cut.scope(), json.writeValueAsBytes(cut.withPrefix(proof)));
-                metrics.counter("qfae.shadow.cut.attestation", "result", "certified").increment();
             } catch (Exception failure) {
                 if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
-                throw new IllegalStateException("Cannot publish cut admission disposition", failure);
+                throw new IllegalStateException("Could not restore cut admission ownership", failure);
             }
         }
 
-        private void send(String topic, String key, byte[] bytes) throws Exception {
-            producer.send(new ProducerRecord<>(topic, key, bytes)).get(6, TimeUnit.SECONDS);
+        void handle(List<ConsumerRecord<String, byte[]>> batch, Consumer<?, ?> consumer) {
+            inPoll.set(batch.size());
+            try {
+                if (batch.size() > BATCH_SIZE) throw new IllegalStateException("Admission batch exceeds its configured bound");
+                var outcomes = new ArrayList<ProducerRecord<String, byte[]>>();
+                var optional = new ArrayList<Request>();
+                var exactDuplicates = new HashSet<ChainCut>();
+                var offsets = new HashMap<TopicPartition, OffsetAndMetadata>();
+                for (var record : batch) {
+                    offsets.merge(new TopicPartition(record.topic(), record.partition()), new OffsetAndMetadata(record.offset() + 1),
+                            (first, next) -> first.offset() >= next.offset() ? first : next);
+                    var request = prepare(record, outcomes);
+                    if (request == null) continue;
+                    var marker = record.headers().lastHeader(ShadowTopology.AUTOMATIC_ADMISSION_HEADER);
+                    boolean automatic = marker != null && java.util.Arrays.equals(marker.value(), new byte[] {1});
+                    if (!automatic) certify(List.of(request), outcomes, false);
+                    else if (exactDuplicates.add(request.bound())) optional.add(request);
+                    else lifecycle(request, outcomes, "SUPERSEDED", "DUPLICATE_AUTOMATIC_ADMISSION");
+                }
+                certify(optional, outcomes, true);
+                if (!offsets.isEmpty()) publish(outcomes, offsets, consumer);
+            } catch (Exception failure) {
+                if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+                throw new IllegalStateException("Cannot publish cut admission disposition", failure);
+            } finally {
+                inPoll.set(0);
+            }
+        }
+
+        private Request prepare(ConsumerRecord<String, byte[]> record,
+                                List<ProducerRecord<String, byte[]>> outcomes) throws Exception {
+            long age = clock.millis() - record.timestamp();
+            if (record.timestamp() >= 0 && age >= 0) {
+                metrics.timer("qfae.shadow.cut.admission.age").record(age, TimeUnit.MILLISECONDS);
+            }
+            ChainCut cut;
+            try {
+                cut = record.value() != null && record.value().length <= 4096
+                        ? json.readValue(record.value(), ChainCut.class) : null;
+            } catch (java.io.IOException | IllegalArgumentException malformed) {
+                cut = null;
+            }
+            if (cut == null || cut.prefix() != null || cut.revisionAuthority() != null || !cut.scope().equals(record.key())
+                    || !cut.epoch().equals(runtime.plan().epoch())) {
+                outcomes.add(new ProducerRecord<>(topics.requests(), record.key(), new byte[0]));
+                return null;
+            }
+            if (!clock.instant().isBefore(cut.deadline())) {
+                lifecycle(new Request(record, cut, cut), outcomes, "EXPIRED", "ADMISSION_DEADLINE");
+                return null;
+            }
+            var bound = referenceRefresh == null ? cut : referenceRefresh.bind(cut);
+            if (bound == null) {
+                lifecycle(new Request(record, cut, cut), outcomes, "UNAVAILABLE", "REFERENCE_EVIDENCE_UNAVAILABLE");
+                return null;
+            }
+            return new Request(record, cut, bound);
+        }
+
+        private void certify(List<Request> batch, List<ProducerRecord<String, byte[]>> outcomes,
+                             boolean automatic) throws Exception {
+            var ready = new ArrayList<Request>();
+            for (var request : batch) {
+                if (clock.instant().isBefore(request.bound().deadline())) ready.add(request);
+                else lifecycle(request, outcomes, "EXPIRED", "ADMISSION_DEADLINE");
+            }
+            if (ready.isEmpty()) return;
+            // A retained broker sample can serve cuts from the same poll. Each cut keeps its own
+            // knowledge-time predicate, bound reference and deadline. No proof crosses polls or owners.
+            var representative = ready.stream().max(Comparator.comparing(request -> request.bound().knowledgeCut())).orElseThrow();
+            CausalPrefix proof = null;
+            boolean pending = false;
+            long start = System.nanoTime();
+            activeProofs.set(1);
+            try {
+                var deadline = representative.bound().deadline();
+                var attemptDeadline = clock.instant().plus(AUTOMATIC_ATTEMPT);
+                if (automatic && attemptDeadline.isBefore(deadline)) deadline = attemptDeadline;
+                proof = attestor.attest(admin, reader, representative.bound(), runtime.settings().sourceTopics(),
+                        runtime.topics(), deadline);
+            } catch (InterruptedException interrupted) {
+                throw interrupted;
+            } catch (BrokerCutAttestor.PrefixPending waiting) {
+                pending = true;
+            } catch (Exception unavailable) {
+                // Transport and incomplete evidence withhold certification.
+            } finally {
+                activeProofs.set(0);
+                metrics.timer("qfae.shadow.cut.proof", "result", proof == null ? "unavailable" : "certified")
+                        .record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
+            }
+            for (var request : ready) {
+                var cut = request.bound();
+                if (proof == null || !clock.instant().isBefore(cut.deadline())) {
+                    var now = clock.instant();
+                    var expired = !now.isBefore(cut.deadline());
+                    if (automatic && pending && retry(request, outcomes, now)) continue;
+                    lifecycle(request, outcomes, expired ? "EXPIRED" : "UNAVAILABLE", "PREFIX_EVIDENCE_UNAVAILABLE");
+                    if (!expired || !automatic) outcomes.add(new ProducerRecord<>(topics.requests(), cut.scope(),
+                            json.writeValueAsBytes(cut)));
+                    metrics.counter("qfae.shadow.cut.attestation", "result", "unavailable").increment();
+                    continue;
+                }
+                if (referenceRefresh != null && !cut.equals(referenceRefresh.bind(request.original()))) {
+                    lifecycle(request, outcomes, "UNAVAILABLE", "REFERENCE_CHANGED_DURING_ATTESTATION");
+                    metrics.counter("qfae.shadow.cut.attestation", "result", "unavailable").increment();
+                    continue;
+                }
+                var exactKnowledge = new CausalPrefix(cut.knowledgeCut(), proof.fences());
+                outcomes.add(new ProducerRecord<>(topics.certified(), cut.scope(),
+                        json.writeValueAsBytes(cut.withPrefix(exactKnowledge))));
+                metrics.counter("qfae.shadow.cut.attestation", "result", "certified").increment();
+            }
+        }
+
+        private boolean retry(Request request, List<ProducerRecord<String, byte[]>> outcomes, Instant now) throws Exception {
+            var record = request.record();
+            var marker = record.headers().lastHeader(AUTOMATIC_RETRY_HEADER);
+            if (marker != null && (marker.value() == null || marker.value().length != 1
+                    || marker.value()[0] < 1)) return false;
+            int previous = marker == null ? 0 : marker.value()[0];
+            if (previous + 1 >= MAX_AUTOMATIC_ATTEMPTS
+                    || !now.plusMillis(250).isBefore(request.bound().deadline())) return false;
+            var headers = new RecordHeaders()
+                    .add(ShadowTopology.AUTOMATIC_ADMISSION_HEADER, new byte[] {1})
+                    .add(AUTOMATIC_RETRY_HEADER, new byte[] {(byte) (previous + 1)});
+            // Retry behind queued work on the same partition. The request bytes and its cut ID stay immutable.
+            outcomes.add(new ProducerRecord<>(topics.admissions(), record.partition(), now.toEpochMilli(),
+                    record.key(), record.value(), headers));
+            lifecycle(request, outcomes, "WAITING", "PREFIX_RETRY_QUEUED");
+            return true;
+        }
+
+        private void lifecycle(Request request, List<ProducerRecord<String, byte[]>> outcomes,
+                               String disposition, String reason) throws Exception {
+            var record = request.record();
+            var position = new ShadowTopology.Coordinate(record.topic(), record.partition(), record.offset());
+            String id = request.bound().id().toString();
+            String stage = reason.startsWith("REFERENCE_") ? "reference" : "attestation";
+            outcomes.add(new ProducerRecord<>(topics.lifecycle(), id, json.writeValueAsBytes(
+                    new ShadowTopology.CutLifecycle(id, stage, disposition, reason, position))));
+            metrics.counter("qfae.shadow.cut.admission", "result", reason).increment();
+        }
+
+        private void publish(List<ProducerRecord<String, byte[]>> outcomes, Map<TopicPartition, OffsetAndMetadata> offsets,
+                             Consumer<?, ?> consumer) throws Exception {
+            if (!transactionsInitialized) {
+                producer.initTransactions();
+                transactionsInitialized = true;
+            }
+            long start = System.nanoTime();
+            try {
+                commitPoll(producer, outcomes, offsets, consumer.groupMetadata());
+            } finally {
+                metrics.timer("qfae.shadow.cut.publication.transaction")
+                        .record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
+            }
         }
 
         @Override
@@ -144,6 +327,25 @@ class CausalCutControl {
             producer.close(Duration.ofSeconds(3));
             reader.close(Duration.ofSeconds(3));
             admin.close(Duration.ofSeconds(3));
+        }
+    }
+
+    static void commitPoll(Producer<String, byte[]> producer, List<ProducerRecord<String, byte[]>> outcomes,
+                           Map<TopicPartition, OffsetAndMetadata> offsets, ConsumerGroupMetadata owner) throws Exception {
+        producer.beginTransaction();
+        try {
+            var sends = outcomes.stream().map(producer::send).toList();
+            producer.flush();
+            for (var send : sends) send.get();
+            producer.sendOffsetsToTransaction(offsets, owner);
+            producer.commitTransaction();
+        } catch (Exception failure) {
+            try {
+                producer.abortTransaction();
+            } catch (Exception abortFailure) {
+                failure.addSuppressed(abortFailure);
+            }
+            throw failure;
         }
     }
 }

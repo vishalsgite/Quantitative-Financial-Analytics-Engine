@@ -169,7 +169,7 @@ public final class ShadowPerformance {
                             market.cuts, market.volatility, true, false, INPUTS.toArray(String[]::new));
             var runtime = new ShadowRuntime(settings, market.plan, run.topics(), topology, metrics, run.cuts().all(), ids);
             int startupLimit = role.equals("restore") ? option("restore-timeout", 95, 5, 360) : 45;
-            if (role.equals("restore")) {
+            if (role.equals("restore") && !Boolean.getBoolean("bench.runtime-recovery")) {
                 waitForPreviousOwner(admin, run.namespace() + "-v1-" + market.plan.epoch(), startupLimit);
             }
             try (var admission = new CausalCutControl.Admission(runtime, JSON, metrics)) {

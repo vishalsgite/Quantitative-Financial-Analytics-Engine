@@ -537,6 +537,60 @@ class ShadowFoundationTest {
     }
 
     @Test
+    void committedAutomaticSlotSuppressesReplayedIntentsAndKeepsTheNextSlot() throws IOException {
+        var plan = routing(1);
+        var topics = ShadowTopology.Topics.from("qfae-shadow-slot", plan.epoch());
+        var cuts = ShadowTopology.CutTopics.from("qfae-shadow-slot", plan.epoch());
+        var expiry = EXPIRY.atTime(15, 30).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant();
+        var time = new java.util.concurrent.atomic.AtomicReference<>(NOW);
+        var clock = new Clock() {
+            public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+            public Clock withZone(java.time.ZoneId zone) { return this; }
+            public Instant instant() { return time.get(); }
+        };
+        var coordinator = new ChainCutCoordinator(new com.qfae.pricing.service.AlignedOptionValuation(
+                new com.qfae.pricing.iv.BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5)));
+        var auto = new ChainCut.Automatic(SPOT, "NSE", "TEST", expiry,
+                new ChainCut.Carry(0, 0, "fixture-rates", "fixture-yield", START, NOW.plusSeconds(60), START), null, 2);
+        var metrics = new SimpleMeterRegistry();
+        String fingerprint = "slot-fixture";
+        var topology = new ShadowTopology(JSON, cutReferences(expiry), plan, topics, clock,
+                metrics, fingerprint, 8, Duration.ofMinutes(1)).buildCuts(cuts,
+                coordinator, List.of(auto), List.of(), true, TICKS);
+        var settings = new Properties();
+        settings.put(StreamsConfig.APPLICATION_ID_CONFIG, "shadow-slot-fixture");
+        settings.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "unused:9092");
+        settings.put(StreamsConfig.STATE_DIR_CONFIG, state.toString());
+        try (var driver = new TopologyTestDriver(topology, settings, NOW)) {
+            var keys = Serdes.String();
+            var bytes = Serdes.ByteArray();
+            var input = driver.createInputTopic(topics.shards(), keys.serializer(), bytes.serializer());
+            var output = driver.createOutputTopic(cuts.admissions(), keys.deserializer(), bytes.deserializer());
+            var owner = plan.placements().keySet().stream().min(java.util.Comparator.comparing(RoutingPlan.Shard::key)).orElseThrow();
+            var headers = new org.apache.kafka.common.header.internals.RecordHeaders()
+                    .add(ShadowTopology.AUTOMATIC_SLOT_HEADER, new byte[]{1});
+            var first = NOW.plusSeconds(2);
+            time.set(first);
+            var original = new org.apache.kafka.streams.test.TestRecord<>(plan.route(owner),
+                    JSON.writeValueAsBytes(new ShadowTopology.AutomaticSlot(0, first.getEpochSecond(), fingerprint)), headers, first);
+            input.pipeInput(original);
+            input.pipeInput(original);
+            assertThat(output.getQueueSize()).isEqualTo(1);
+            var admission = output.readRecord();
+            assertThat(admission.headers().lastHeader(ShadowTopology.AUTOMATIC_ADMISSION_HEADER)).isNotNull();
+            assertThat(JSON.readValue(admission.value(), ChainCut.class).marketCut()).isEqualTo(first);
+            var later = first.plusSeconds(2);
+            time.set(later);
+            input.pipeInput(new org.apache.kafka.streams.test.TestRecord<>(plan.route(owner),
+                    JSON.writeValueAsBytes(new ShadowTopology.AutomaticSlot(0, later.getEpochSecond(), fingerprint)), headers, later));
+            assertThat(JSON.readValue(output.readValue(), ChainCut.class).marketCut()).isEqualTo(later);
+            assertThat(metrics.counter("qfae.shadow.cut.automatic", "result", "duplicate_slot").count()).isEqualTo(1);
+            assertThat(driver.<String, Long>getKeyValueStore(ShadowTopology.DIRTY_CUTS).get("0/admitted"))
+                    .isEqualTo(later.getEpochSecond());
+        }
+    }
+
+    @Test
     void basisChangeUsesComparableContractsAndElapsedCutSeconds() {
         var maturity = NOW.plusSeconds(3600);
         var carry = new ChainCut.Carry(0, 0, "fixture-rate", "fixture-yield", START, maturity, START);

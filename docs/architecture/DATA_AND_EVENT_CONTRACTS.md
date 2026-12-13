@@ -1,5 +1,13 @@
 # Data and event contracts
 
+## Automatic cut admission and retry
+
+Automatic quote demand for each deployed policy and slot belongs to one deterministic shard partition. Existing spot and futures fan-out already delivers that context to the selected shard. An option update on another partition can forward a bounded slot intent to the same owner through the private shard-input topic. The owner records its latest admitted automatic slot in the existing changelog-backed store and writes the admission in the same Kafka Streams transaction. Repeated or older optional intents receive metric dispositions. Ordinary quote knowledge time is set at QFAE ingress. A quote first known after the periodic boundary belongs to a later slot. Explicit requests may still supply advanced evidence for the same cut. Plans, expiry instants, carry, scenarios, quantities, market cuts and knowledge cuts retain their existing identity semantics. This automatic slot policy does not apply to explicit requests or to certified authoritative correction and withdrawal.
+
+Marked automatic records in one listener poll may share a broker proof. The broker sample covers the same pinned source, journal, context and shard partition sets. It is acquired at or after every included knowledge cut. Each copy of the proof retains its cut's original knowledge boundary, reference and revision ID. Observation selection still filters on that boundary. References are checked again before publication. A missing visible predecessor, changed topic identity, retained offset gap or incomplete processed prefix prevents certification.
+
+The listener handles at most four admissions from a poll and processes explicit requests separately. A pending automatic proof can go behind queued work on the same admission partition, using the original request bytes, a private attempt header and a bounded attempt count. After the deadline, retry limit or invalid evidence, the listener records the disposition. A retry record, lifecycle events, certificates and their input offsets commit in one Kafka transaction. Consumers must read committed. An interruption leaves either the original input or its committed retry available for recovery. The listener validates topic pins and retained admission offsets at partition assignment. SQL projection remains independently durable.
+
 ## Managed correction replay and attribution lineage
 
 QFAE classifies a rate response with the same series, observation date and effective date and a higher verified revision as a correction when the pinned specifications, expiry session and assumptions agree. A new rate observation with a later effective date follows the existing forward-only path. Ordinary quote updates never provide retraction authority.

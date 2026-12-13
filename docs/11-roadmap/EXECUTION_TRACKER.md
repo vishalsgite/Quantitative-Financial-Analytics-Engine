@@ -1,5 +1,46 @@
 # Execution tracker
 
+## Prompt 10.2B.2A analytical control plane
+
+- [x] Verify QFAE `4badb002a1e2cc990b023b3f8a1e94d45b609d00` and MBDC `785257ec08adb97628bc7aacd681244799f97bad` against local and GitHub main. Capture isolation-matched W01, W03 and W04 baselines.
+- [x] Trace dirty slots, duplicate admission, broker fencing, read-committed capture, managed reference binding, authoritative successors and immutable SQL projection.
+- [x] Implement task-owned automatic admission, bounded broker proof batches and retry, transactional publication and bounded prior-owner startup wait.
+- [x] Complete the focused tests, optimized workload matrix and full isolated Maven verification. Discovered 197 tests, passed 196 and recorded one live-service assumption abort. The strengthened two-owner transaction test passed separately. All three independent Decimal scripts matched their prior outputs.
+- [x] Record measured dispositions and the data-plane handover. The publication receipt and sanitized archive integrity check accompany the final revision.
+
+See the [operational contract](../architecture/DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry), [reproduction](../architecture/TESTING_STRATEGY.md#102b2a-matched-control-plane-tests) and [measured findings](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2a-analytical-control-plane).
+
+| Gate | Disposition | Evidence |
+| --- | --- | --- |
+| B2A-AC01 | PASS | Both expected starting hashes matched local and live GitHub main. |
+| B2A-AC02 | PASS | Traced shard dirty state, broker proof, capture, worker, reference and SQL paths. |
+| B2A-AC03 | PASS | Identified shard-wide scheduling and per-request proof work, reproduced 446 repeated W03 IDs. |
+| B2A-AC04 | PASS | Changelog-backed slot ownership, replay test and zero redundant original writes in matched optimized trials. |
+| B2A-AC05 | PASS | Periodic provenance is marked separately. Ordinary explicit requests and authoritative inputs retain separate contracts and identities. |
+| B2A-AC06 | PASS | Bounded poll, proof, slot state and durable retry, with verified Kafka restart and replay. |
+| B2A-AC07 | PASS | Timed metadata, group positions, stable ends, sequential fences, visible-gap polls and publication. |
+| B2A-AC08 | PASS | W03 broker proof attempts fell from 470 to 14. W01 at 55/s used 58 metadata calls for 60 certifications. |
+| B2A-AC09 | PASS | Exact retained partition sets, knowledge cuts and topic pins retained. Focused adversarial metadata tests and real Kafka causal regression passed. |
+| B2A-AC10 | PARTIAL | Gap probes use observed progress and a fallback. Each durable retry still rebuilds its broker sample without external progress notification. |
+| B2A-AC11 | PASS | Four records per poll and one proof at a time, with health and metrics for the process bounds. |
+| B2A-AC12 | PASS | Individual publication waits replaced with a batch flush and generation-fenced transaction. Stale-owner abort verified in Kafka. |
+| B2A-AC13 | PASS | Scope-bounded scheduling and matched two- versus three-second control. Existing configured default retained. |
+| B2A-AC14 | PASS | Existing chain/child publication and eligibility rules retained, including 564 observed-prefix checks in long W04. |
+| B2A-AC15 | PASS | Isolated correction, managed references, calendar, IV and authoritative withdrawal regressions passed. |
+| B2A-AC16 | PASS | Kafka test recovered the uncommitted input with a replacement owner after abort. W04 exercised transactional retry and renewed eligible output after hard interruption. |
+| B2A-AC17 | PASS | Stale group generation could not commit output or offsets. Production startup waited for prior ownership and restored state. |
+| B2A-AC18 | PASS | Matched 55/s and 150/s W01 Kafka and PostgreSQL trials completed. |
+| B2A-AC19 | PASS | Matched approximately 1,000/s W03 trials and a separate optimized JFR repeat completed. |
+| B2A-AC20 | PASS | Both exact candle correction coordinates reached linked successors. Post-restore quote coverage and SQL checks measured in continuing W04. |
+| B2A-AC21 | PASS | Redundant originals eliminated in matched trials. Certified and unavailable proofs and durable retries counted independently. |
+| B2A-AC22 | PASS | W01 55/s p99 improved 79.7%. L1 coverage improved to 9,403/9,521 by drain with zero eligible completions inside the offer. |
+| B2A-AC23 | PASS | Maven verify succeeded with no failed tests. The isolated ownership replay also passed separately. |
+| B2A-AC24 | PASS | Three independent scripts exited zero with matching outputs. |
+| B2A-AC25 | PARTIAL | Bounded queues and local CPU/RSS/GC/JFR measured through a 100-second recovery offer. Distributed long-duration resource stability remains open. |
+| B2A-AC26 | PASS | Canonical contracts, architecture, tests, operations, roadmap, known gaps, changelog and AI guidance updated. |
+| B2A-AC27 | PASS | Handover isolates remaining internal bytes, routing/state cost and partition capacity. |
+| B2A-AC28 | PASS | GitHub main publication, clean working trees and integrity-tested sanitized archive recorded in the delivery receipt. |
+
 ## Prompt 10.2B.1 baseline engineering
 
 - [x] Verify clean local and GitHub main revisions. MBDC `785257ec08adb97628bc7aacd681244799f97bad` and QFAE `29b10a0721a8fe3dfe71f244abd776d1472aa788`.

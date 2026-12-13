@@ -64,6 +64,7 @@ final class PerformanceDriver {
     private final Map<UUID, Seen<ContractCutObservation>> contracts = new HashMap<>();
     private final Map<UUID, Seen<VolatilityCutWork.Envelope>> volatility = new HashMap<>();
     private final Set<UUID> admissions = new HashSet<>();
+    private long admissionRetries;
     private final Map<String, Long> topicRecords = new HashMap<>();
     private final Map<String, Long> topicBytes = new HashMap<>();
     private final Map<String, Long> outcomes = new HashMap<>();
@@ -137,6 +138,7 @@ final class PerformanceDriver {
             writer.get(15, TimeUnit.SECONDS);
             report(begin, end, deadline);
             reportQuoteObligations(begin, end);
+            reportCorrections();
             verifyResults(jdbc);
         }
     }
@@ -265,6 +267,7 @@ final class PerformanceDriver {
             receipts.computeIfAbsent(source, ignored -> new PerformanceAccounting.Receipt()).reject(rejected.reason(), now);
         } else if (topic.equals(run.cuts().admissions())) {
             admissions.add(JSON.readValue(record.value(), ChainCut.class).id());
+            if (record.headers().lastHeader(CausalCutControl.AUTOMATIC_RETRY_HEADER) != null) admissionRetries++;
         } else if (topic.equals(run.cuts().observations())) {
             var event = JSON.readValue(record.value(), ChainCutAnalytics.Envelope.class);
             unique(chains, event.eventId(), new Seen<>(event, now, record.partition(), record.offset(), record.key()));
@@ -321,6 +324,7 @@ final class PerformanceDriver {
         long requestedCuts = topicRecords.getOrDefault(run.cuts().admissions(), 0L);
         System.out.printf("B1_ADMISSIONS records=%d distinct=%d repeated_ids=%d%n",
                 requestedCuts, admissions.size(), requestedCuts - admissions.size());
+        System.out.printf("B2A_ADMISSIONS durable_retries=%d%n", admissionRetries);
         long acknowledged = 0, consumed = 0, complete = 0, useful = 0, completeByEnd = 0, bytes = 0, last = end;
         var ackTime = new ArrayList<Long>();
         var ingestTime = new ArrayList<Long>();
@@ -443,7 +447,7 @@ final class PerformanceDriver {
         if (jdbc != null) verifySql(jdbc);
     }
 
-    private void reportQuoteObligations(long begin, long end) {
+    private void reportQuoteObligations(long begin, long end) throws java.io.IOException {
         Map<UUID, List<Analytical>> byInstrument = new HashMap<>();
         Map<UUID, List<Seen<ContractCutObservation>>> children = new HashMap<>();
         for (var child : contracts.values()) {
@@ -475,12 +479,17 @@ final class PerformanceDriver {
         var kafkaLatency = new ArrayList<Long>();
         var sqlLatency = new ArrayList<Long>();
         int kafkaByEnd = 0, sqlByEnd = 0, required = 0;
+        int requiredAfterRestore = 0, kafkaAfterRestore = 0, sqlAfterRestore = 0, kafkaAfterRestoreInOffer = 0;
+        var restoreMarker = run.dir().resolve("restore.ready");
+        Instant restoredAt = Files.isRegularFile(restoreMarker) ? Instant.parse(Files.readString(restoreMarker).strip()) : null;
         for (var entry : acks.entrySet()) {
             var sent = entry.getValue();
             var instrument = sent.input().instrument();
             if (!sent.measured() || sent.input().duplicate() || !TICKS.equals(sent.input().topic())
                     || expected.get(instrument.binding().canonicalId()).isEmpty()) continue;
             required++;
+            boolean afterRestore = restoredAt != null && !sent.marketAt().isBefore(restoredAt);
+            if (afterRestore) requiredAfterRestore++;
             var receipt = receipts.get(entry.getKey());
             long routeAt = completion(sent, receipt);
             if (routeAt == 0 || !receipt.useful()) continue;
@@ -506,13 +515,43 @@ final class PerformanceDriver {
             if (sql != Long.MAX_VALUE) sqlLatency.add(sql - sent.due());
             if (kafka < end) kafkaByEnd++;
             if (sql < end) sqlByEnd++;
+            if (afterRestore) {
+                if (kafka != Long.MAX_VALUE) kafkaAfterRestore++;
+                if (sql != Long.MAX_VALUE) sqlAfterRestore++;
+                if (kafka < end) kafkaAfterRestoreInOffer++;
+            }
         }
         System.out.printf(Locale.ROOT, "B1_ANALYTICAL_QUOTES required=%d kafka_covered=%d sql_covered=%d "
                         + "kafka_before_end=%d sql_before_end=%d kafka_steady_per_s=%.2f sql_steady_per_s=%.2f%n",
                 required, kafkaLatency.size(), sqlLatency.size(), kafkaByEnd, sqlByEnd,
                 kafkaByEnd / (double) (end - begin) * SECOND, sqlByEnd / (double) (end - begin) * SECOND);
+        if (restoredAt != null) {
+            System.out.printf("B2A_POST_RESTORE required=%d kafka_covered=%d sql_covered=%d kafka_in_offer=%d%n",
+                    requiredAfterRestore, kafkaAfterRestore, sqlAfterRestore, kafkaAfterRestoreInOffer);
+        }
         percentiles("scheduled_quote_to_eligible_kafka", kafkaLatency);
         percentiles("scheduled_quote_to_projected_sql", sqlLatency);
+    }
+
+    private void reportCorrections() {
+        int acknowledged = 0;
+        var successorLatency = new ArrayList<Long>();
+        for (var entry : acks.entrySet()) {
+            var source = entry.getKey();
+            var sent = entry.getValue();
+            if (!sent.measured() || !CORRECTED.equals(source.topic()) || sent.input().duplicate()) continue;
+            acknowledged++;
+            volatility.values().stream()
+                    .filter(seen -> seen.event().supersedesEventId() != null)
+                    .filter(seen -> seen.event().inputs().stream().anyMatch(input -> input.topic().equals(source.topic())
+                            && input.partition() == source.partition() && input.offset().equals(Long.toString(source.offset()))))
+                    .mapToLong(Seen::at).min().ifPresent(at -> successorLatency.add(at - sent.due()));
+        }
+        if (acknowledged > 0) {
+            System.out.printf("B2A_CORRECTION acknowledged=%d successor_covered=%d outstanding=%d%n",
+                    acknowledged, successorLatency.size(), acknowledged - successorLatency.size());
+            percentiles("scheduled_correction_to_linked_successor", successorLatency);
+        }
     }
 
     private static boolean covered(CausalPrefix prefix, ShadowTopology.Coordinate position) {

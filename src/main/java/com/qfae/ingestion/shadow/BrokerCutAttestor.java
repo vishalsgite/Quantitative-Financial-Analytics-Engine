@@ -1,5 +1,6 @@
 package com.qfae.ingestion.shadow;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -8,6 +9,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.ListOffsetsOptions;
@@ -23,34 +26,104 @@ final class BrokerCutAttestor {
     private final String group;
     private final Map<String, String> topicIds;
     private final Clock clock;
+    private final MeterRegistry metrics;
+    static final class PrefixPending extends IllegalStateException {
+        PrefixPending(String reason) { super(reason); }
+    }
 
     BrokerCutAttestor(String group, Map<String, String> topicIds, Clock clock) {
+        this(group, topicIds, clock, null);
+    }
+
+    BrokerCutAttestor(String group, Map<String, String> topicIds, Clock clock, MeterRegistry metrics) {
         this.group = group;
         this.topicIds = Map.copyOf(topicIds);
         this.clock = clock;
+        this.metrics = metrics;
     }
 
     CausalPrefix attest(Admin admin, KafkaConsumer<byte[], byte[]> reader, ChainCut cut,
                         List<String> sources, ShadowTopology.Topics topics) throws Exception {
+        return attest(admin, reader, cut, sources, topics, cut.deadline());
+    }
+
+    CausalPrefix attest(Admin admin, KafkaConsumer<byte[], byte[]> reader, ChainCut cut,
+                        List<String> sources, ShadowTopology.Topics topics, Instant attemptDeadline) throws Exception {
+        if (attemptDeadline.isAfter(cut.deadline())) throw new IllegalArgumentException("Attempt exceeds cut deadline");
         if (clock.instant().isBefore(cut.knowledgeCut())) {
             throw new IllegalArgumentException("Cannot attest future knowledge");
         }
+        checkDeadline(attemptDeadline);
+        var names = java.util.stream.Stream.concat(sources.stream(),
+                java.util.stream.Stream.of(topics.journal(), topics.context(), topics.shards())).toList();
+        var all = partitions(admin, names);
+        var begins = timed("retained_starts", () -> reader.beginningOffsets(all, BROKER_DEADLINE));
+        var progress = new Progress(admin);
         var fences = new ArrayList<CausalPrefix.Fence>();
-        fences.addAll(fence(admin, reader, cut.deadline(), CausalPrefix.Stage.SOURCE, sources));
-        fences.addAll(fence(admin, reader, cut.deadline(), CausalPrefix.Stage.JOURNAL, List.of(topics.journal())));
-        fences.addAll(fence(admin, reader, cut.deadline(), CausalPrefix.Stage.CONTEXT, List.of(topics.context())));
-        var shardFences = fence(admin, reader, cut.deadline(), CausalPrefix.Stage.SHARD, List.of(topics.shards()));
-        fences.addAll(shardRecordFences(reader, cut.deadline(), shardFences));
-        var retained = reader.beginningOffsets(fences.stream().map(CausalPrefix.Fence::coordinate).toList(), BROKER_DEADLINE);
+        fences.addAll(stage(progress, reader, attemptDeadline, CausalPrefix.Stage.SOURCE, all, begins, sources));
+        fences.addAll(stage(progress, reader, attemptDeadline, CausalPrefix.Stage.JOURNAL, all, begins, List.of(topics.journal())));
+        fences.addAll(stage(progress, reader, attemptDeadline, CausalPrefix.Stage.CONTEXT, all, begins, List.of(topics.context())));
+        var shardFences = stage(progress, reader, attemptDeadline, CausalPrefix.Stage.SHARD, all, begins, List.of(topics.shards()));
+        var committed = progress.refresh();
+        for (var fence : java.util.stream.Stream.concat(fences.stream(), shardFences.stream()).toList()) {
+            var position = committed.get(fence.coordinate());
+            if ((position == null ? fence.retainedStart() : position.offset()) < fence.appliedNext()) {
+                throw new IllegalStateException("Consumer position regressed during attestation");
+            }
+        }
+        fences.addAll(timed("shard_tail", () -> shardRecordFences(reader, attemptDeadline, shardFences)));
+        var retained = timed("retained_starts", () -> reader.beginningOffsets(all, BROKER_DEADLINE));
         if (fences.stream().anyMatch(f -> retained.get(f.coordinate()) != f.retainedStart())) {
             throw new IllegalStateException("Retention changed while attesting cut");
         }
-        var verified = partitions(admin, java.util.stream.Stream.concat(sources.stream(),
-                java.util.stream.Stream.of(topics.journal(), topics.context(), topics.shards())).toList());
-        if (!new java.util.HashSet<>(verified).equals(retained.keySet())) {
+        if (!all.equals(partitions(admin, names)) || !new java.util.HashSet<>(all).equals(retained.keySet())) {
             throw new IllegalStateException("Topic partition set changed during prefix attestation");
         }
+        checkDeadline(attemptDeadline);
         return new CausalPrefix(cut.knowledgeCut(), fences);
+    }
+
+    private void checkDeadline(Instant deadline) {
+        if (!clock.instant().isBefore(deadline)) throw new PrefixPending("Attestation attempt elapsed");
+    }
+
+    private List<CausalPrefix.Fence> stage(Progress progress, KafkaConsumer<byte[], byte[]> reader, Instant deadline,
+                                           CausalPrefix.Stage stage, List<TopicPartition> all,
+                                           Map<TopicPartition, Long> begins, List<String> names) throws Exception {
+        var selected = all.stream().filter(partition -> names.contains(partition.topic())).toList();
+        if (selected.isEmpty()) throw new IllegalStateException("Missing attestation stage");
+        String operation = stage.name().toLowerCase(java.util.Locale.ROOT);
+        return timed(operation, () -> fence(progress, reader, deadline, stage, selected, begins));
+    }
+
+    private final class Progress {
+        private final Admin admin;
+        private Map<TopicPartition, OffsetAndMetadata> positions;
+
+        private Progress(Admin admin) { this.admin = admin; }
+
+        private Map<TopicPartition, OffsetAndMetadata> current() throws Exception {
+            return positions == null ? refresh() : positions;
+        }
+
+        private Map<TopicPartition, OffsetAndMetadata> refresh() throws Exception {
+            positions = timed("group_offsets", () -> admin.listConsumerGroupOffsets(group)
+                    .partitionsToOffsetAndMetadata().get(2, TimeUnit.SECONDS));
+            return positions;
+        }
+    }
+
+    @FunctionalInterface
+    private interface BrokerCall<T> { T call() throws Exception; }
+
+    private <T> T timed(String operation, BrokerCall<T> call) throws Exception {
+        long start = System.nanoTime();
+        try {
+            return call.call();
+        } finally {
+            if (metrics != null) metrics.timer("qfae.shadow.cut.broker", "operation", operation)
+                    .record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
+        }
     }
 
     /** Consumer-group offsets can advance over non-data records. Match shard-local state to visible records only. */
@@ -88,24 +161,25 @@ final class BrokerCutAttestor {
             }
             remaining.removeAll(finished);
         }
-        if (!remaining.isEmpty()) throw new IllegalStateException("Cannot read visible shard tail before cutoff deadline");
+        if (!remaining.isEmpty()) throw new PrefixPending("Cannot read visible shard tail before attempt deadline");
         return List.copyOf(result);
     }
 
-    private List<CausalPrefix.Fence> fence(Admin admin, KafkaConsumer<byte[], byte[]> reader,
-                                          Instant deadline, CausalPrefix.Stage stage, List<String> names) throws Exception {
-        var partitions = partitions(admin, names);
-        var begins = reader.beginningOffsets(partitions, BROKER_DEADLINE);
+    private List<CausalPrefix.Fence> fence(Progress progress, KafkaConsumer<byte[], byte[]> reader,
+                                          Instant deadline, CausalPrefix.Stage stage, List<TopicPartition> partitions,
+                                          Map<TopicPartition, Long> begins) throws Exception {
+        checkDeadline(deadline);
         var request = new HashMap<TopicPartition, OffsetSpec>();
         for (var partition : partitions) request.put(partition, OffsetSpec.latest());
-        var ends = admin.listOffsets(request, new ListOffsetsOptions(IsolationLevel.READ_COMMITTED))
-                .all().get(2, TimeUnit.SECONDS);
+        var ends = timed("stable_ends", () -> progress.admin.listOffsets(request,
+                new ListOffsetsOptions(IsolationLevel.READ_COMMITTED)).all().get(2, TimeUnit.SECONDS));
         var awaiting = new ArrayList<>(partitions);
         var complete = new ArrayList<CausalPrefix.Fence>();
-        reader.assign(partitions);
+        Map<TopicPartition, OffsetAndMetadata> committed = progress.current();
+        var lastProbe = new HashMap<TopicPartition, Long>();
+        long fallbackAt = 0;
         while (!awaiting.isEmpty() && clock.instant().isBefore(deadline)) {
-            var committed = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata().get(2, TimeUnit.SECONDS);
-            var batch = new ArrayList<TopicPartition>();
+            var lagging = new ArrayList<TopicPartition>();
             for (var partition : awaiting) {
                 long begin = begins.get(partition);
                 long end = ends.get(partition).offset();
@@ -118,37 +192,52 @@ final class BrokerCutAttestor {
                     complete.add(new CausalPrefix.Fence(stage, partition.topic(), partition.partition(),
                             topicIds.get(partition.topic()), begin, end, Math.min(next, end)));
                 } else {
-                    reader.seek(partition, next);
-                    batch.add(partition);
+                    lagging.add(partition);
                 }
             }
-            awaiting.removeIf(p -> !batch.contains(p));
-            if (batch.isEmpty()) break;
-            reader.pause(partitions);
-            reader.resume(batch);
-            var pending = reader.poll(Duration.ofMillis(75));
-            for (var partition : batch) {
-                long target = ends.get(partition).offset();
-                // Poll advances through control/aborted offsets. Any visible user record below the fence still
-                // requires the application group to commit it, regardless of this observer's position.
-                if (pending.records(partition).stream().noneMatch(record -> record.offset() < target)
-                        && reader.position(partition, BROKER_DEADLINE) >= target) {
-                    long start = begins.get(partition);
+            awaiting.retainAll(lagging);
+            if (awaiting.isEmpty()) break;
+            long now = System.nanoTime();
+            var probe = new ArrayList<TopicPartition>();
+            for (var partition : lagging) {
+                var position = committed.get(partition);
+                long next = position == null ? begins.get(partition) : position.offset();
+                if (now >= fallbackAt || !Objects.equals(lastProbe.get(partition), next)) {
+                    lastProbe.put(partition, next);
+                    probe.add(partition);
+                }
+            }
+            if (!probe.isEmpty()) {
+                reader.assign(probe);
+                reader.resume(probe);
+                for (var partition : probe) reader.seek(partition, lastProbe.get(partition));
+                var pending = timed("visible_gap_poll", () -> reader.poll(Duration.ofMillis(75)));
+                for (var partition : probe) {
+                    long target = ends.get(partition).offset();
+                    // A visible record before the stable boundary still needs committed processor progress.
+                    if (pending.records(partition).stream().anyMatch(record -> record.offset() < target)
+                            || reader.position(partition, BROKER_DEADLINE) < target) continue;
                     var position = committed.get(partition);
+                    long start = begins.get(partition);
                     complete.add(new CausalPrefix.Fence(stage, partition.topic(), partition.partition(),
                             topicIds.get(partition.topic()), start, target, position == null ? start : position.offset()));
                     awaiting.remove(partition);
                 }
+                fallbackAt = now + TimeUnit.MILLISECONDS.toNanos(250);
             }
-            if (!awaiting.isEmpty()) Thread.sleep(50);
+            if (!awaiting.isEmpty()) {
+                Thread.sleep(50);
+                committed = progress.refresh();
+            }
         }
-        if (!awaiting.isEmpty()) throw new IllegalStateException("Application group has unapplied visible input");
+        if (!awaiting.isEmpty()) throw new PrefixPending("Application group has unapplied visible input");
         return complete.stream().sorted(Comparator.comparing(CausalPrefix.Fence::topic)
                 .thenComparingInt(CausalPrefix.Fence::partition)).toList();
     }
 
     private List<TopicPartition> partitions(Admin admin, List<String> names) throws Exception {
-        var descriptions = admin.describeTopics(names).allTopicNames().get(2, TimeUnit.SECONDS);
+        var descriptions = timed("topic_metadata", () -> admin.describeTopics(names).allTopicNames().get(2, TimeUnit.SECONDS));
+        if (!descriptions.keySet().equals(Set.copyOf(names))) throw new IllegalStateException("Incomplete topic metadata");
         var partitions = new ArrayList<TopicPartition>();
         for (var entry : descriptions.entrySet()) {
             if (!entry.getValue().topicId().toString().equals(topicIds.get(entry.getKey()))) {
@@ -159,6 +248,7 @@ final class BrokerCutAttestor {
             }
         }
         if (partitions.isEmpty() || partitions.size() > 128) throw new IllegalStateException("Prefix partition budget");
-        return partitions;
+        return partitions.stream().sorted(Comparator.comparing(TopicPartition::topic)
+                .thenComparingInt(TopicPartition::partition)).toList();
     }
 }

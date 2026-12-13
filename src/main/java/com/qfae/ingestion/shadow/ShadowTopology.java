@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.apache.kafka.common.header.internals.RecordHeaders;
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.streams.Topology;
 import org.apache.kafka.streams.processor.api.ContextualProcessor;
@@ -39,6 +40,9 @@ final class ShadowTopology {
     private static final int MAX_CALENDAR_WATCHES = 512;
     private static final Duration DAILY_RETENTION = Duration.ofDays(64);
     static final String EVIDENCE_HEADER = "qfae-candle-evidence-v1";
+    static final String AUTOMATIC_ADMISSION_HEADER = "qfae-automatic-admission-v1";
+    static final String AUTOMATIC_SLOT_HEADER = "qfae-automatic-slot-v1";
+    private static final java.time.ZoneId MARKET_ZONE = java.time.ZoneId.of("Asia/Kolkata");
 
     record Topics(String journal, String rejected, String context, String shards, String progress) {
         static Topics from(String namespace, String epoch) {
@@ -69,6 +73,7 @@ final class ShadowTopology {
                   Coordinate contextVersion, Coordinate routerVersion) {}
     record JournalEntry(int version, String planFingerprint, CanonicalObservation observation) {}
     record Seen(String fingerprint) {}
+    record AutomaticSlot(int policy, long second, String fingerprint) {}
     record StoredBar(int sequence, UUID correctionId, Candle original, Candle current, String reason, Instant appliedAt,
                      Coordinate source, UUID observationId, CanonicalObservation latest, boolean conflicting) {
         boolean sameRevision(StoredBar other) {
@@ -97,6 +102,8 @@ final class ShadowTopology {
     private boolean dailyWindows;
     private List<ChainCut.Automatic> autoCuts = List.of();
     private Map<UUID, List<Integer>> autoByUnderlying = Map.of();
+    private List<java.util.Optional<RoutingPlan.Shard>> automaticOwners = List.of();
+    private boolean causalAutomatic;
     private Map<UUID, List<VolatilityCutWork.Policy>> volatilityPolicies = Map.of();
 
     ShadowTopology(ObjectMapper json, ReferenceSnapshot references, RoutingPlan plan, Topics topics,
@@ -137,6 +144,13 @@ final class ShadowTopology {
         if (autoCuts.size() > 64) throw new IllegalArgumentException("Too many automatic cut policies");
         autoByUnderlying = java.util.stream.IntStream.range(0, autoCuts.size()).boxed()
                 .collect(Collectors.groupingBy(i -> autoCuts.get(i).underlying()));
+        causalAutomatic = causal && !autoCuts.isEmpty();
+        if (causalAutomatic) {
+            automaticOwners = autoCuts.stream().map(schedule -> contextTargets
+                    .getOrDefault(schedule.underlying(), List.of()).stream()
+                    .filter(shard -> shard.expiry().equals(schedule.expiry().atZone(MARKET_ZONE).toLocalDate()))
+                    .findFirst()).toList();
+        }
         volatilityPolicies = volatility.stream().collect(Collectors.groupingBy(VolatilityCutWork.Policy::instrument));
         if (volatility.size() > 64 || volatility.size() != volatility.stream().distinct().count()
                 || volatilityPolicies.values().stream().anyMatch(policies -> policies.size() > 4)) {
@@ -172,6 +186,10 @@ final class ShadowTopology {
                             Serdes.String(), Serdes.Long()), "shard-owner-v1")
                     .addSink("automatic-cut-v1", causal ? additions.admissions() : additions.requests(),
                             Serdes.String().serializer(), Serdes.ByteArray().serializer(), "shard-owner-v1");
+        }
+        if (causalAutomatic) {
+            topology.addSink("automatic-slot-owner-v1", topics.shards(), Serdes.String().serializer(),
+                    Serdes.ByteArray().serializer(), this::partition, "shard-owner-v1");
         }
         topology.addSource("cut-requests-v1", Serdes.String().deserializer(), Serdes.ByteArray().deserializer(),
                         additions.requests(), additions.certified())
@@ -483,6 +501,11 @@ final class ShadowTopology {
         @Override
         public void process(Record<String, byte[]> record) {
             verifyEpoch();
+            if (causalAutomatic && record.headers().lastHeader(AUTOMATIC_SLOT_HEADER) != null) {
+                receiveAutomaticSlot(record);
+                prefixes.put("shard-input", coordinate().offset() + 1);
+                return;
+            }
             if (candleEvidence && record.headers().lastHeader(EVIDENCE_HEADER) != null) {
                 applyEvidence(record);
                 prefixes.put("shard-input", coordinate().offset() + 1);
@@ -520,8 +543,10 @@ final class ShadowTopology {
             var instrument = observation.instrument();
             for (int index : autoByUnderlying.getOrDefault(instrument.underlyingId(), List.of())) {
                 var schedule = autoCuts.get(index);
-                if (!shard.expiry().equals(schedule.expiry().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate())
+                if (!shard.expiry().equals(schedule.expiry().atZone(MARKET_ZONE).toLocalDate())
                         || instrument.product() == Product.OPTION && !schedule.expiry().equals(observation.quality().effectiveExpiry())) continue;
+                if (causalAutomatic && instrument.product() != Product.OPTION
+                        && automaticOwners.get(index).filter(shard::equals).isEmpty()) continue;
                 long epochSecond = observation.clocks().knownAt().getEpochSecond();
                 long due = (Math.floorDiv(epochSecond, schedule.cadenceSeconds()) + 1) * schedule.cadenceSeconds();
                 String key = Integer.toString(index);
@@ -550,7 +575,8 @@ final class ShadowTopology {
                 try {
                     var cut = schedule.at(plan.epoch(), references.generation(), Instant.ofEpochSecond(due));
                     if (!current.isAfter(cut.deadline())) {
-                        send("automatic-cut-v1", cut.scope(), cut, now);
+                        if (causalAutomatic) routeAutomaticSlot(index, due, cut, now);
+                        else send("automatic-cut-v1", cut.scope(), cut, now);
                     } else {
                         metrics.counter("qfae.shadow.cut.automatic", "result", "expired_optional_slot").increment();
                     }
@@ -561,6 +587,54 @@ final class ShadowTopology {
                 else dirtyCuts.delete(key);
                 if (trailing != null) dirtyCuts.delete(trailingKey);
             }
+        }
+
+        private void routeAutomaticSlot(int index, long due, ChainCut cut, long timestamp) {
+            automaticOwners.get(index).ifPresent(owner -> {
+                if (plan.placements().get(owner) == context().taskId().partition()) {
+                    admitAutomaticSlot(index, due, cut, timestamp);
+                } else {
+                    var headers = new RecordHeaders().add(AUTOMATIC_SLOT_HEADER, new byte[] {1});
+                    context().forward(new Record<>(plan.route(owner), encode(new AutomaticSlot(index, due, fingerprint)),
+                            timestamp, headers), "automatic-slot-owner-v1");
+                }
+            });
+        }
+
+        private void receiveAutomaticSlot(Record<String, byte[]> record) {
+            if (record.value() == null || record.value().length > 1024) {
+                throw new IllegalStateException("Invalid automatic slot size");
+            }
+            var slot = read(record.value(), AutomaticSlot.class);
+            if (!fingerprint.equals(slot.fingerprint()) || slot.policy() < 0 || slot.policy() >= autoCuts.size()
+                    || automaticOwners.get(slot.policy()).filter(owner -> plan.route(owner).equals(record.key())
+                            && plan.placements().get(owner) == coordinate().partition()).isEmpty()) {
+                throw new IllegalStateException("Wrong automatic slot owner");
+            }
+            var schedule = autoCuts.get(slot.policy());
+            if (Math.floorMod(slot.second(), schedule.cadenceSeconds()) != 0
+                    || slot.second() > clock.instant().getEpochSecond()) {
+                throw new IllegalStateException("Invalid automatic slot boundary");
+            }
+            if (clock.instant().isAfter(Instant.ofEpochSecond(slot.second()).plusSeconds(25))) {
+                metrics.counter("qfae.shadow.cut.automatic", "result", "expired_optional_slot").increment();
+                return;
+            }
+            admitAutomaticSlot(slot.policy(), slot.second(),
+                    schedule.at(plan.epoch(), references.generation(), Instant.ofEpochSecond(slot.second())), record.timestamp());
+        }
+
+        private void admitAutomaticSlot(int index, long second, ChainCut cut, long timestamp) {
+            String key = index + "/admitted";
+            Long last = dirtyCuts.get(key);
+            if (last != null && second <= last) {
+                metrics.counter("qfae.shadow.cut.automatic", "result",
+                        second == last ? "duplicate_slot" : "superseded_slot").increment();
+                return;
+            }
+            var headers = new RecordHeaders().add(AUTOMATIC_ADMISSION_HEADER, new byte[] {1});
+            context().forward(new Record<>(cut.scope(), encode(cut), timestamp, headers), "automatic-cut-v1");
+            dirtyCuts.put(key, second);
         }
 
         private Reason apply(String key, String route, CanonicalObservation observation, byte[] routed) {

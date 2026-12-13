@@ -38,6 +38,70 @@ class ShadowKafkaRuntimeTest {
     @TempDir Path state;
 
     @Test
+    void admissionPollCommitsOutputsWithItsOffsetAndRejectsStaleOwnership() throws Exception {
+        String input = "cut-admit";
+        String output = "cut-certified";
+        String group = "cut-admit-attestor-v1";
+        var broker = new EmbeddedKafkaKraftBroker(1, 1, input, output)
+                .brokerProperties(Map.of("transaction.state.log.replication.factor", "1", "transaction.state.log.min.isr", "1",
+                        "offsets.topic.replication.factor", "1", "group.initial.rebalance.delay.ms", "0"));
+        try {
+            startIsolatedBroker(broker);
+            String servers = broker.getBrokersAsString();
+            var strings = Serdes.String();
+            var bytes = Serdes.ByteArray();
+            try (var offered = new KafkaProducer<>(Map.of("bootstrap.servers", servers), strings.serializer(), bytes.serializer());
+                 var transactional = new KafkaProducer<>(Map.of("bootstrap.servers", servers, "transactional.id", "admit-test",
+                         "max.block.ms", 8000), strings.serializer(), bytes.serializer());
+                 var owner = new KafkaConsumer<>(Map.of("bootstrap.servers", servers, "group.id", group,
+                         "enable.auto.commit", false, "auto.offset.reset", "earliest"), strings.deserializer(), bytes.deserializer());
+                 var reader = new KafkaConsumer<>(Map.of("bootstrap.servers", servers, "isolation.level", "read_committed"),
+                         strings.deserializer(), bytes.deserializer())) {
+                var incoming = new TopicPartition(input, 0);
+                var published = new TopicPartition(output, 0);
+                reader.assign(List.of(published));
+                reader.seekToBeginning(List.of(published));
+                owner.subscribe(List.of(input));
+                offered.send(new ProducerRecord<>(input, "scope", new byte[]{1})).get(6, TimeUnit.SECONDS);
+                await().atMost(12, TimeUnit.SECONDS).until(() -> owner.poll(Duration.ofMillis(200)).count() == 1);
+                transactional.initTransactions();
+                var current = owner.groupMetadata();
+                var stale = new org.apache.kafka.clients.consumer.ConsumerGroupMetadata(group,
+                        current.generationId() + 10, current.memberId(), current.groupInstanceId());
+                var offsets = Map.of(incoming, new org.apache.kafka.clients.consumer.OffsetAndMetadata(1));
+                org.assertj.core.api.Assertions.assertThatThrownBy(() -> CausalCutControl.commitPoll(transactional,
+                        List.of(new ProducerRecord<>(output, "scope", new byte[]{11})), offsets, stale))
+                        .isInstanceOf(org.apache.kafka.common.KafkaException.class);
+                assertThat(owner.committed(java.util.Set.of(incoming)).get(incoming)).isNull();
+                assertThat(reader.poll(Duration.ofMillis(500)).isEmpty()).isTrue();
+
+                owner.unsubscribe();
+                try (var replacement = new KafkaConsumer<>(Map.of("bootstrap.servers", servers, "group.id", group,
+                        "enable.auto.commit", false, "auto.offset.reset", "earliest"), strings.deserializer(), bytes.deserializer())) {
+                    replacement.subscribe(List.of(input));
+                    var recoveredOffsets = new java.util.ArrayList<Long>();
+                    await().atMost(12, TimeUnit.SECONDS).until(() -> {
+                        replacement.poll(Duration.ofMillis(200)).forEach(record -> recoveredOffsets.add(record.offset()));
+                        return !recoveredOffsets.isEmpty();
+                    });
+                    assertThat(recoveredOffsets).containsExactly(0L);
+                    CausalCutControl.commitPoll(transactional, List.of(new ProducerRecord<>(output, "scope", new byte[]{22})),
+                            offsets, replacement.groupMetadata());
+                    var committed = new java.util.ArrayList<Byte>();
+                    await().atMost(12, TimeUnit.SECONDS).until(() -> {
+                        reader.poll(Duration.ofMillis(200)).forEach(event -> committed.add(event.value()[0]));
+                        return !committed.isEmpty();
+                    });
+                    assertThat(committed).containsExactly((byte) 22);
+                    assertThat(replacement.committed(java.util.Set.of(incoming)).get(incoming).offset()).isEqualTo(1);
+                }
+            }
+        } finally {
+            broker.destroy();
+        }
+    }
+
+    @Test
     void committedCutRunsThroughRealShardAndWorkerTopics() throws Exception {
         String namespace = "qfae-shadow-cut-" + UUID.randomUUID().toString().substring(0, 8);
         var plan = routing(1);

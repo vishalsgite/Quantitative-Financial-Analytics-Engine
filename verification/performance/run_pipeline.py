@@ -35,6 +35,8 @@ def settings():
                         help="seconds between resource samples, or zero to disable")
     parser.add_argument("--restart-after", type=float, default=0,
                         help="hard-stop only the harness-owned worker this many seconds after the writer schedule starts")
+    parser.add_argument("--runtime-recovery", action="store_true",
+                        help="exercise the production worker startup retry instead of waiting in the harness")
     return parser.parse_args()
 
 
@@ -120,7 +122,7 @@ def main():
               f"drain_s={args.drain} seed={args.seed} partitions={args.partitions} threads={args.threads} "
               f"expiries={args.expiries} strikes={args.strikes} skew={args.skew} hot_shard={args.hot_shard} "
               f"logging={args.logging} jfr={args.jfr} resource_sample_s={args.sample_interval} "
-              f"sql={bool(args.jdbc)} restart_after_s={args.restart_after}", flush=True)
+              f"sql={bool(args.jdbc)} restart_after_s={args.restart_after} runtime_recovery={args.runtime_recovery}", flush=True)
         launch("broker")
         ready("broker")
         if launch("setup").wait(timeout=90) != 0:
@@ -189,7 +191,7 @@ def main():
         path = directory / f"{role}.log"
         if path.exists():
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-                if line.startswith("B1_"):
+                if line.startswith(("B1_", "B2A_")):
                     print(line)
     failed = {role: code for role, code in outcomes.items()
               if code and not (role == "worker" and "restore" in outcomes)}

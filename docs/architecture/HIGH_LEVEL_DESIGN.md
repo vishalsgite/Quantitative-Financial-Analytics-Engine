@@ -1,5 +1,19 @@
 # Service 2 high-level design
 
+The private analytical control plane coordinates periodic quote work by policy and slot. Stages still own their original market and reference data. Certified cuts continue through the existing capture, valuation and immutable parent/child projection path. [Admission contract](DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry)
+
+```mermaid
+flowchart LR
+    Q[Accepted quote at its shard] --> O[Automatic slot owner]
+    O --> A[Private admission topic]
+    E[Explicit analytical request] --> A
+    A --> P[Bounded broker proof and admission transaction]
+    P -->|Deferred automatic attempt| A
+    P -->|Certified cut| C[Read-committed capture and valuation]
+    R[Authoritative correction with its own proof] --> C
+    C --> S[Immutable chain and child projection]
+```
+
 The 10.2B.1 test system splits broker, analysis and projection JVMs. A paced synthetic producer and independent verifier exercise the real committed processing paths and read back SQL evidence. This test deployment uses the existing data plane and carries no serving authority. [Workloads and metric contracts](PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline)
 
 ## 10.2A proposed live architecture

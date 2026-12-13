@@ -1,5 +1,11 @@
 # Changelog
 
+## Prompt 10.2B.2A analytical control plane
+
+- Coordinate automatic cut admission by task-owned policy slot. Preserve explicit analytical requests and certified corrective authority.
+- Batch compatible broker proof work, record broker operation costs and persist bounded automatic retries with transactional input offsets.
+- Wait for prior group ownership in the attested empty-input startup path, then repeat pinned topic and retained offset checks.
+
 ## Prompt 10.2B.1 end-to-end performance baseline
 
 - Verify the exact required ingress routes and distinguish steady-state completion from drain.

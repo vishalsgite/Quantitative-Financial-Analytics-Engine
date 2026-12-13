@@ -1,5 +1,50 @@
 # Performance architecture
 
+## 10.2B.2A analytical control plane
+
+Previously each dirty shard was able to dispatch the same periodic cut. The admission listener consumed one record per poll and ran four sequential broker fences, including repeated metadata, retained-start and committed-progress queries. Failed late attestations also called the broker. Publication waited on each individual send and committed the consumed offset separately. Automatic request duplicates could therefore multiply broker work while the causal path was already behind.
+
+The updated task-owned slot path suppresses redundant periodic admission writes and preserves the fixed market and knowledge boundaries. The listener attempts a proof for up to four marked automatic requests using one broker sample from the poll, bounded retries and an atomic publication transaction. Stable-end samples remain sequential across stages. Broker identities and retained starts are checked again at the end. A proof can reuse one recent group position read across stages and refresh it when a stage is still behind. Visible-gap probing runs on progress change or a 250 ms fallback. Explicit and authoritative processing retain separate authority rules. [Admission contract](DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry)
+
+The three-second benchmark cadence is an intentional periodic sampling policy. The supported configuration allows whole seconds from two through thirty. Compare the existing two-second setting against three before selecting any smaller period. Instrument-local spread and valuation calculations run inside the coherent-cut worker for chain/child publication. An independently eligible instrument surface would change the downstream contract. Chain and cross-expiry logic remains coordinated. Managed rate, calendar and candle correction paths retain their separate evidence and revision authority.
+
+### Measurement and proposed data-plane follow-up
+
+Record original and retried admission values separately. `qfae.shadow.cut.proof` counts actual broker attempts. `qfae.shadow.cut.attestation` counts per-request certification or terminal unavailable outcomes. `qfae.shadow.cut.broker` reports bounded operation tags for metadata, starts, stable ends, group offsets, visible-gap polling, sequential stage duration and shard-tail scan. A stage timer includes its operations. `qfae.shadow.cut.admission.age` is Kafka record timestamp to listener delivery, which includes time on the client-supplied clock. The publication timer covers the admission transaction and excludes valuation, Streams capture and SQL.
+
+The matched repeats used the same Windows 11 workstation, JDK 21, Kafka 3.7.1, PostgreSQL 14.10, seed 102, two partitions, two Streams threads and WARN logging. W01 at 55/s used 22 seconds warm-up, 20 seconds offer and 30 seconds drain. W01 at 150/s and W03 at 1,000/s used five seconds warm-up and ten seconds offer, with 25 and 35 seconds of drain respectively. W01 includes SQL projection. Counts below are quote obligations, with incompatible or incomplete cuts excluded from the eligible numerator.
+
+| Workload and variant | Submitted and acked/s | Routes/s in offer | Eligible quotes in offer | Eligible coverage by drain | Eligible Kafka p50 / p95 / p99 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| W01 55 baseline | 55.0 | 54.50 | 192 | 1,065/1,065 | 12.63 / 22.27 / 23.54 s |
+| W01 55 optimized | 55.0 | 54.45 | 944 | 1,065/1,065 | 2.71 / 4.18 / 4.78 s |
+| W01 150 baseline | 148.3 | 16.50 | 0 | 1,403/1,436 | 11.25 / 16.30 / 17.44 s |
+| W01 150 optimized | 149.8 | 147.10 | 1,083 | 1,450/1,450 | 2.80 / 4.42 / 5.03 s |
+| W03 L1 baseline | 997.2 | 133.90 | 0 | 3,768/9,506 | 30.08 / 34.62 / 35.59 s |
+| W03 L1 optimized | 998.8 | 340.50 | 0 | 9,403/9,521 | 17.23 / 21.81 / 22.46 s |
+
+On W01 at 55/s, eligible p99 fell 79.7% and eligible completion in the offer increased from 9.6 to 47.2/s. The SQL observer p99 was 338 to 317 ms relative to its Kafka observer. At 150/s it was 1,431 to 289 ms on the two trials. These observer timestamps include polling. Wall-clock cuts and available inputs vary between process runs. Validation checks lineage, reference values and independently expected analytics, with exact output IDs reconciled within each run.
+
+| Workload | Baseline writes / distinct IDs | Optimized writes / distinct IDs / durable retries | Actual proof attempts baseline to optimized | Certified requests baseline to optimized |
+| --- | ---: | ---: | ---: | ---: |
+| W01 55 | 209 / 60 | 60 / 60 / 0 | 209 to 29 | 9 to 60 |
+| W01 150 | 282 / 28 | 24 / 24 / 0 | 270 to 11 | 20 to 24 |
+| W03 L1 | 470 / 24 | 51 / 28 / 23 | 470 to 14 | 19 to 25 |
+
+W03's 23 repeated IDs were explicit durable retry records. There were no redundant original writes on these optimized trials. At 55/s, the 29 proof attempts made 58 topic metadata calls and 185 group-offset calls for 60 distinct certifications. The earlier implementation required five topic metadata calls per successful proof by construction. Per-operation timings of that baseline were unavailable. The optimized W01 proof timer summed 16.14 seconds for 29 attempts. W03 had seven success and seven pending attempts, with 330 group-offset calls and 21 topic metadata calls across all attempts. Each new attempt samples current mutable broker positions. The fallback is progress-aware polling, without a cross-attempt broker cache or notification service.
+
+The L1 route rate through drain was 535.1/s in the baseline and 527.2/s optimized. One matched pair does not establish a statistically stable throughput bound. Eligible completions are still concentrated in drain at L1. Request coalescing improved eligibility while leaving the majority of per-source routing and progress traffic intact.
+
+The two-second W01 control lowered p99 from 4.78 to 4.27 s and increased admissions from 60 to 88. Eligible completions in the offer decreased from 944 to 925. Both controls covered all 1,065 obligations by drain. Retain the existing configured cadence while comparing more workloads.
+
+The matched short W04 recovered at 48.08 s in the baseline with the external harness wait, and at 46.03 s using the production startup path. Both reconciled 1,280 source obligations, 32 chains, 192 children and four realized-volatility successors. The optimized run reached 159 eligible quote obligations by the offer end while the replacement was still offline. The short offer ended before owner recovery.
+
+A separate W04 offered for 100 seconds to span the interruption and recovery. Following startup at 45.24 s, 3,623 of 3,630 quotes offered after readiness reached eligible Kafka and SQL results, with 3,499 eligible during the offer. Across the entire trial, all 7,999 acknowledged routes finished. There were 96 projected chains and 576 projected children, with 564 exact observed-prefix checks. Both measured candle correction coordinates appeared in committed successors. Scheduled-to-successor latencies were 317 ms and 1,194 ms for the two corrections. The scenario did not produce a rate or calendar withdrawal. The 56.69 s p99 across all covered quotes includes the outage.
+
+The W03 worker sampled 90.86 CPU seconds and 346.9 MiB peak RSS before the change, versus 79.19 CPU seconds and 361.8 MiB after it. Reported collector time/count changed from 762 ms/262 to 563 ms/196. These totals include startup and drain. The optimized JFR repeat found 561 Streams-thread execution samples out of 627 and an estimated 1.17 GB of allocated byte arrays over that recording. HashMap, JSON parser and Kafka client paths appear in samples. The four internal value topics remain at about 9.9 times input bytes, with 128.81 MB for 13.06 MB of source values over all phases. The bounded experimental runs leave long-soak and distributed resource stability unverified.
+
+For separately authorized 10.2B.2B work, measure unavoidable and duplicate journal, context, shard and progress bytes per accepted source, independently of the number of automatic retries. Prototype bounded byte reuse or compact progress only with full schema equivalence, identical correction and prefix outcomes, and unchanged restart semantics. Evaluate fan-out, partition skew, cache and state-store writes before a replacement codec or distributed engine. Java 21 and Kafka Streams remain the reference serving implementation for these comparisons.
+
 ## 10.2B.1 isolated baseline
 
 The harness runs standalone Kafka 3.7.1, QFAE Streams and the optional real PostgreSQL projector in separate JVMs. A deterministic sender and an independent read-committed observer share the driver JVM and a monotonic clock. The PostgreSQL observer polls immutable IDs every 250 ms. Windows process samples must identify the Java VM behind the PATH launcher. UTC governs processing and exact expiry instants are constructed from Asia/Kolkata session evidence. A single local broker, replication factor one and the configured EOS v2 commit interval apply throughout the comparisons. See [reproduction instructions](TESTING_STRATEGY.md#102b1-end-to-end-benchmark).

@@ -1,5 +1,13 @@
 # Existing configuration and verification
 
+### Automatic admission and recovery
+
+The existing whole-second `cadenceSeconds` policy accepts 2 through 30 seconds. The benchmark default remains 3. The private admission consumer reads at most four records at once. Automatic attempts have a three-second proof budget and at most four total attempts inside the original 25-second cut deadline. Individual broker API timeouts can add to the proof budget before the handler next checks the deadline. A request's attempt count is carried on the private Kafka retry record. Explicit requests retain their original deadline.
+
+The admission identity requires Kafka permission for the existing private topics and the `<namespace>-cut-admission-` transactional-ID prefix. The admission producer can write retries to the private admission topic. The health component exposes active proofs and outstanding records in its current poll. Use per-partition broker lag to monitor backlog outside the listener process.
+
+Startup waits up to 60 seconds for prior group ownership to clear when the existing empty-input bootstrap needs it. It then reruns topic, changelog and retained offset validation. The worker never seeks forward over retained admissions. To deploy this private protocol, stop earlier binaries for the application and admission groups before enabling the new writer. Before rollback, let the shard-input groups consume through the final automatic slot intent and let committed retry records reach a terminal disposition. Keep the existing group IDs, offsets and private ACLs. A deployment that changes a routing or reference fingerprint still requires the documented epoch migration.
+
 For local 10.2B.1 measurements, use the separate [benchmark launcher](../architecture/TESTING_STRATEGY.md#102b1-end-to-end-benchmark). It provisions loopback Kafka with a fresh private namespace and can run the projector against a disposable loopback database. All JVM caps, rates, logging controls, process monitoring and worker interruptions are test settings.
 
 For a G3 private shadow upgrade, publish the compatible MBDC pricing endpoint first. Stop earlier binaries serving the same private shadow group before resuming its documented offsets on G3. The worker reads the earlier head and IV record shape, and current comparisons withhold samples without chain and rate lineage. In-flight daily jobs remain readable; newer jobs carry actual coverage. Deploy one compatible writer generation per private group and keep original changelog offsets and historical analytical records.

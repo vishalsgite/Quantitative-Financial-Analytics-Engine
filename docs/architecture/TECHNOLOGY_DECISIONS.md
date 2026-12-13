@@ -1,5 +1,9 @@
 # Technology decisions and ADRs
 
+## 10.2B.2A control-plane decision
+
+Keep Kafka Streams task ownership for durable automatic slots and the existing Kafka admission topic for bounded retries. The control reader and producer perform the proof and atomic outcome/offset commit outside the Streams tasks. Matched evidence establishes that duplicate application-level work and repeated proof collection contributed materially to the original delay. L1 still needs independently measured ingress and data-plane work. A comparative Flink or native trial requires equivalent financial, completeness and recovery evidence. [Matched measurements](PERFORMANCE_ARCHITECTURE.md#102b2a-analytical-control-plane)
+
 ## 10.2B.1 evidence update
 
 Retain the conditional Java and Kafka Streams decision for the next engineering increment. The isolated W03 fixture accumulated source-route backlog at L1, and cut admission repeated equivalent requests at the same time. Full-path evidence prioritizes cut scheduling and routing work ahead of numerical kernel migration. PostgreSQL remains a separate projection budget. Native or Flink selection requires equal-resource tests of eligible outputs, cold recovery, fail-closed correction handling and numerical equivalence. [Baseline and proposed work](PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline)

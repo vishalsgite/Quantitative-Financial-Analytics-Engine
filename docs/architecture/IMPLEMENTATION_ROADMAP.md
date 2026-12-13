@@ -1,5 +1,9 @@
 # Service 2 implementation roadmap
 
+## Proposed 10.2B.2B data-plane evaluation
+
+The 10.2B.2A control-plane result leaves route pressure at L1. In a separately authorized increment, follow payload bytes and state updates from `MbdcObservationDecoder` and `ShadowTopology` Router through ContextOwner and ShardOwner. First benchmark encoding and provenance reuse, a compact progress representation, changelog pressure and placement skew. Compare exact per-source route sets, topic pins, retained boundaries, committed cut proofs and downstream revisions. Keep the existing schema and owner epoch for rollback unless an explicit migration is verified. Test Flink and codecs only against that equal-work reference. [Evidence and bounds](PERFORMANCE_ARCHITECTURE.md#102b2a-analytical-control-plane)
+
 The 10.2B.1 baseline ranks repeated cut admission and per-source durable amplification as the first candidate work for an explicitly authorized 10.2B.2. Compare complete source and revision obligations before changing transaction boundaries or adding a codec. Keep failed and partial throughput gates open. [Findings and acceptance tests](PERFORMANCE_ARCHITECTURE.md#102b2-handover)
 
 ## Proposed 10.2B work packages

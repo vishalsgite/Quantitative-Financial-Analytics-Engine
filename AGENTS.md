@@ -1,5 +1,7 @@
 # Service 2 engineering instructions
 
+For automatic chain admission, follow the [slot ownership and retry contract](docs/architecture/DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry). Keep broker proof work outside Streams owner threads and commit admission outcomes with consumed offsets. Preserve explicit and certified correction authority.
+
 For bounded candle recovery and daily volatility, use the [temporal evidence contract](docs/architecture/DATA_AND_EVENT_CONTRACTS.md#candle-recovery-and-daily-session-evidence). Preserve private topic ownership and explicit unknown coverage.
 
 Use the [certified correction contract](docs/architecture/DATA_AND_EVENT_CONTRACTS.md#certified-analytical-correction-and-current-epoch) for predecessor-anchored withdrawals. Do not infer source retractions from quote updates or use an absent managed lease as approval.
