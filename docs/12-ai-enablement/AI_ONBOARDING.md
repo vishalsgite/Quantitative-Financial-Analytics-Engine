@@ -1,5 +1,7 @@
 # AI onboarding
 
+For retry or data-plane work, read the [isolation evidence](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b1-data-plane-isolation) and [equal-work candidate boundary](../architecture/TECHNOLOGY_DECISIONS.md#102b2b1-equivalent-work-comparison). A durable hint does not certify a cut. Compare complete obligations and numerical outputs, and retain the distinction between broker value bytes, changelog retention and physical I/O.
+
 For automatic control-plane work, read the [admission and retry contract](../architecture/DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry) before editing the scheduler or listener. Preserve task-owned slot state, the original knowledge cut and atomic consumption/publication. Keep explicit and certified correction authority out of periodic coalescing.
 
 Begin 10.2B work with the [10.2B.1 benchmark](../architecture/PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline) and its [acceptance ledger](../11-roadmap/EXECUTION_TRACKER.md#prompt-102b1-baseline-engineering). Keep source-route completion, eligible financial coverage, and observed SQL completion distinct. Preserve expiry and correction fences, numerical tolerances, restore behavior and measured phase boundaries when comparing candidates.

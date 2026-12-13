@@ -1,5 +1,7 @@
 # Implementation gap analysis
 
+The 10.2B.2A-R reruns improve L1 coverage by drain while leaving offer-period eligible completion unqualified. Lower-rate and post-restore coverage varies across trials. Original aggregate gap totals cannot identify the missing coordinates. The state audit identifies quote timelines as the largest measured changelog value stream. Codec parity, device attribution and distributed long-duration stability remain open. [Data-plane findings](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b1-data-plane-isolation)
+
 ## 10.2B.2A control-plane gaps
 
 The optimized local profile completed substantially more eligible W01 and W03 obligations before the deadline. The L1 W03 offer still grows route backlog, leaving eligible completion outside its offer window. Device-level write costs, internal payload amplification, provider correction load, and long-duration distributed resource stability are separate evidence gates. [Matched results](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2a-analytical-control-plane)

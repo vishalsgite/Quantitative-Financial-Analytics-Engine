@@ -53,6 +53,7 @@ class CausalCutControl {
     private static final int MAX_AUTOMATIC_ATTEMPTS = 4;
     private static final Duration AUTOMATIC_ATTEMPT = Duration.ofSeconds(3);
     static final String AUTOMATIC_RETRY_HEADER = "qfae-automatic-admission-retry-v1";
+    private static final String PROGRESS_HINT_HEADER = "qfae-automatic-progress-hint-v1";
     @Bean
     Admission causalCutAdmission(ShadowRuntime runtime, ObjectMapper mapper, MeterRegistry metrics,
                                  ObjectProvider<ShadowReferenceRefresh> referenceRefresh) {
@@ -235,18 +236,22 @@ class CausalCutControl {
             var representative = ready.stream().max(Comparator.comparing(request -> request.bound().knowledgeCut())).orElseThrow();
             CausalPrefix proof = null;
             boolean pending = false;
+            BrokerCutAttestor.ProgressHint stalledAt = null;
             long start = System.nanoTime();
             activeProofs.set(1);
             try {
                 var deadline = representative.bound().deadline();
                 var attemptDeadline = clock.instant().plus(AUTOMATIC_ATTEMPT);
                 if (automatic && attemptDeadline.isBefore(deadline)) deadline = attemptDeadline;
+                boolean retryOnly = automatic && ready.stream()
+                        .allMatch(request -> request.record().headers().lastHeader(AUTOMATIC_RETRY_HEADER) != null);
                 proof = attestor.attest(admin, reader, representative.bound(), runtime.settings().sourceTopics(),
-                        runtime.topics(), deadline);
+                        runtime.topics(), deadline, retryOnly ? progressHint(representative.record()) : null);
             } catch (InterruptedException interrupted) {
                 throw interrupted;
             } catch (BrokerCutAttestor.PrefixPending waiting) {
                 pending = true;
+                stalledAt = waiting.hint;
             } catch (Exception unavailable) {
                 // Transport and incomplete evidence withhold certification.
             } finally {
@@ -259,7 +264,7 @@ class CausalCutControl {
                 if (proof == null || !clock.instant().isBefore(cut.deadline())) {
                     var now = clock.instant();
                     var expired = !now.isBefore(cut.deadline());
-                    if (automatic && pending && retry(request, outcomes, now)) continue;
+                    if (automatic && pending && retry(request, outcomes, now, stalledAt)) continue;
                     lifecycle(request, outcomes, expired ? "EXPIRED" : "UNAVAILABLE", "PREFIX_EVIDENCE_UNAVAILABLE");
                     if (!expired || !automatic) outcomes.add(new ProducerRecord<>(topics.requests(), cut.scope(),
                             json.writeValueAsBytes(cut)));
@@ -278,7 +283,18 @@ class CausalCutControl {
             }
         }
 
-        private boolean retry(Request request, List<ProducerRecord<String, byte[]>> outcomes, Instant now) throws Exception {
+        private BrokerCutAttestor.ProgressHint progressHint(ConsumerRecord<String, byte[]> record) {
+            var header = record.headers().lastHeader(PROGRESS_HINT_HEADER);
+            if (header == null || header.value() == null || header.value().length > 512) return null;
+            try {
+                return json.readValue(header.value(), BrokerCutAttestor.ProgressHint.class);
+            } catch (java.io.IOException | IllegalArgumentException malformed) {
+                return null;
+            }
+        }
+
+        private boolean retry(Request request, List<ProducerRecord<String, byte[]>> outcomes, Instant now,
+                              BrokerCutAttestor.ProgressHint hint) throws Exception {
             var record = request.record();
             var marker = record.headers().lastHeader(AUTOMATIC_RETRY_HEADER);
             if (marker != null && (marker.value() == null || marker.value().length != 1
@@ -289,6 +305,10 @@ class CausalCutControl {
             var headers = new RecordHeaders()
                     .add(ShadowTopology.AUTOMATIC_ADMISSION_HEADER, new byte[] {1})
                     .add(AUTOMATIC_RETRY_HEADER, new byte[] {(byte) (previous + 1)});
+            if (hint != null) {
+                byte[] serialized = json.writeValueAsBytes(hint);
+                if (serialized.length <= 512) headers.add(PROGRESS_HINT_HEADER, serialized);
+            }
             // Retry behind queued work on the same partition. The request bytes and its cut ID stay immutable.
             outcomes.add(new ProducerRecord<>(topics.admissions(), record.partition(), now.toEpochMilli(),
                     record.key(), record.value(), headers));
@@ -309,17 +329,32 @@ class CausalCutControl {
 
         private void publish(List<ProducerRecord<String, byte[]>> outcomes, Map<TopicPartition, OffsetAndMetadata> offsets,
                              Consumer<?, ?> consumer) throws Exception {
-            if (!transactionsInitialized) {
-                producer.initTransactions();
-                transactionsInitialized = true;
+            var counts = new HashMap<String, Integer>();
+            for (var output : outcomes) {
+                if (output.topic().equals(topics.certified())) counts.merge("certificate", 1, Integer::sum);
+                else if (output.topic().equals(topics.admissions())) counts.merge("retry", 1, Integer::sum);
+                else if (output.topic().equals(topics.lifecycle())) {
+                    var disposition = json.readValue(output.value(), ShadowTopology.CutLifecycle.class).disposition();
+                    counts.merge(disposition.toLowerCase(java.util.Locale.ROOT), 1, Integer::sum);
+                }
             }
             long start = System.nanoTime();
             try {
+                if (!transactionsInitialized) {
+                    producer.initTransactions();
+                    transactionsInitialized = true;
+                }
                 commitPoll(producer, outcomes, offsets, consumer.groupMetadata());
+            } catch (Exception failure) {
+                // Commit response can be ambiguous. This counts failed calls, never assumes the broker aborted.
+                metrics.counter("qfae.shadow.cut.publication.unconfirmed").increment();
+                throw failure;
             } finally {
                 metrics.timer("qfae.shadow.cut.publication.transaction")
                         .record(System.nanoTime() - start, TimeUnit.NANOSECONDS);
             }
+            counts.forEach((result, count) -> metrics.counter("qfae.shadow.cut.publication.committed", "result", result)
+                    .increment(count));
         }
 
         @Override

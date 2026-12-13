@@ -1,5 +1,11 @@
 # Changelog
 
+## Prompt 10.2B.2A-R and 10.2B.2B.1
+
+- Carry bounded retry progress cues and cap broker proof waits by the remaining deadline. Account for committed outcomes separately from proof decisions.
+- Add exact uncovered-coordinate reporting, optional stage-service timing and a bounded read-committed changelog audit to isolated benchmarks.
+- Record surviving data-plane costs and the proposed equal-work Java, Rust, Flink and hybrid comparisons.
+
 ## Prompt 10.2B.2A analytical control plane
 
 - Coordinate automatic cut admission by task-owned policy slot. Preserve explicit analytical requests and certified corrective authority.

@@ -1,5 +1,19 @@
 # Testing and operational acceptance
 
+## 10.2B.2B.1 diagnostic reproduction
+
+Reuse the [matched control-plane workloads](#102b2a-matched-control-plane-tests) on the published starting and remediated revisions. Match offer and drain boundaries on the unprofiled pair. For separate W03 data-plane attribution, add `--audit-state --jfr` to the launcher. Audit reads changelogs only after the observer reports timed results. Run the W04 continuing control with the same restart time, a 100-second offer and a 45-second drain to exercise quotes after readiness. It remains a bounded diagnostic.
+
+For the identical-reporter cross-check, extract `581e2ae0d6784f9263b603d185716bf67a6268e4` with `git archive` into a disposable directory. Copy only the current `PerformanceDriver.java` and `run_pipeline.py` into the corresponding test paths. Test-compile there, using the same scoped dependency classpath and disposable SQL endpoint. Leave all serving classes at the starting revision. Run the normal unprofiled case from each source tree.
+
+```powershell
+python -B verification/performance/summarize_data_plane.py "$bench/opt-w03" "$bench/w03-audit"
+mvn -o '-Duser.timezone=UTC' '-Dtest=BrokerCutAttestorTest,ShadowFoundationTest,PerformanceAccountingTest' test
+foreach ($batch in 2..4) { python -B "verification/batch${batch}_oracle.py" }
+```
+
+Enable the existing isolated Kafka and PostgreSQL opt-ins for full regression. Check that a lagging or timed-out operation cannot certify without fresh metadata. A JFR recording is an aggregate sample over the profiled JVM lifetime. Use the existing summary tools and avoid comparing a profiled run as though it were the unprofiled control.
+
 ## 10.2B.2A matched control-plane tests
 
 Use the [isolated benchmark launcher](#102b1-end-to-end-benchmark) with the same seed, cohort, worker/thread count, logging and heap profile in both builds. For W01 at 55/s use `--warm 22 --steady 20 --drain 30` with the disposable SQL projector. W01 at 150/s uses 5/10/25 seconds. W03 at L1 uses 5/10/35 seconds with SQL off for the matched ingress comparison. The two-second cadence control changes only `--cadence 2`. Report eligible quotes in the offer and after drain separately from route dispositions.

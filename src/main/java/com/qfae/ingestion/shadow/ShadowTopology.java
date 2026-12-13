@@ -94,6 +94,7 @@ final class ShadowTopology {
     private final String fingerprint;
     private final int history;
     private final Duration dedupRetention;
+    private final boolean diagnosticTiming;
     private final Map<UUID, List<RoutingPlan.Shard>> contextTargets;
     private final Map<String, RoutingPlan.Shard> shardsByRoute;
     private final ReferenceSnapshot references;
@@ -108,6 +109,12 @@ final class ShadowTopology {
 
     ShadowTopology(ObjectMapper json, ReferenceSnapshot references, RoutingPlan plan, Topics topics,
                    Clock clock, MeterRegistry metrics, String fingerprint, int history, Duration dedupRetention) {
+        this(json, references, plan, topics, clock, metrics, fingerprint, history, dedupRetention, false);
+    }
+
+    ShadowTopology(ObjectMapper json, ReferenceSnapshot references, RoutingPlan plan, Topics topics,
+                   Clock clock, MeterRegistry metrics, String fingerprint, int history, Duration dedupRetention,
+                   boolean diagnosticTiming) {
         this.json = json;
         this.references = references;
         this.decoder = new MbdcObservationDecoder(json, references);
@@ -118,6 +125,7 @@ final class ShadowTopology {
         this.fingerprint = fingerprint;
         this.history = history;
         this.dedupRetention = dedupRetention;
+        this.diagnosticTiming = diagnosticTiming;
         this.contextTargets = plan.placements().keySet().stream()
                 .sorted(java.util.Comparator.comparing(RoutingPlan.Shard::key))
                 .collect(Collectors.groupingBy(RoutingPlan.Shard::underlyingId));
@@ -284,11 +292,21 @@ final class ShadowTopology {
         private final String stage;
         private KeyValueStore<String, String> epochStore;
         private final io.micrometer.core.instrument.Timer routeEncode;
+        private final io.micrometer.core.instrument.Timer serviceTime;
 
         Stage(String stage) {
             this.stage = stage;
             routeEncode = metrics.timer("qfae.shadow.route.encode", "stage", stage);
+            serviceTime = diagnosticTiming ? metrics.timer("qfae.shadow.stage.service", "stage", stage) : null;
         }
+
+        @Override
+        public final void process(Record<String, byte[]> record) {
+            if (serviceTime == null) processRecord(record);
+            else serviceTime.record(() -> processRecord(record));
+        }
+
+        abstract void processRecord(Record<String, byte[]> record);
 
         @Override
         public void init(ProcessorContext<String, byte[]> context) {
@@ -340,7 +358,7 @@ final class ShadowTopology {
         }
 
         @Override
-        public void process(Record<String, byte[]> record) {
+        void processRecord(Record<String, byte[]> record) {
             verifyEpoch();
             Coordinate source = coordinate();
             Instant at = clock.instant();
@@ -374,7 +392,7 @@ final class ShadowTopology {
         }
 
         @Override
-        public void process(Record<String, byte[]> record) {
+        void processRecord(Record<String, byte[]> record) {
             verifyEpoch();
             CanonicalObservation observation = journalObservation(record.value());
             var source = observation.source();
@@ -437,7 +455,7 @@ final class ShadowTopology {
         }
 
         @Override
-        public void process(Record<String, byte[]> record) {
+        void processRecord(Record<String, byte[]> record) {
             verifyEpoch();
             CanonicalObservation observation = journalObservation(record.value());
             Coordinate version = coordinate();
@@ -499,7 +517,7 @@ final class ShadowTopology {
         }
 
         @Override
-        public void process(Record<String, byte[]> record) {
+        void processRecord(Record<String, byte[]> record) {
             verifyEpoch();
             if (causalAutomatic && record.headers().lastHeader(AUTOMATIC_SLOT_HEADER) != null) {
                 receiveAutomaticSlot(record);
@@ -1123,8 +1141,16 @@ final class ShadowTopology {
     }
 
     private final class CutCapture extends ContextualProcessor<String, byte[], String, byte[]> {
+        private final io.micrometer.core.instrument.Timer service = diagnosticTiming
+                ? metrics.timer("qfae.shadow.stage.service", "stage", "capture") : null;
+
         @Override
         public void process(Record<String, byte[]> record) {
+            if (service == null) capture(record);
+            else service.record(() -> capture(record));
+        }
+
+        private void capture(Record<String, byte[]> record) {
             ChainCut cut;
             try {
                 if (record.value() == null || record.value().length > 128 * 1024) {

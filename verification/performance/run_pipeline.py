@@ -31,6 +31,8 @@ def settings():
     parser.add_argument("--hot-shard", action="store_true")
     parser.add_argument("--logging", choices=["default", "warn"], default="warn")
     parser.add_argument("--jfr", action="store_true", help="profile worker and broker with JFR")
+    parser.add_argument("--audit-state", action="store_true",
+                        help="profile processor service time and read committed changelog values after the trial")
     parser.add_argument("--sample-interval", type=float, default=3,
                         help="seconds between resource samples, or zero to disable")
     parser.add_argument("--restart-after", type=float, default=0,
@@ -191,7 +193,7 @@ def main():
         path = directory / f"{role}.log"
         if path.exists():
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-                if line.startswith(("B1_", "B2A_")):
+                if line.startswith(("B1_", "B2A_", "B2R_")):
                     print(line)
     failed = {role: code for role, code in outcomes.items()
               if code and not (role == "worker" and "restore" in outcomes)}

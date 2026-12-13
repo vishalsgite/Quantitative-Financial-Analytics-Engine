@@ -8,6 +8,8 @@ Marked automatic records in one listener poll may share a broker proof. The brok
 
 The listener handles at most four admissions from a poll and processes explicit requests separately. A pending automatic proof can go behind queued work on the same admission partition, using the original request bytes, a private attempt header and a bounded attempt count. After the deadline, retry limit or invalid evidence, the listener records the disposition. A retry record, lifecycle events, certificates and their input offsets commit in one Kafka transaction. Consumers must read committed. An interruption leaves either the original input or its committed retry available for recovery. The listener validates topic pins and retained admission offsets at partition assignment. SQL projection remains independently durable.
 
+A retry may carry a bounded topic, partition, topic-ID and prior group-position cue for a lagging stage. The cue is a scheduling hint. A retry-only poll can wait for committed progress with a bounded fallback. It discards unusable cues and constructs a fresh proof of every retained stage on every certification. The original cut, deadline, attempt count and authority are preserved. Metrics for successfully acknowledged admission transactions are distinct from proof decisions and unconfirmed publication calls.
+
 ## Managed correction replay and attribution lineage
 
 QFAE classifies a rate response with the same series, observation date and effective date and a higher verified revision as a correction when the pinned specifications, expiry session and assumptions agree. A new rate observation with a later effective date follows the existing forward-only path. Ordinary quote updates never provide retraction authority.

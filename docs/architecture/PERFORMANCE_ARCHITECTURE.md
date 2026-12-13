@@ -1,5 +1,62 @@
 # Performance architecture
 
+## 10.2B.2B.1 data-plane isolation
+
+The correction keeps every durable boundary in the current shadow topology. Prior isolated W01/W03/W04 trials at the exact starting revision supply the baseline. Post-remediation offers use the same deterministic seed and cohort, partition and worker counts, heap profiles, logging, local broker and SQL settings. The participant clocks and actual pacing remain part of the evidence.
+
+| Stage | Work and ownership | Candidate cost to isolate |
+| --- | --- | --- |
+| Ingress | `MbdcObservationDecoder` parses provider evidence, validates identity and session state, then stamps QFAE knowledge time. `ShadowTopology.Ingress` serializes admitted journal and progress records. | JSON decoding and journal encoding, typed field conversion, identity digest assembly and producer calls. |
+| Router | Reads and decodes the journal, hashes canonical instrument/body and source time evidence, checks the revision window, writes a seen entry and emits a routed record or a context journal entry, plus progress. | Digest materialization, seen lookups and writes, extra context representation. |
+| ContextOwner | Reads context and uses the bounded hot index plus durable latest state. Encodes one immutable routed payload for each fan-out operation, then forwards it to each planned route. | Per-target network and changelog bytes still multiply. Reusing the encoded body is already implemented. |
+| ShardOwner | Decodes each route, checks epoch, placement and reference identity, updates quote/candle state and processed-prefix state, then emits progress or synthetic-work demand. | `ShardQuoteStore` reads row and count, then appends a row. At capacity, eviction uses an ordered range lookup and delete. Stored routed values are decoded again during bounded cut selection. |
+| Capture and valuation | Attested historical cuts capture all required shard inputs, including exact market and knowledge boundaries. The coordinator validates parent/child consistency and publishes immutable revisions under Kafka EOS. | Range reads and JSON decoding during capture, coherent work assembly, pricing and encoding separate from broker visibility. |
+| SQL | Read-committed consumers persist revisions and observed prefixes with their own database transactions. | Individual JDBC transaction, idempotent conflict checks and SQL observer delay. |
+
+`--audit-state` enables processor service histograms for ingress, router, context, shard and capture, and a separate bounded read-committed changelog audit after the observation window. Routine matched runs keep the extra stage timing off. Service timers include synchronous processor work and producer enqueue overhead. Observer percentiles measure cumulative visibility or sampled SQL observation. Derive no stage latency by subtracting unrelated percentiles. Changelog scans count retained value bytes and records up to sampled stable ends. Earlier compacted values may be absent. A scan that misses a partition end reports incomplete. Topic values exclude keys, headers, compression, control records and replication. Device-level waits, exact RocksDB block-cache efficiency and per-call native state latency require additional instrumentation.
+
+Historical B2A logs contain aggregate counts for the 118 W03 gaps and seven W04 post-ready gaps. They lack per-coordinate failed matches. The original cause of each gap is unresolved. New runs record every uncovered synthetic source coordinate and categorize the observed boundary, including terminal route disposition, incomplete route, missing eligible slice, older selected quote, prefix omission or missing sampled SQL projection. These categories describe evidence at the benchmark deadline. They supply neither a root cause for absent eligible slices nor a waiver of responsibility.
+
+### Local measurements
+
+| Matched trial | Acknowledged/s before → after | Offer route completions/s before → after | Eligible quotes in offer before → after | Eligible quote coverage by drain before → after | Eligible Kafka p99 before → after |
+| --- | --- | --- | --- | --- | --- |
+| W01 55 | 55.0 → 55.0 | 54.45 → 54.35 | 944 → 899 | 1,065/1,065 → 983/1,065 | 4.78 s → 6.27 s |
+| W01 150 | 149.8 → 149.9 | 147.10 → 146.70 | 1,083 → 1,181 | 1,450/1,450 → 1,451/1,451 | 5.03 s → 5.68 s |
+| W03 L1 | 998.8 → 998.7 | 340.50 → 418.30 | 0 → 0 | 9,403/9,521 → 9,520/9,520 | 22.46 s → 19.34 s |
+| W04 short | 80.0 → 80.0 | 28.06 → 28.63 | 159 → 205 | 159/1,183 → 205/1,183 | 3.49 s → 4.41 s |
+
+Eligible-output percentiles cover only completed obligations. W01 at 55 and the continuing W04 rerun showed 82 and 397 coordinates, respectively, where every matching eligible selection used an older quote for at least one required expiry. These are coverage variations, even though all source routes completed. The 397 continuing W04 gaps were after readiness. Its two exact candle corrections were present in linked successors after 229 ms and 1,105 ms from scheduled offer, with 432 checked SQL prefixes. The prior continuing W04 covered 3,623/3,630 after readiness. The new result is 3,163/3,560. The evidence identifies the selected-evidence boundary and does not establish why a fresher eligible slice was absent.
+
+The fresh comparison used a disposable extraction of the exact starting source with the same obligation reporter in both builds. At 55/s both covered 1,065/1,065. Kafka completions inside the offer rose from 907 to 968 with p99 from 6.02 to 5.36 s in that pair. The separate remediated repeat covered 749/1,063, leaving 314 coordinates without an observed eligible instrument slice. A fresh starting-revision L1 run covered 9,339/9,526 with p99 27.84 s, leaving 187 terminal route dispositions. The remediated L1 repeat covered 7,503/9,518 with p99 18.87 s. Every L1 run completed zero eligible obligations before offer end. These results expose variability and leave parity of coverage across repeat trials unresolved.
+
+W03 recorded 12 proof attempts, 19 committed retries and 24 committed certificates. At the same starting revision it recorded 14, 23 and 25 respectively. Group offset calls moved from 330 to 296 and metadata calls from 21 to 18. One retry-only proof used its hint and observed advanced offsets within 4.62 ms. The audit trial also exercised the advanced branch. These single pairs leave causal throughput improvement and performance under prolonged unchanged progress unqualified.
+
+The state audit used the same W03 input settings with additional processor timers and JFR. Its results quantify internal traffic and service cost, independently of unprofiled capacity. Across all phases it observed 15,029 acknowledged sources and 13.07 MB of source values. The journal carried 15,029 records and 27.20 MB, context 3,706 and 6.60 MB, shard input 33,769 and 66.08 MB, and progress 67,317 and 29.01 MB. Their sum is 9.86 times source value bytes. Admissions and retries together carried 48 records and 28.8 KB. Certified work, cut work and lifecycle are additional traffic. Chain, contract and realized outputs totaled 421.9 KB of values. The stable-end changelog scan completed all 17 observed stores and counted 63.24 MB, including 54,746 quote-timeline records with 58.14 MB of values. Quote count entries are much smaller at 30.7 KB. These totals do not measure physical writes, RocksDB compaction, replication or compression.
+
+Shard progress was nearly balanced at 16,778 versus 16,775 across the two partitions. Ingress counts were 8,627 versus 6,402 and context 1,422 versus 2,284. The result shows different placement pressure by stage. The unprofiled W03 worker sampled 80.8 CPU seconds against 79.2 baseline and 357.4 MiB RSS against 361.8 MiB. Shutdown state was 25.56 MB versus 24.90 MB. The audit worker sampled 85.8 CPU seconds and 373.7 MiB RSS. JFR captured 575 Streams-thread execution samples among 655. HashMap, Jackson parsing and deserialization, and strings were among the top sampled paths. These observations support targeting JSON and persistent timeline traffic before replacing arithmetic.
+
+| W03 audit service estimates | Samples | p50 / p95 / p99 / p99.9, ms |
+| --- | ---: | --- |
+| Decode | 15,029 | 0.061 / 0.409 / 1.179 / 6.029 |
+| Ingress | 15,029 | 0.155 / 1.048 / 3.014 / 13.106 |
+| Router | 15,029 | 0.276 / 1.505 / 3.799 / 13.105 |
+| Context | 3,706 | 0.220 / 1.244 / 3.669 / 17.825 |
+| Shard | 33,769 | 0.237 / 0.851 / 1.900 / 7.340 |
+| Capture | 76 | 1.884 / 11.518 / 18.858 / insufficient sample |
+
+The same diagnostic observed p99 40.4 ms to producer acknowledgement, 3.12 s to visible ingress progress, 4.82 s to visible router progress, 5.80 s to context progress on its subset and 12.10 s from schedule to complete routes. These cumulative distributions include transport, queueing, commit and polling. Stage service measurements cannot apportion the entire difference. Store-level reads, cache, flush and compaction analytics, per-stage queue residence and physical disk attribution remain open.
+
+### Amplification classification and next boundary
+
+Journal and committed progress carry required identity, fencing and recovery evidence. Context fan-out carries required inputs to configured strike and expiry owners. A full routed payload is encoded once per fan-out and its value bytes recur at each destination and in quote-history state. This recurrence is the primary byte-reduction hypothesis. Writer-side JSON materialization for identity digests and repeated state decoding in bounded cut ranges are separate allocation hypotheses. The JFR diagnostic attributed approximately 1.13 GB of sampled allocation weight to byte arrays and 356 MB to hash nodes across the recording. Those weights are sampling estimates, with setup and drain included. Timer histograms, JFR and the post-window scan are optional diagnostic work.
+
+The next isolated comparison should replace the full internal representation of routed observations and quote-timeline entries first. Keep equivalent required fan-out, commits, corrections and replay evidence. Test full-schema binary codecs, buffer reuse and cache/compaction telemetry under equal work before expanding the replacement boundary. Measure the complete graph against the existing Java implementation and the Rust, Flink and native boundaries in the candidate specification. No candidate has completed that qualification.
+
+### Latency budget boundaries
+
+Keep sub-millisecond decode and state work as an engineering objective. Instrument-local recalculation has a proposed 50 ms committed visibility objective after relevant evidence becomes ready, subject to equivalent eligibility and existing parent/child atomicity. A periodic coherent chain has a separate two- or three-second scheduling interval, followed by journal, route, attestation, capture, calculation and committed publication. Measure scheduling wait separately and test the post-cut stages before setting a tighter budget. Authoritative successors require their own timed evidence-readiness, withdrawal and replacement windows. SQL has a distinct 250 ms projection objective from Kafka visibility, with verifier polling measured separately. These are targets. Rate tiers remain L1 1,000, L2 5,000, L3 10,000, L4 25,000, L5 50,000 and L6 100,000 normalized source records per second.
+
 ## 10.2B.2A analytical control plane
 
 Previously each dirty shard was able to dispatch the same periodic cut. The admission listener consumed one record per poll and ran four sequential broker fences, including repeated metadata, retained-start and committed-progress queries. Failed late attestations also called the broker. Publication waited on each individual send and committed the consumed offset separately. Automatic request duplicates could therefore multiply broker work while the causal path was already behind.

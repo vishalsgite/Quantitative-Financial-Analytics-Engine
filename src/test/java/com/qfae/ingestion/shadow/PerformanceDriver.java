@@ -68,6 +68,8 @@ final class PerformanceDriver {
     private final Map<String, Long> topicRecords = new HashMap<>();
     private final Map<String, Long> topicBytes = new HashMap<>();
     private final Map<String, Long> outcomes = new HashMap<>();
+    private final Map<String, Long> partitionProgress = new HashMap<>();
+    private final boolean auditState = Boolean.getBoolean("bench.audit-state");
     private final Map<UUID, Long> sqlChains = new HashMap<>();
     private final Map<UUID, Long> sqlContracts = new HashMap<>();
     private final AtomicInteger submitted = new AtomicInteger();
@@ -140,6 +142,7 @@ final class PerformanceDriver {
             reportQuoteObligations(begin, end);
             reportCorrections();
             verifyResults(jdbc);
+            if (auditState) auditChangelogs(reader);
         }
     }
 
@@ -261,6 +264,9 @@ final class PerformanceDriver {
             var progress = JSON.readValue(record.value(), ShadowTopology.Progress.class);
             receipts.computeIfAbsent(progress.source(), ignored -> new PerformanceAccounting.Receipt()).record(progress, now);
             outcomes.merge(progress.stage() + "/" + progress.disposition(), 1L, Long::sum);
+            if (auditState) {
+                partitionProgress.merge(progress.stage() + "/" + progress.position().partition(), 1L, Long::sum);
+            }
         } else if (topic.equals(run.topics().rejected())) {
             var rejected = JSON.readValue(record.value(), MbdcObservationDecoder.Disposition.class);
             var source = new ShadowTopology.Coordinate(rejected.topic(), rejected.partition(), rejected.offset());
@@ -419,9 +425,50 @@ final class PerformanceDriver {
                 topic.replace(run.namespace(), "benchmark"), topicRecords.get(topic), topicBytes.get(topic)));
         outcomes.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry ->
                 System.out.printf("B1_OUTCOME reason=%s count=%d%n", entry.getKey(), entry.getValue()));
+        partitionProgress.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry ->
+                System.out.printf("B2R_PARTITION stage_partition=%s records=%d%n", entry.getKey(), entry.getValue()));
+    }
+
+    private void auditChangelogs(KafkaConsumer<String, byte[]> reader) {
+        String application = run.namespace() + "-v1-" + market.plan.epoch();
+        var partitions = reader.listTopics(Duration.ofSeconds(4)).entrySet().stream()
+                .filter(e -> e.getKey().startsWith(application + "-") && e.getKey().endsWith("-changelog"))
+                .flatMap(e -> e.getValue().stream().map(info -> new TopicPartition(info.topic(), info.partition())))
+                .toList();
+        if (partitions.isEmpty() || partitions.size() > 128) {
+            System.out.printf("B2R_CHANGELOG unavailable_partitions=%d%n", partitions.size());
+            return;
+        }
+        var ends = reader.endOffsets(partitions, Duration.ofSeconds(4));
+        reader.assign(partitions);
+        reader.seekToBeginning(partitions);
+        var pending = new HashSet<>(partitions);
+        Map<String, Long> records = new HashMap<>();
+        Map<String, Long> bytes = new HashMap<>();
+        long stop = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (!pending.isEmpty() && System.nanoTime() < stop) {
+            for (var record : reader.poll(Duration.ofMillis(50))) {
+                if (record.offset() >= ends.get(new TopicPartition(record.topic(), record.partition()))) continue;
+                records.merge(record.topic(), 1L, Long::sum);
+                bytes.merge(record.topic(), (long) Math.max(0, record.serializedValueSize()), Long::sum);
+            }
+            for (var partition : List.copyOf(pending)) {
+                if (reader.position(partition, Duration.ofMillis(250)) >= ends.get(partition)) {
+                    reader.pause(List.of(partition));
+                    pending.remove(partition);
+                }
+            }
+        }
+        for (String topic : partitions.stream().map(TopicPartition::topic).distinct().sorted().toList()) {
+            boolean complete = pending.stream().noneMatch(partition -> partition.topic().equals(topic));
+            System.out.printf("B2R_CHANGELOG store=%s records=%d value_bytes=%d complete=%b%n",
+                    topic.substring(application.length() + 1), records.getOrDefault(topic, 0L),
+                    bytes.getOrDefault(topic, 0L), complete);
+        }
     }
 
     private void verifyResults(JdbcTemplate jdbc) {
+        var ineligibleReasons = new java.util.TreeMap<String, Long>();
         if (!acks.keySet().containsAll(receipts.keySet())) throw new IllegalStateException("Progress has no acknowledged source");
         Map<UUID, Set<UUID>> children = new HashMap<>();
         for (var child : contracts.values()) {
@@ -443,7 +490,9 @@ final class PerformanceDriver {
                 throw new IllegalStateException("Missing eligible child output");
             }
             if (event.event().eligibleForPointInTime()) verifyParity(event.event());
+            else for (String reason : event.event().reasons()) ineligibleReasons.merge(reason, 1L, Long::sum);
         }
+        ineligibleReasons.forEach((reason, count) -> System.out.printf("B2R_INELIGIBLE_CUT reason=%s count=%d%n", reason, count));
         if (jdbc != null) verifySql(jdbc);
     }
 
@@ -478,6 +527,7 @@ final class PerformanceDriver {
         }
         var kafkaLatency = new ArrayList<Long>();
         var sqlLatency = new ArrayList<Long>();
+        Map<String, Long> uncovered = new HashMap<>();
         int kafkaByEnd = 0, sqlByEnd = 0, required = 0;
         int requiredAfterRestore = 0, kafkaAfterRestore = 0, sqlAfterRestore = 0, kafkaAfterRestoreInOffer = 0;
         var restoreMarker = run.dir().resolve("restore.ready");
@@ -492,24 +542,42 @@ final class PerformanceDriver {
             if (afterRestore) requiredAfterRestore++;
             var receipt = receipts.get(entry.getKey());
             long routeAt = completion(sent, receipt);
-            if (routeAt == 0 || !receipt.useful()) continue;
+            if (routeAt == 0 || !receipt.useful()) {
+                String reason = routeAt == 0 ? "ROUTE_INCOMPLETE_AT_DEADLINE" : "TERMINAL_ROUTE_DISPOSITION";
+                reportUncovered(entry.getKey(), reason, afterRestore, uncovered);
+                continue;
+            }
             var expiries = instrument.binding().product() == Product.OPTION ? List.of(instrument.expiry())
                     : market.cuts.stream().filter(c -> c.underlying().equals(instrument.binding().underlyingId()))
                             .map(ChainCut.Automatic::expiry).toList();
             long kafka = routeAt;
             long sql = routeAt;
+            String firstGap = null;
             for (Instant expiry : expiries) {
                 long firstKafka = Long.MAX_VALUE;
                 long firstSql = Long.MAX_VALUE;
+                boolean hadSlice = false;
+                boolean hadNewEnough = false;
                 for (var candidate : byInstrument.getOrDefault(instrument.binding().canonicalId(), List.of())) {
                     // Newer observations represent coalescing only inside the same instrument and expiry obligation.
-                    if (!candidate.expiry().equals(expiry) || candidate.selected().eventAt().isBefore(sent.marketAt())
-                            || !covered(candidate.prefix(), entry.getKey())) continue;
+                    if (!candidate.expiry().equals(expiry)) continue;
+                    hadSlice = true;
+                    if (candidate.selected().eventAt().isBefore(sent.marketAt())) continue;
+                    hadNewEnough = true;
+                    if (!covered(candidate.prefix(), entry.getKey())) continue;
                     firstKafka = Math.min(firstKafka, candidate.kafkaAt());
                     if (candidate.sqlAt() != null) firstSql = Math.min(firstSql, candidate.sqlAt());
                 }
                 kafka = Math.max(kafka, firstKafka);
                 sql = Math.max(sql, firstSql);
+                if (firstGap == null && firstKafka == Long.MAX_VALUE) {
+                    firstGap = !hadSlice ? "NO_ELIGIBLE_INSTRUMENT_SLICE_OBSERVED"
+                            : !hadNewEnough ? "OLDER_SELECTED_QUOTE_ONLY" : "SOURCE_PREFIX_NOT_COVERED";
+                }
+            }
+            if (firstGap != null) reportUncovered(entry.getKey(), firstGap, afterRestore, uncovered);
+            else if (sql == Long.MAX_VALUE && !run.jdbc().isEmpty()) {
+                reportUncovered(entry.getKey(), "SQL_PROJECTION_NOT_OBSERVED", afterRestore, uncovered);
             }
             if (kafka != Long.MAX_VALUE) kafkaLatency.add(kafka - sent.due());
             if (sql != Long.MAX_VALUE) sqlLatency.add(sql - sent.due());
@@ -529,8 +597,17 @@ final class PerformanceDriver {
             System.out.printf("B2A_POST_RESTORE required=%d kafka_covered=%d sql_covered=%d kafka_in_offer=%d%n",
                     requiredAfterRestore, kafkaAfterRestore, sqlAfterRestore, kafkaAfterRestoreInOffer);
         }
+        uncovered.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry ->
+                System.out.printf("B2R_UNCOVERED reason=%s count=%d%n", entry.getKey(), entry.getValue()));
         percentiles("scheduled_quote_to_eligible_kafka", kafkaLatency);
         percentiles("scheduled_quote_to_projected_sql", sqlLatency);
+    }
+
+    private static void reportUncovered(ShadowTopology.Coordinate source, String reason, boolean afterRestore,
+                                        Map<String, Long> counts) {
+        counts.merge(reason, 1L, Long::sum);
+        System.out.printf("B2R_OBLIGATION source_partition=%d source_offset=%d reason=%s post_restore=%b%n",
+                source.partition(), source.offset(), reason, afterRestore);
     }
 
     private void reportCorrections() {

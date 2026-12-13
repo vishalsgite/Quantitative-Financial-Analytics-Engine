@@ -154,6 +154,19 @@ public final class ShadowPerformance {
         var market = run.market();
         var clock = Clock.systemUTC();
         var metrics = new SimpleMeterRegistry();
+        boolean audit = Boolean.getBoolean("bench.audit-state");
+        if (audit) {
+            metrics.config().meterFilter(new io.micrometer.core.instrument.config.MeterFilter() {
+                @Override
+                public io.micrometer.core.instrument.distribution.DistributionStatisticConfig configure(
+                        io.micrometer.core.instrument.Meter.Id id,
+                        io.micrometer.core.instrument.distribution.DistributionStatisticConfig config) {
+                    if (!id.getName().startsWith("qfae.shadow.")) return config;
+                    return io.micrometer.core.instrument.distribution.DistributionStatisticConfig.builder()
+                            .percentiles(.5, .95, .99, .999).build().merge(config);
+                }
+            });
+        }
         try (var admin = admin(run)) {
             var ids = admin.describeTopics(topicNames(run)).allTopicNames().get(10, TimeUnit.SECONDS)
                     .entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
@@ -163,7 +176,7 @@ public final class ShadowPerformance {
                     8_589_934_592L, INPUTS);
             var topology = new ShadowTopology(JSON, market.reference, market.plan, run.topics(), clock, metrics,
                     CutIdentity.hash("performance-benchmark-v1", market.manifest, market.plan.epoch(), run.partitions()),
-                    settings.quoteHistory(), settings.dedupRetention()).buildCuts(run.cuts(),
+                    settings.quoteHistory(), settings.dedupRetention(), audit).buildCuts(run.cuts(),
                             new ChainCutCoordinator(new AlignedOptionValuation(
                                     new BrentImpliedVolatilitySolver(100, 1e-6, .0001, 5))),
                             market.cuts, market.volatility, true, false, INPUTS.toArray(String[]::new));
@@ -276,6 +289,11 @@ public final class ShadowPerformance {
                 System.out.printf(Locale.ROOT, "B1_TIMER role=%s name=%s tags=%s count=%d total_ms=%.3f max_ms=%.3f%n",
                         role, name, meter.getId().getTags(), t.count(), t.totalTime(TimeUnit.MILLISECONDS),
                         t.max(TimeUnit.MILLISECONDS));
+                for (var percentile : t.takeSnapshot().percentileValues()) {
+                    System.out.printf(Locale.ROOT, "B2R_SERVICE name=%s tags=%s n=%d q=%.3f estimate_ms=%.3f%n",
+                            name, meter.getId().getTags(), t.count(), percentile.percentile(),
+                            percentile.value(TimeUnit.MILLISECONDS));
+                }
             } else if (name.startsWith("qfae.shadow.") && meter instanceof Counter c && c.count() > 0) {
                 System.out.printf(Locale.ROOT, "B1_COUNTER role=%s name=%s tags=%s count=%.0f%n",
                         role, name, meter.getId().getTags(), c.count());

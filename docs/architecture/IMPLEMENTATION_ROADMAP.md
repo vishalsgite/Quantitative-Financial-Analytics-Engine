@@ -1,5 +1,7 @@
 # Service 2 implementation roadmap
 
+The next comparative implementation boundary is an isolated equivalent-work experiment over the same synthetic replay and authority contract. Start with a full-schema internal Java representation and an instrumented Rust or Flink parity adapter. Select any native arithmetic work only after end-to-end attribution justifies it and boundary equivalence passes. Production migration and distributed long-duration qualification remain separate authorizations. [Candidate specification](TECHNOLOGY_DECISIONS.md#102b2b1-equivalent-work-comparison)
+
 ## Proposed 10.2B.2B data-plane evaluation
 
 The 10.2B.2A control-plane result leaves route pressure at L1. In a separately authorized increment, follow payload bytes and state updates from `MbdcObservationDecoder` and `ShadowTopology` Router through ContextOwner and ShardOwner. First benchmark encoding and provenance reuse, a compact progress representation, changelog pressure and placement skew. Compare exact per-source route sets, topic pins, retained boundaries, committed cut proofs and downstream revisions. Keep the existing schema and owner epoch for rollback unless an explicit migration is verified. Test Flink and codecs only against that equal-work reference. [Evidence and bounds](PERFORMANCE_ARCHITECTURE.md#102b2a-analytical-control-plane)

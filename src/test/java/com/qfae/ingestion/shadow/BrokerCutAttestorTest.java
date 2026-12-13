@@ -65,4 +65,82 @@ class BrokerCutAttestorTest {
                 .isInstanceOf(BrokerCutAttestor.PrefixPending.class);
         verifyNoInteractions(admin, reader);
     }
+
+    @Test
+    void metadataResponseIsBoundedByTheRemainingBudget() throws Exception {
+        var result = mock(DescribeTopicsResult.class);
+        @SuppressWarnings("unchecked")
+        KafkaFuture<Map<String, TopicDescription>> delayed = mock(KafkaFuture.class);
+        when(admin.describeTopics(anyList())).thenReturn(result);
+        when(result.allTopicNames()).thenReturn(delayed);
+        when(delayed.get(org.mockito.ArgumentMatchers.longThat(nanos -> nanos > 0 && nanos <= 100_000_000),
+                org.mockito.ArgumentMatchers.eq(java.util.concurrent.TimeUnit.NANOSECONDS)))
+                .thenThrow(new java.util.concurrent.TimeoutException());
+        var attestor = new BrokerCutAttestor("test", Map.of(), Clock.fixed(CUT, ZoneOffset.UTC));
+        assertThatThrownBy(() -> attestor.attest(admin, reader, REQUEST, List.of("source"), topics, CUT.plusMillis(100)))
+                .isInstanceOf(BrokerCutAttestor.PrefixPending.class);
+        verifyNoInteractions(reader);
+    }
+
+    @Test
+    void interruptionStopsProofBeforeReadingPositions() throws Exception {
+        var result = mock(DescribeTopicsResult.class);
+        @SuppressWarnings("unchecked")
+        KafkaFuture<Map<String, TopicDescription>> delayed = mock(KafkaFuture.class);
+        when(admin.describeTopics(anyList())).thenReturn(result);
+        when(result.allTopicNames()).thenReturn(delayed);
+        when(delayed.get(org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.eq(java.util.concurrent.TimeUnit.NANOSECONDS)))
+                .thenThrow(new InterruptedException());
+        var attestor = new BrokerCutAttestor("test", Map.of(), Clock.fixed(CUT, ZoneOffset.UTC));
+        assertThatThrownBy(() -> attestor.attest(admin, reader, REQUEST, List.of("source"), topics))
+                .isInstanceOf(InterruptedException.class);
+        verifyNoInteractions(reader);
+    }
+
+    @Test
+    void advancedRetryPositionStillRequiresFreshPinnedMetadata() throws Exception {
+        String topic = "source";
+        String pinned = Uuid.randomUuid().toString();
+        var progress = mock(org.apache.kafka.clients.admin.ListConsumerGroupOffsetsResult.class);
+        when(admin.listConsumerGroupOffsets("test")).thenReturn(progress);
+        when(progress.partitionsToOffsetAndMetadata()).thenReturn(KafkaFuture.completedFuture(Map.of(
+                new org.apache.kafka.common.TopicPartition(topic, 0),
+                new org.apache.kafka.clients.consumer.OffsetAndMetadata(11))));
+        var unavailable = mock(DescribeTopicsResult.class);
+        when(admin.describeTopics(anyList())).thenReturn(unavailable);
+        when(unavailable.allTopicNames()).thenReturn(KafkaFuture.completedFuture(Map.of()));
+        var attestor = new BrokerCutAttestor("test", Map.of(topic, pinned), Clock.fixed(CUT, ZoneOffset.UTC));
+        assertThatThrownBy(() -> attestor.attest(admin, reader, REQUEST, List.of(topic), topics, REQUEST.deadline(),
+                new BrokerCutAttestor.ProgressHint(topic, 0, pinned, 10))).hasMessageContaining("Incomplete topic metadata");
+        var order = org.mockito.Mockito.inOrder(admin);
+        order.verify(admin).listConsumerGroupOffsets("test");
+        order.verify(admin).describeTopics(anyList());
+        verifyNoInteractions(reader);
+    }
+
+    @Test
+    void unchangedRetryPositionRevalidatesAfterBoundedFallback() throws Exception {
+        String topic = "source";
+        String pinned = Uuid.randomUuid().toString();
+        var progress = mock(org.apache.kafka.clients.admin.ListConsumerGroupOffsetsResult.class);
+        when(admin.listConsumerGroupOffsets("test")).thenReturn(progress);
+        when(progress.partitionsToOffsetAndMetadata()).thenReturn(KafkaFuture.completedFuture(Map.of(
+                new org.apache.kafka.common.TopicPartition(topic, 0),
+                new org.apache.kafka.clients.consumer.OffsetAndMetadata(10))));
+        var unavailable = mock(DescribeTopicsResult.class);
+        when(admin.describeTopics(anyList())).thenReturn(unavailable);
+        when(unavailable.allTopicNames()).thenReturn(KafkaFuture.completedFuture(Map.of()));
+        var metrics = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+        try {
+            var attestor = new BrokerCutAttestor("test", Map.of(topic, pinned), Clock.fixed(CUT, ZoneOffset.UTC), metrics);
+            assertThatThrownBy(() -> attestor.attest(admin, reader, REQUEST, List.of(topic), topics, CUT.plusSeconds(1),
+                    new BrokerCutAttestor.ProgressHint(topic, 0, pinned, 10))).hasMessageContaining("Incomplete topic metadata");
+            org.assertj.core.api.Assertions.assertThat(metrics.timer("qfae.shadow.cut.retry.wait", "result", "fallback").count())
+                    .isEqualTo(1);
+            verifyNoInteractions(reader);
+        } finally {
+            metrics.close();
+        }
+    }
 }

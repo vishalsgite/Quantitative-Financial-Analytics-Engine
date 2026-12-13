@@ -2,7 +2,9 @@
 
 ### Automatic admission and recovery
 
-The existing whole-second `cadenceSeconds` policy accepts 2 through 30 seconds. The benchmark default remains 3. The private admission consumer reads at most four records at once. Automatic attempts have a three-second proof budget and at most four total attempts inside the original 25-second cut deadline. Individual broker API timeouts can add to the proof budget before the handler next checks the deadline. A request's attempt count is carried on the private Kafka retry record. Explicit requests retain their original deadline.
+The existing whole-second `cadenceSeconds` policy accepts 2 through 30 seconds. The benchmark default remains 3. The private admission consumer reads at most four records at once. Automatic attempts have a three-second proof budget and at most four total attempts inside the original 25-second cut deadline. Broker calls receive the remaining proof budget, capped by the normal per-call limit. The wait is budget-aware, subject to OS scheduling and client return overhead. The retry cue can wait up to 600 ms within that budget for group progress before a fresh proof. Explicit requests retain their original deadline. Kafka publication has its own producer limits. The capture stage still checks expiry.
+
+Use `qfae.shadow.cut.publication.committed` for acknowledged certificates, retries and lifecycle results. `qfae.shadow.cut.proof` and the earlier attestation counters describe proof attempts and proposed outcomes. `qfae.shadow.cut.publication.unconfirmed` counts failed publication calls, including ambiguous commit responses. Reconcile broker offsets before interpreting an unconfirmed call as an abort.
 
 The admission identity requires Kafka permission for the existing private topics and the `<namespace>-cut-admission-` transactional-ID prefix. The admission producer can write retries to the private admission topic. The health component exposes active proofs and outstanding records in its current poll. Use per-partition broker lag to monitor backlog outside the listener process.
 

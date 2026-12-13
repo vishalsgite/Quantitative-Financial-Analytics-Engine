@@ -1,5 +1,46 @@
 # Execution tracker
 
+## Prompt 10.2B.2A-R and 10.2B.2B.1
+
+- [x] Verify clean starting QFAE `581e2ae0d6784f9263b603d185716bf67a6268e4` and MBDC `785257ec08adb97628bc7aacd681244799f97bad` against GitHub main.
+- [x] Reuse the preceding matched trials and recover the control-plane implementation and native-probe limitations.
+- [x] Implement a bounded progress cue for durable retries, propagate the proof budget to broker waits and add committed publication accounting.
+- [x] Extend the existing isolated driver with exact uncovered-coordinate classification and a separate processor and changelog audit.
+- [x] Complete the matched matrix, longer recovery offer, state and JFR diagnostics, full Maven verification and all three Decimals. Maven discovered 200 tests with 199 passed and one live-service assumption abort.
+- [x] Complete the identical-reporter cross-check against the exact published starting source. Both fresh 55/s runs completed every eligible obligation by drain. The other low-rate and L1 repeats exposed coverage variation.
+- [x] Record the per-gate dispositions and next experimental boundary. The delivery receipt verifies publication and the sanitized evidence archive.
+
+[Data-plane evidence](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b1-data-plane-isolation) · [Candidate specification](../architecture/TECHNOLOGY_DECISIONS.md#102b2b1-equivalent-work-comparison)
+
+| Gate | Disposition | Evidence and limits |
+| --- | --- | --- |
+| R-AC01 | PASS | Verified both starting local and remote Git revisions and clean trees. |
+| R-AC02 | PASS | Reused retained trials, fixtures, profiler, transaction tests, native probes and numerical oracles. |
+| R-AC03 | PARTIAL | Durable bounded progress cues and fresh proof verified. Broker-work savings across repeated unchanged recovery states remain unqualified. |
+| R-AC04 | PASS | Retry preserves original bytes, cut, deadline, attempt count and transactional offset. A cue cannot certify a cut. |
+| R-AC05 | PASS | Expiry, delayed futures, interruption, changed positions and bounded fallback tested. |
+| R-AC06 | PASS | Added committed outcome counts after broker acknowledgement, separate from proof decisions and unconfirmed calls. |
+| R-AC07 | PARTIAL | Reproductions classify exact uncovered coordinates. The original missed-coordinate ledger was not retained. |
+| R-AC08 | PASS | Isolated Kafka tests verified actual stale-owner rejection, aborted output visibility, reassignment and replay. W04 exercised hard restart and correction. |
+| R-AC09 | PARTIAL | Mapped ingress through SQL and measured processor service and observer visibility. Per-store execution and queue residence remain incomplete. |
+| R-AC10 | PASS | Serialization timers and JFR show decoding, encoding, JSON parser, byte array and hash allocation effects. |
+| R-AC11 | PASS | Counted four core topic values, cuts, retries, output and retained committed changelog values. Physical bytes are a separate measurement. |
+| R-AC12 | PASS | Measured post-stop worker state and retained per-store changelog traffic. Cache, flush, compaction and physical write attribution remain open. |
+| R-AC13 | PASS | Measured ingress, router, context and shard progress by actual topic partition. |
+| R-AC14 | PARTIAL | Decomposed timed service from cumulative visibility. Exact transport, queue wait and store execution remain unresolved. |
+| R-AC15 | PASS | Matched W01 55 and 150, W03 L1, short W04 and continuing W04 completed. Added starting-revision tests using the identical reporter. |
+| R-AC16 | PASS | Preserved independent offer, drain and recovery denominators. L1 eligible steady-state capacity remains open. |
+| R-AC17 | PASS | Full isolated Maven verification succeeded. |
+| R-AC18 | PASS | All three independent Decimal scripts exited zero with unchanged outputs. |
+| R-AC19 | PARTIAL | Passed numerical and causal regressions on outputs. Eligible coverage varies on live-paced fixtures and equivalent coverage under sustained loads remains unqualified. |
+| R-AC20 | PASS | Kafka EOS, topic pins, downstream eligibility and independent correction authority preserved. |
+| R-AC21 | PASS | Inspected Java/Rust/C++ probes, Decimal reference comparisons and fixed-layout codec. Kept the prior evidence limits. |
+| R-AC22 | PASS | Defined replacement boundaries, state and proof models, replay, equivalence, cost and rollback for four equal-work candidates. |
+| R-AC23 | PASS | Kept comparisons at measured workload and resource bounds, with no final architecture selection. |
+| R-AC24 | PASS | MBDC revision and working tree preserved. |
+| R-AC25 | PASS | Documented next experimental boundary, distinct latency targets and unresolved qualification. B2A-AC25 remains partial. |
+| R-AC26 | PASS | Published revision and integrity-checked sanitized archive recorded in the delivery receipt. |
+
 ## Prompt 10.2B.2A analytical control plane
 
 - [x] Verify QFAE `4badb002a1e2cc990b023b3f8a1e94d45b609d00` and MBDC `785257ec08adb97628bc7aacd681244799f97bad` against local and GitHub main. Capture isolation-matched W01, W03 and W04 baselines.
