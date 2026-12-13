@@ -1,0 +1,217 @@
+"""Launch separate process roles for the synthetic Kafka/SQL benchmark."""
+import argparse
+import csv
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+import uuid
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MAIN = "com.qfae.ingestion.shadow.ShadowPerformance"
+HEAPS = {"broker": 640, "setup": 192, "worker": 512, "restore": 512, "projector": 256, "driver": 384}
+
+
+def settings():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--classpath-file", type=Path, required=True, help="Maven dependency:build-classpath output")
+    parser.add_argument("--output", type=Path, help="new directory for local-only measurement artifacts")
+    parser.add_argument("--jdbc", default="", help="disposable loopback qfae_chain_test database; omit for Kafka-only")
+    parser.add_argument("--workload", choices=["W01", "W03", "W04"], default="W01")
+    for name, initial in [("rate", 1000), ("warm", 4), ("steady", 10), ("drain", 28), ("seed", 102),
+                          ("partitions", 2), ("threads", 2), ("expiries", 2), ("strikes", 3),
+                          ("cadence", 3), ("skew", 65), ("duplicate-every", 0), ("correction-every", 0),
+                          ("restore-timeout", 95)]:
+        parser.add_argument("--" + name, type=int, default=initial)
+    parser.add_argument("--mix", default="75,10,10,5")
+    parser.add_argument("--hot-shard", action="store_true")
+    parser.add_argument("--logging", choices=["default", "warn"], default="warn")
+    parser.add_argument("--jfr", action="store_true", help="profile worker and broker with JFR")
+    parser.add_argument("--sample-interval", type=float, default=3,
+                        help="seconds between resource samples, or zero to disable")
+    parser.add_argument("--restart-after", type=float, default=0,
+                        help="hard-stop only the harness-owned worker this many seconds after the writer schedule starts")
+    return parser.parse_args()
+
+
+def resource_probe(children):
+    """Read cumulative counters. Unsupported counters remain unavailable."""
+    if os.name == "nt":
+        ids = ",".join(str(process.pid) for process in children.values() if process.poll() is None)
+        if not ids:
+            return {}
+        command = ("Get-Process -Id " + ids
+                   + " -ErrorAction SilentlyContinue | ForEach-Object { "
+                     "'{0},{1},{2},{3}' -f $_.Id, $_.TotalProcessorTime.TotalMilliseconds,"
+                     " $_.WorkingSet64, $_.PrivateMemorySize64 }")
+        measured = subprocess.run(["powershell", "-NoProfile", "-Command", command],
+                                  capture_output=True, text=True, timeout=5, check=False)
+        return {int(p): [cpu, resident, private] for p, cpu, resident, private in
+                (values.strip().split(",") for values in measured.stdout.splitlines()
+                 if re.fullmatch(r"\d+,[\d.]+,\d+,\d+", values.strip()))}
+    result = {}
+    for process in children.values():
+        try:
+            fields = Path(f"/proc/{process.pid}/stat").read_text().rsplit(")", 1)[1].split()
+            cpu = 1000 * (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+            result[process.pid] = [cpu, int(fields[21]) * os.sysconf("SC_PAGE_SIZE"), ""]
+        except FileNotFoundError:
+            continue
+    return result
+
+
+def main():
+    args = settings()
+    if args.sample_interval < 0:
+        raise ValueError("sample interval must be nonnegative")
+    if args.rate * (args.warm + args.steady) > 50_000:
+        raise ValueError("the diagnostic driver's in-memory verification ledger is capped at 50,000 scheduled records")
+    java = java_executable()
+    directory = Path(tempfile.mkdtemp(prefix="qfae-b1-")) if args.output is None else args.output.resolve()
+    if args.output is not None:
+        directory.mkdir(parents=True, exist_ok=False)
+    namespace = "qfae-shadow-b1-" + uuid.uuid4().hex[:12]
+    cp = os.pathsep.join(str(p) for p in (ROOT / "target/classes", ROOT / "target/test-classes"))
+    cp += os.pathsep + args.classpath_file.read_text(encoding="utf-8-sig").strip()
+    properties = ["-Duser.timezone=UTC"]
+    for name, value in vars(args).items():
+        if name in {"classpath_file", "output", "logging", "jfr", "restart_after", "sample_interval"}:
+            continue
+        if isinstance(value, bool):
+            value = str(value).lower()
+        properties.append(f"-Dbench.{name.replace('_', '-')}={value}")
+    if args.logging == "warn":
+        logger = directory / "logger.xml"
+        logger.write_text('<configuration><root level="WARN"/></configuration>', encoding="ascii")
+        properties.append(f"-Dlogback.configurationFile={logger}")
+
+    children = {}
+    started = time.monotonic()
+    outcomes = {}
+
+    def launch(role):
+        vm = ["-Xms64m", f"-Xmx{HEAPS[role]}m", "-XX:+UseG1GC", "-XX:ActiveProcessorCount=4"]
+        if args.jfr and role in {"broker", "worker", "restore"}:
+            vm.append(f"-XX:StartFlightRecording=filename={directory.as_posix()}/{role}.jfr,settings=profile,dumponexit=true")
+        with (directory / f"{role}.log").open("wb") as stdout:
+            children[role] = subprocess.Popen([java, *vm, *properties, "-cp", cp,
+                                               MAIN, role, str(directory), namespace],
+                                              cwd=ROOT, stdout=stdout, stderr=subprocess.STDOUT)
+        return children[role]
+
+    def ready(role, bound=60):
+        deadline = time.monotonic() + bound
+        while time.monotonic() < deadline:
+            if (directory / f"{role}.ready").is_file():
+                return
+            code = children[role].poll()
+            if code is not None:
+                raise RuntimeError(f"{role} exited {code}; see {role}.log")
+            time.sleep(0.15)
+        raise TimeoutError(f"{role} not ready within {bound}s")
+
+    try:
+        print(f"B1_RUN output={directory} namespace={namespace}", flush=True)
+        print(f"B1_CONFIG workload={args.workload} rate={args.rate} warm_s={args.warm} steady_s={args.steady} "
+              f"drain_s={args.drain} seed={args.seed} partitions={args.partitions} threads={args.threads} "
+              f"expiries={args.expiries} strikes={args.strikes} skew={args.skew} hot_shard={args.hot_shard} "
+              f"logging={args.logging} jfr={args.jfr} resource_sample_s={args.sample_interval} "
+              f"sql={bool(args.jdbc)} restart_after_s={args.restart_after}", flush=True)
+        launch("broker")
+        ready("broker")
+        if launch("setup").wait(timeout=90) != 0:
+            raise RuntimeError("setup failed; see setup.log")
+        launch("worker")
+        ready("worker")
+        if args.jdbc:
+            launch("projector")
+            ready("projector")
+        driver = launch("driver")
+        restart = None
+        interrupted_at = None
+        next_sample = 0
+        with (directory / "resource.csv").open("w", encoding="utf-8", newline="") as output:
+            writer = csv.writer(output)
+            writer.writerow(["elapsed_s", "role", "cpu_ms", "rss_bytes", "private_bytes"])
+            deadline = time.monotonic() + args.warm + args.steady + args.drain + 130
+            while driver.poll() is None:
+                now = time.monotonic()
+                if now > deadline:
+                    raise TimeoutError("driver exceeded run bound")
+                if args.restart_after and restart is None and (directory / "load.start").exists():
+                    restart = now + args.restart_after
+                if restart is not None and now >= restart and "restore" not in children:
+                    children["worker"].kill()
+                    children["worker"].wait(timeout=10)
+                    interrupted_at = now
+                    print(f"B1_RESTART interruption_s={now-started:.3f} fresh_local_state=true", flush=True)
+                    launch("restore")
+                if interrupted_at is not None and (directory / "restore.ready").is_file():
+                    print(f"B1_RESTORE_READY elapsed_since_interruption_s={now-interrupted_at:.3f}", flush=True)
+                    interrupted_at = None
+                for role, process in children.items():
+                    expected_exit = role in {"driver", "setup"} or (role == "worker" and "restore" in children)
+                    if not expected_exit and process.poll() is not None:
+                        raise RuntimeError(f"{role} exited {process.returncode}; see {role}.log")
+                if args.sample_interval and now >= next_sample:
+                    try:
+                        measured = resource_probe(children)
+                    except subprocess.TimeoutExpired:
+                        measured = {}
+                    for role, process in children.items():
+                        if process.pid in measured:
+                            writer.writerow([f"{now-started:.3f}", role, *measured[process.pid]])
+                    output.flush()
+                    next_sample = now + args.sample_interval
+                time.sleep(.15)
+            if driver.returncode:
+                raise RuntimeError(f"driver exited {driver.returncode}; see driver.log")
+            if args.restart_after and not (directory / "restore.ready").is_file():
+                raise RuntimeError("restored worker did not reach UP before the observation deadline")
+    finally:
+        # Stop only processes this launcher created. Give Kafka/Streams time to flush diagnostics.
+        for role in ["driver", "projector", "restore", "worker", "setup", "broker"]:
+            process = children.get(role)
+            if process is None:
+                continue
+            (directory / f"{role}.stop").touch()
+            try:
+                outcomes[role] = process.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                outcomes[role] = process.wait(timeout=10)
+        print("B1_EXIT " + " ".join(f"{role}={code}" for role, code in outcomes.items()), flush=True)
+    for role in ("driver", "worker", "restore", "projector"):
+        path = directory / f"{role}.log"
+        if path.exists():
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                if line.startswith("B1_"):
+                    print(line)
+    failed = {role: code for role, code in outcomes.items()
+              if code and not (role == "worker" and "restore" in outcomes)}
+    if failed:
+        raise RuntimeError(f"unexpected process exit codes: {failed}")
+
+
+def java_executable():
+    executable = shutil.which("java")
+    if executable is None:
+        raise FileNotFoundError("JDK 21 java must be on PATH")
+    if os.name == "nt":
+        # Oracle's PATH shim can remain alive as the parent of the real JVM.
+        # Launch the JDK executable directly so the sampled PID owns the heap and CPU time.
+        details = subprocess.run([executable, "-XshowSettings:properties", "-version"],
+                                 capture_output=True, text=True, timeout=15, check=True)
+        home = re.search(r"^\s*java\.home = (.+)$", details.stderr, re.MULTILINE)
+        if home is None:
+            raise RuntimeError("Cannot identify the JVM behind the PATH launcher")
+        executable = str(Path(home[1].strip()) / "bin" / "java.exe")
+    return executable
+
+
+if __name__ == "__main__":
+    main()

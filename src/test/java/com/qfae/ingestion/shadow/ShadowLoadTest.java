@@ -43,6 +43,9 @@ class ShadowLoadTest {
         assertThat(rate).isBetween(1, 25_000);
         String namespace = "qfae-shadow-load-" + UUID.randomUUID().toString().substring(0, 8);
         var plan = routing(2);
+        var expectedRoutes = plan.placements().keySet().stream().filter(shard -> shard.underlyingId().equals(SPOT))
+                .map(plan::route).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        assertThat(expectedRoutes).hasSize(2);
         var topics = ShadowTopology.Topics.from(namespace, plan.epoch());
         var broker = new EmbeddedKafkaKraftBroker(1, 2, TICKS)
                 .brokerProperties(Map.of("transaction.state.log.replication.factor", "1",
@@ -121,6 +124,8 @@ class ShadowLoadTest {
                             continue;
                         }
                         var progress = JSON.readValue(record.value(), ShadowTopology.Progress.class);
+                        assertThat(progress.source().topic()).isEqualTo(TICKS);
+                        assertThat(progress.source().partition()).isZero();
                         int index = Math.toIntExact(progress.source().offset());
                         long observedAt = System.nanoTime();
                         long[] stageTimes = stages.get(progress.stage());
@@ -135,7 +140,7 @@ class ShadowLoadTest {
                             unexpected++;
                         }
                         if (progress.stage().equals("shard")) {
-                            assertThat(progress.route()).isNotBlank();
+                            assertThat(expectedRoutes).contains(progress.route());
                             if (++shardsSeen[index] == 1) firstRoute[index] = progress.route();
                             else {
                                 assertThat(progress.route()).isNotEqualTo(firstRoute[index]);

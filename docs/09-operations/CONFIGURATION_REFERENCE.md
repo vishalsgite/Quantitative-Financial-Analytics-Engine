@@ -1,5 +1,7 @@
 # Existing configuration and verification
 
+For local 10.2B.1 measurements, use the separate [benchmark launcher](../architecture/TESTING_STRATEGY.md#102b1-end-to-end-benchmark). It provisions loopback Kafka with a fresh private namespace and can run the projector against a disposable loopback database. All JVM caps, rates, logging controls, process monitoring and worker interruptions are test settings.
+
 For a G3 private shadow upgrade, publish the compatible MBDC pricing endpoint first. Stop earlier binaries serving the same private shadow group before resuming its documented offsets on G3. The worker reads the earlier head and IV record shape, and current comparisons withhold samples without chain and rate lineage. In-flight daily jobs remain readable; newer jobs carry actual coverage. Deploy one compatible writer generation per private group and keep original changelog offsets and historical analytical records.
 
 ## Candle evidence and daily volatility

@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## 10.2B.1 performance gaps
+
+Source route backlog and repeated cut admission are measured gaps for the core live workload. Sustained eligible L1 completion, mixed SQL projection under sustained load and concurrent historical resource isolation remain open. Exact per-store I/O, distributed replica cost and commit wait attribution need further measurement. These are performance and verification findings. The G3 pricing-rate, calendar and IV correctness contracts remain the governing invariants. [Baseline evidence](../architecture/PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline)
+
 ## Pre-10.2A scope decision
 
 G3 implements the three corresponding remediations. M-G03/Q-G01 uses an additive request path for strict pricing-reference evidence while keeping the legacy endpoint compatible. Q-G02 compares authoritative covered days with the retained worker's daily slots and records a linked unavailable successor where reconstruction is impossible. Q-G03 requires sample ownership and rate evidence, including on same-epoch restored state. The [G3 tracker](../11-roadmap/EXECUTION_TRACKER.md#g3-targeted-correctness-remediation) records verification and readiness. The F2 findings and matrix below retain the evidence at the audited F2 revisions.

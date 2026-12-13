@@ -1,5 +1,7 @@
 # Service 2 implementation roadmap
 
+The 10.2B.1 baseline ranks repeated cut admission and per-source durable amplification as the first candidate work for an explicitly authorized 10.2B.2. Compare complete source and revision obligations before changing transaction boundaries or adding a codec. Keep failed and partial throughput gates open. [Findings and acceptance tests](PERFORMANCE_ARCHITECTURE.md#102b2-handover)
+
 ## Proposed 10.2B work packages
 
 This is a conditional implementation plan. Owner authorization and the measurement prerequisites in the [decision](TECHNOLOGY_DECISIONS.md#102a-architecture-decision) still apply. Source paths below are relative to `src/main/java/com/qfae` unless stated otherwise.

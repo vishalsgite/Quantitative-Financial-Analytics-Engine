@@ -1,5 +1,9 @@
 # Technology decisions and ADRs
 
+## 10.2B.1 evidence update
+
+Retain the conditional Java and Kafka Streams decision for the next engineering increment. The isolated W03 fixture accumulated source-route backlog at L1, and cut admission repeated equivalent requests at the same time. Full-path evidence prioritizes cut scheduling and routing work ahead of numerical kernel migration. PostgreSQL remains a separate projection budget. Native or Flink selection requires equal-resource tests of eligible outputs, cold recovery, fail-closed correction handling and numerical equivalence. [Baseline and proposed work](PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline)
+
 ## 10.2A architecture decision
 
 **Conditional selection. Optimize Java and Kafka Streams for live processing, with independently bounded read-committed SQL projection.** Keep a workload-isolated historical reader boundary. A source-to-SQL experiment with eligible analytical outputs remains necessary before serving implementation or SLO qualification. This decision covers the next comparison baseline and a proposed implementation sequence. [Measured results](PERFORMANCE_ARCHITECTURE.md#102a-experiments-and-capacity)

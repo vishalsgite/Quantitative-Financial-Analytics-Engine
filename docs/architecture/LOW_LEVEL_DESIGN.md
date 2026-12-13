@@ -1,5 +1,7 @@
 # Service 2 low-level design
 
+`ShadowPerformance` provisions the isolated KRaft benchmark and composes the real runtime, cut control and SQL projector. `PerformanceMarket` constructs internally consistent scoped observations. `PerformanceDriver` independently paces submissions and verifies the read-committed outputs. `PerformanceAccounting.Receipt` verifies each route by source coordinate, checks terminal outcomes and counts the time of the last required receipt. These are test components. [Benchmark commands](TESTING_STRATEGY.md#102b1-end-to-end-benchmark)
+
 ## 10.2A implementation boundaries for the proposed design
 
 | Decision | Component and boundary | Implementation guard and measurement |

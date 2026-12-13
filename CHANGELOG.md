@@ -1,5 +1,11 @@
 # Changelog
 
+## Prompt 10.2B.1 end-to-end performance baseline
+
+- Verify the exact required ingress routes and distinguish steady-state completion from drain.
+- Add an isolated, paced synthetic runner for current-cohort analytics, mixed traffic, candle corrections and owned-worker interruption. Report acknowledged source coordinates, committed analytical revisions and projected immutable IDs independently.
+- Record the bounded benchmark evidence, open qualification gates and prioritized handover.
+
 ## Prompt 10.2A performance architecture investigation
 
 - Record bounded ingress, JFR, numerical, native ABI, serialization and independent PostgreSQL measurements and the conditional architecture decision.

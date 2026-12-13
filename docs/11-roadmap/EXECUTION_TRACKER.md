@@ -1,5 +1,45 @@
 # Execution tracker
 
+## Prompt 10.2B.1 baseline engineering
+
+- [x] Verify clean local and GitHub main revisions. MBDC `785257ec08adb97628bc7aacd681244799f97bad` and QFAE `29b10a0721a8fe3dfe71f244abd776d1472aa788`.
+- [x] Run the starting isolated regression (190 discovered, 178 passed, 12 skipped) and compare all three numerical oracles with G3.
+- [x] Reconcile source coordinates, cut coverage, immutable SQL revisions and observed-prefix visibility in the isolated W01 run. Update the separate process resource sampling and shutdown handling.
+- [x] Finish the UTC opt-in regression and all three numerical scripts. Maven discovered 192 tests, passed 191, and reported one live-service assumption abort under skipped. Zero failures or errors. All three oracle outputs matched the prior verified results.
+- [x] Measure PostgreSQL groups 1, 8, 16 and 32 with 960 rows per trial. Measure live W01 chain/child projection and test the exact-cut term-structure guard.
+- [x] Run the matched logging, profiling and resource-sampling controls, the thread-count sweep, a concentrated-shard burst and the lower-rate W01 control.
+- [x] Finish the W04 restart diagnosis. Immediate recovery was rejected during startup. A bounded wait for Kafka ownership release let a fresh worker recover all source routes and SQL projections. The timed result contains no eligible quote completions.
+- [x] Record individual acceptance dispositions and the prioritized handover. The publication receipt and archive verification accompany the published revision.
+
+Temporary logs are under `qfae-102b1` in the system temporary directory. Keep raw logs, environment-specific configuration and profiles out of the source publication.
+
+| Gate | Disposition | Evidence |
+| --- | --- | --- |
+| B1-AC01 | PASS | Local revisions and GitHub main independently matched both expected starting hashes. |
+| B1-AC02 | PASS | The earlier spot-only, shared-JVM, drain-inclusive fixture could not prove expected route membership or eligible analytical completion. The audit drives the new workload and metrics. |
+| B1-AC03 | PASS | Exact topic, partition, offset and expected route set, with accounting tests and isolated end-to-end reconciliation. |
+| B1-AC04 | PASS | Independent open-loop sender reports scheduled attempts, submissions, acks, deadline misses and producer failures. |
+| B1-AC05 | PASS | Isolated broker, Streams, driver and projector JVMs with UTC, fixed heaps and a disposable SQL schema. |
+| B1-AC06 | PASS | W01 ran two underlyings, four expiries, 24 options, four futures, spot and context through Kafka and the real projector. |
+| B1-AC07 | PASS | W03 mixed options, spot, futures and candles with seeded skew. Ran a concentrated-shard higher-rate variant. |
+| B1-AC08 | PARTIAL | W04 hard restart recovered 1,279 source routes and observed four realized successors with no missing chain/child SQL rows. Rate/calendar changes, missing-evidence HTTP recovery and competing live owners still lack timed load coverage. |
+| B1-AC09 | PASS | Separate timed chain and volatility attempts, eligible IV/Greek and other analytical outputs, and immutable child and SQL counts. IV solver function evaluations are outside this pipeline counter. |
+| B1-AC10 | PASS | Independent read-committed and SQL visibility, with separate projector timers and observed-prefix assertions. |
+| B1-AC11 | PARTIAL | Measured source/journal/context/shard/progress value bytes plus decoded and encoded stage timing. State and output serialization lack equivalent attribution. |
+| B1-AC12 | PARTIAL | Read-committed progress, Kafka Streams commit counters, restoration and backlog measured. Exact broker commit, RocksDB and per-partition queue isolation remain open. |
+| B1-AC13 | PASS | Matched WARN/default/WARN W03 trials reproduced the visible logging effect. Run-to-run variance still applies. |
+| B1-AC14 | PASS | Tested one, two and four threads with two partitions, then one, two and four partitions with two threads on the same L1 workload. The separate higher-rate diagnostic tests concentrated placement. |
+| B1-AC15 | PASS | Populated parent/child projection and independent committed chain materialization evidence. |
+| B1-AC16 | PARTIAL | Role CPU, RSS, GC, post-stop state size, WAL difference and backlog captured. Device throughput and RocksDB compaction remain open. |
+| B1-AC17 | PASS | Documented sample denominators, censoring, polling, clocks and role sampling. |
+| B1-AC18 | PASS | All three independent numerical oracle scripts exited zero and matched their accepted outputs in both verification passes. |
+| B1-AC19 | PASS | Existing serving and migration files preserved. Applicable correctness regressions and benchmark invariants verified independently. |
+| B1-AC20 | PASS | The open-loop L1 delivery reached about 1,000 submissions/s with zero in-window eligible completions and growing backlog in matched trials. |
+| B1-AC21 | PASS | Prioritized cut-admission, routing and projection work packages include source locations, comparison metrics and guards. |
+| B1-AC22 | PASS | Canonical performance, tests, roadmap, configuration, known gaps and AI guidance updated. |
+| B1-AC23 | PASS | Benchmark commands and sanitized summaries accompany the GitHub publication. The delivery receipt records local/remote hashes and ZIP integrity. |
+| B1-AC24 | PASS | Separate 10.2B.2 authorization, measurement requirements, rollback and correctness guards recorded. |
+
 ## Prompt 10.2A architecture investigation
 
 - [x] Verify clean local and remote G3 baselines. MBDC `785257ec08adb97628bc7aacd681244799f97bad` and QFAE `b995087888ee179c4b799ed6343a20026a8be152`.

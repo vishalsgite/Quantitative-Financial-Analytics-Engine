@@ -1,5 +1,26 @@
 # Testing and operational acceptance
 
+## 10.2B.1 end-to-end benchmark
+
+Use JDK 21, Maven and Python 3. The runner starts a fresh single-node loopback KRaft broker, provisions an isolated topic namespace, starts an independent QFAE Streams worker and optionally starts a PostgreSQL projector. The driver uses separate sender and read-committed observer threads. Use a disposable PostgreSQL database named `qfae_chain_test` at a loopback address. The projector creates a fresh schema for every run and retains it for inspection. Never point the harness at a shared database or broker.
+
+```powershell
+$bench = Join-Path $env:TEMP 'qfae-102b1-local'
+New-Item -ItemType Directory -Force -Path $bench | Out-Null
+mvn -o test-compile dependency:build-classpath "-Dmdep.outputFile=$bench/classpath.txt"
+$cp = "$bench/classpath.txt"
+$db = 'jdbc:postgresql://127.0.0.1:64651/qfae_chain_test'
+python -B verification/performance/run_pipeline.py --classpath-file $cp --output "$bench/w01" --workload W01 --rate 150 --warm 5 --steady 10 --drain 25 --jdbc $db
+python -B verification/performance/run_pipeline.py --classpath-file $cp --output "$bench/w03" --workload W03 --rate 1000 --warm 5 --steady 10 --drain 35
+python -B verification/performance/run_pipeline.py --classpath-file $cp --output "$bench/w04" --workload W04 --rate 80 --warm 18 --steady 16 --drain 110 --jdbc $db --restart-after 24 --restore-timeout 85 --duplicate-every 31 --correction-every 70
+```
+
+The output directory must be new. Save the `B1_` summaries and resource CSV, with private filesystem paths omitted. Repeat W03 with `--logging default` and with the original WARN settings. Keep partition count, threads, workload, seed and time windows fixed when changing logging. Use `--partitions`, `--threads` and `--hot-shard` for separately labelled resource and skew experiments. Use `--expiries` and `--strikes` to change cohort size. The launcher caps its JVMs, expires an abandoned child after 45 minutes and bounds the in-memory accounting ledger to 50,000 planned records. A long qualification run needs bounded or disk-backed reconciliation. `--sample-interval 0` disables resource polling and `--jfr` records broker and worker profiles. Keep binary JFR artifacts local and summarize them with the existing [JFR procedure](#102a-benchmark-reproduction).
+
+Read the [benchmark metric definitions](PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline) before interpreting the output. W04 interrupts only the worker started by this run. The replacement waits for Kafka to report that the prior application-group members have left, then invokes the existing startup checks with an empty local state directory. The wait itself only reads group membership. Use the existing Kafka and SQL regression tests for certified reference withdrawals, historical reads and competing live owners. A diagnostic run with backlog can succeed as an experiment and still fail the throughput qualification.
+
+For a bounded W05 contention control, prepopulate a second isolated benchmark schema with W01 output. Run a single loopback PostgreSQL client for at most the steady window, at 10 read-only transactions per second. In each transaction, page 1,000 immutable child event IDs in key order from the fixed schema and fixed dataset using the previous event ID as the lower bound. Restart at the beginning after the last page. Capture rows, statement time and any lag in the concurrent W01 fixture. Keep this an explicitly labelled SQL contention proxy until a pinned historical replay exists.
+
 ## 10.2A benchmark reproduction
 
 Use JDK 21, JFR, Maven, Python 3, a C++20 compiler and Rust 2024 for the probes. All payloads are synthetic. Run mixed workloads separately from the diagnostic profiling run. Capture offered rate, phase, queue backlog, processor clocks and exact committed output identities. Report cache, recorder and logging modes. The current load driver prepares observations before timing and uses a fixed wall-clock offer schedule. Read-committed fixture completion counts each source offset after both distinct routes. Production completion also requires mandated analytical dispositions and any required projected prefix.

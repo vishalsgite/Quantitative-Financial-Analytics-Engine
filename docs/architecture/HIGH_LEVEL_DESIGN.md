@@ -1,5 +1,7 @@
 # Service 2 high-level design
 
+The 10.2B.1 test system splits broker, analysis and projection JVMs. A paced synthetic producer and independent verifier exercise the real committed processing paths and read back SQL evidence. This test deployment uses the existing data plane and carries no serving authority. [Workloads and metric contracts](PERFORMANCE_ARCHITECTURE.md#102b1-isolated-baseline)
+
 ## 10.2A proposed live architecture
 
 The [performance decision](TECHNOLOGY_DECISIONS.md#102a-architecture-decision) conditionally retains Java and Kafka Streams for the live data plane. The proposal prioritizes the measured ingress path and an independent SQL projection budget. G3 supplies the correctness and serving-authority baseline.

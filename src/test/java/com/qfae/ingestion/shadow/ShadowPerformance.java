@@ -1,0 +1,297 @@
+package com.qfae.ingestion.shadow;
+
+import static com.qfae.ingestion.shadow.ShadowFoundationTest.*;
+
+import com.qfae.pricing.iv.BrentImpliedVolatilitySolver;
+import com.qfae.pricing.service.AlignedOptionValuation;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.stream.Collectors;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.boot.actuate.health.Status;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
+
+/** Standalone synthetic benchmark roles. Run only against a fresh private loopback broker. */
+public final class ShadowPerformance {
+    private static final List<String> INPUTS = List.of(TICKS, CANDLES, CORRECTED);
+
+    record Run(Path dir, String namespace, int partitions, int threads, int expiries, int strikes, int cadence,
+               String jdbc, boolean hotShard) {
+        Run(Path dir, String namespace) {
+            this(dir, namespace, option("partitions", 2, 1, 8), option("threads", 2, 1, 4),
+                    option("expiries", 2, 2, 3), option("strikes", 3, 3, 9),
+                    option("cadence", 3, 2, 30), System.getProperty("bench.jdbc", ""),
+                    Boolean.getBoolean("bench.hot-shard"));
+            if (!namespace.matches("qfae-shadow-b1-[a-f0-9]{12}")
+                    || (!jdbc.isEmpty() && !jdbc.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/qfae_chain_test"))) {
+                throw new IllegalArgumentException("Require a fresh benchmark namespace and disposable loopback database");
+            }
+        }
+
+        ShadowTopology.Topics topics() { return ShadowTopology.Topics.from(namespace, PerformanceMarket.EPOCH); }
+        ShadowTopology.CutTopics cuts() { return ShadowTopology.CutTopics.from(namespace, PerformanceMarket.EPOCH); }
+        String schema() { return namespace.replace('-', '_'); }
+        String broker() throws Exception {
+            var value = Files.readString(dir.resolve("broker.ready")).strip();
+            if (!value.matches("(127\\.0\\.0\\.1|localhost):[0-9]+")) {
+                throw new IllegalStateException("Require the child broker loopback address");
+            }
+            return value;
+        }
+        PerformanceMarket market() throws Exception {
+            return new PerformanceMarket(Instant.parse(Files.readString(dir.resolve("market.start")).strip()),
+                    partitions, expiries, strikes, cadence, hotShard);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length != 3) throw new IllegalArgumentException("Expected role, run directory and namespace");
+        var run = new Run(Path.of(args[1]), args[2]);
+        switch (args[0]) {
+            case "broker" -> broker(run);
+            case "setup" -> setup(run);
+            case "worker", "restore" -> worker(run, args[0]);
+            case "projector" -> projector(run);
+            case "driver" -> new PerformanceDriver(run).execute();
+            default -> throw new IllegalArgumentException("Unknown benchmark role");
+        }
+    }
+
+    static int option(String name, int fallback, int min, int max) {
+        int value = Integer.getInteger("bench." + name, fallback);
+        if (value < min || value > max) throw new IllegalArgumentException("Out of range: " + name);
+        return value;
+    }
+
+    private static void broker(Run run) throws Exception {
+        var broker = new EmbeddedKafkaKraftBroker(1, run.partitions()).brokerProperties(Map.of(
+                "transaction.state.log.replication.factor", "1", "transaction.state.log.min.isr", "1",
+                "transaction.state.log.num.partitions", "2", "offsets.topic.replication.factor", "1",
+                "offsets.topic.num.partitions", "2", "group.initial.rebalance.delay.ms", "0",
+                "auto.create.topics.enable", "false"));
+        try {
+            startIsolatedBroker(broker);
+            Files.writeString(run.dir().resolve("broker.ready"), broker.getBrokersAsString());
+            hold(run, "broker");
+        } finally {
+            broker.destroy();
+        }
+    }
+
+    private static void setup(Run run) throws Exception {
+        Files.writeString(run.dir().resolve("market.start"), Instant.now().toString());
+        try (var broker = admin(run)) {
+            if (broker.listTopics().names().get(10, TimeUnit.SECONDS).stream().anyMatch(INPUTS::contains)) {
+                throw new IllegalStateException("Source topics already exist. Use a fresh benchmark broker");
+            }
+            broker.createTopics(topicNames(run).stream().map(topic -> new NewTopic(topic, run.partitions(), (short) 1)
+                    .configs(Map.of("retention.ms", "3600000", "retention.bytes", "33554432",
+                            "cleanup.policy", "delete"))).toList()).all().get(15, TimeUnit.SECONDS);
+        }
+        if (!run.jdbc().isEmpty()) {
+            try (var root = dataSource(run.jdbc(), 1)) {
+                new JdbcTemplate(root).execute("CREATE SCHEMA " + run.schema());
+            }
+            try (var source = dataSource(run.jdbc() + "?currentSchema=" + run.schema(), 1);
+                 var migrations = Files.list(Path.of("src/main/resources/db/migration"))) {
+                var jdbc = new JdbcTemplate(source);
+                for (var migration : migrations.filter(p -> p.getFileName().toString().matches("V(7|8|9|1[0-8])__.*\\.sql"))
+                        .sorted(java.util.Comparator.comparingInt(p -> Integer.parseInt(
+                                p.getFileName().toString().split("__")[0].substring(1)))).toList()) {
+                    jdbc.execute(Files.readString(migration));
+                }
+                for (var cut : run.market().cuts) {
+                    String scope = cut.at(PerformanceMarket.EPOCH, "benchmark-v1", Instant.now()).scope();
+                    jdbc.update("""
+                            INSERT INTO shadow_scope_authority(namespace, logical_scope, projected_scope, reference_mode)
+                            VALUES (?, ?, ?, 'UNMANAGED')
+                            """, run.namespace(), scope, run.cuts().observations() + "|" + scope);
+                }
+            }
+        }
+    }
+
+    static HikariDataSource dataSource(String jdbc, int connections) {
+        var config = new HikariConfig();
+        config.setJdbcUrl(jdbc);
+        config.setUsername("postgres");
+        config.setMaximumPoolSize(connections);
+        config.setMinimumIdle(0);
+        config.setConnectionTimeout(3000);
+        return new HikariDataSource(config);
+    }
+
+    static Admin admin(Run run) throws Exception {
+        return Admin.create(Map.of("bootstrap.servers", run.broker(), "request.timeout.ms", 3000,
+                "default.api.timeout.ms", 5000));
+    }
+
+    static List<String> topicNames(Run run) {
+        var names = new ArrayList<>(INPUTS);
+        names.addAll(run.topics().all());
+        names.addAll(run.cuts().all());
+        return List.copyOf(names);
+    }
+
+    private static void worker(Run run, String role) throws Exception {
+        var market = run.market();
+        var clock = Clock.systemUTC();
+        var metrics = new SimpleMeterRegistry();
+        try (var admin = admin(run)) {
+            var ids = admin.describeTopics(topicNames(run)).allTopicNames().get(10, TimeUnit.SECONDS)
+                    .entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                            e -> e.getValue().topicId().toString()));
+            var settings = new ShadowConfiguration.Settings(run.broker(), run.namespace(), run.dir().resolve("unused.json"),
+                    run.dir().resolve(role + "-state"), true, run.threads(), 64, Duration.ofHours(1),
+                    8_589_934_592L, INPUTS);
+            var topology = new ShadowTopology(JSON, market.reference, market.plan, run.topics(), clock, metrics,
+                    CutIdentity.hash("performance-benchmark-v1", market.manifest, market.plan.epoch(), run.partitions()),
+                    settings.quoteHistory(), settings.dedupRetention()).buildCuts(run.cuts(),
+                            new ChainCutCoordinator(new AlignedOptionValuation(
+                                    new BrentImpliedVolatilitySolver(100, 1e-6, .0001, 5))),
+                            market.cuts, market.volatility, true, false, INPUTS.toArray(String[]::new));
+            var runtime = new ShadowRuntime(settings, market.plan, run.topics(), topology, metrics, run.cuts().all(), ids);
+            int startupLimit = role.equals("restore") ? option("restore-timeout", 95, 5, 360) : 45;
+            if (role.equals("restore")) {
+                waitForPreviousOwner(admin, run.namespace() + "-v1-" + market.plan.epoch(), startupLimit);
+            }
+            try (var admission = new CausalCutControl.Admission(runtime, JSON, metrics)) {
+                var listener = new CausalCutControl().causalCutListener(admission);
+                runtime.start();
+                try {
+                    var health = runtime.health();
+                    if (Status.DOWN.equals(health.getStatus())) {
+                        throw new IllegalStateException("Streams startup was rejected: " + health);
+                    }
+                    try {
+                        waitFor(() -> Status.UP.equals(runtime.health().getStatus()), "Streams never reached UP", startupLimit);
+                    } catch (IllegalStateException timeout) {
+                        throw new IllegalStateException("Streams health at startup deadline: " + runtime.health(), timeout);
+                    }
+                    listener.start();
+                    Files.writeString(run.dir().resolve(role + ".ready"), Instant.now().toString());
+                    hold(run, role);
+                    snapshot(metrics, role);
+                } finally {
+                    listener.stop();
+                    runtime.stop();
+                }
+            }
+        } finally {
+            metrics.close();
+        }
+    }
+
+    private static void waitForPreviousOwner(Admin admin, String group, int timeoutSeconds) throws Exception {
+        long started = System.nanoTime();
+        long deadline = started + Duration.ofSeconds(timeoutSeconds).toNanos();
+        while (System.nanoTime() < deadline) {
+            try {
+                var description = admin.describeConsumerGroups(List.of(group)).describedGroups().get(group)
+                        .get(6, TimeUnit.SECONDS);
+                if (description.members().isEmpty()) {
+                    System.out.printf(Locale.ROOT, "B1_OWNER_RELEASED wait_ms=%.3f%n",
+                            (System.nanoTime() - started) / 1e6);
+                    return;
+                }
+            } catch (java.util.concurrent.ExecutionException failure) {
+                if (failure.getCause() instanceof org.apache.kafka.common.errors.GroupIdNotFoundException) return;
+                throw failure;
+            }
+            Thread.sleep(500);
+        }
+        throw new IllegalStateException("Prior benchmark worker retained membership past the recovery deadline");
+    }
+
+    private static void projector(Run run) throws Exception {
+        String url = run.jdbc() + "?currentSchema=" + run.schema();
+        var registry = new SimpleMeterRegistry();
+        try (var source = dataSource(url, 4)) {
+            var jdbc = new JdbcTemplate(source);
+            var factory = new ShadowChainProjection();
+            var tx = new DataSourceTransactionManager(source);
+            var chains = factory.shadowChainProjectionListener(run.cuts().observations(), run.broker(), jdbc, tx, JSON, registry);
+            var contracts = factory.shadowContractProjectionListener(run.cuts().observations(), run.broker(), jdbc, tx, JSON, registry);
+            var walBefore = jdbc.queryForObject("SELECT pg_current_wal_insert_lsn()::text", String.class);
+            chains.start();
+            contracts.start();
+            try {
+                waitFor(() -> chains.getAssignedPartitions() != null && !chains.getAssignedPartitions().isEmpty()
+                        && contracts.getAssignedPartitions() != null && !contracts.getAssignedPartitions().isEmpty(),
+                        "SQL listeners never received partitions");
+                Files.writeString(run.dir().resolve("projector.ready"), Instant.now().toString());
+                hold(run, "projector");
+                snapshot(registry, "projector");
+                System.out.printf("B1_SQL_WAL bytes=%d%n", jdbc.queryForObject(
+                        "SELECT pg_wal_lsn_diff(pg_current_wal_insert_lsn(), CAST(? AS pg_lsn))", Long.class, walBefore));
+            } finally {
+                contracts.stop();
+                chains.stop();
+            }
+        } finally {
+            registry.close();
+        }
+    }
+
+    private static void hold(Run run, String role) throws InterruptedException {
+        // Child-run lifetime is bounded even if the launcher exits unexpectedly.
+        long limit = System.nanoTime() + Duration.ofMinutes(45).toNanos();
+        while (System.nanoTime() < limit && !Files.exists(run.dir().resolve(role + ".stop"))) Thread.sleep(200);
+    }
+
+    private static void waitFor(BooleanSupplier done, String failure) throws InterruptedException {
+        waitFor(done, failure, 45);
+    }
+
+    private static void waitFor(BooleanSupplier done, String failure, int timeoutSeconds) throws InterruptedException {
+        long deadline = System.nanoTime() + Duration.ofSeconds(timeoutSeconds).toNanos();
+        while (System.nanoTime() < deadline) {
+            if (done.getAsBoolean()) return;
+            Thread.sleep(100);
+        }
+        throw new IllegalStateException(failure);
+    }
+
+    private static void snapshot(SimpleMeterRegistry metrics, String role) {
+        for (var meter : metrics.getMeters()) {
+            String name = meter.getId().getName();
+            if (name.startsWith("qfae.shadow.") && meter instanceof Timer t && t.count() > 0) {
+                System.out.printf(Locale.ROOT, "B1_TIMER role=%s name=%s tags=%s count=%d total_ms=%.3f max_ms=%.3f%n",
+                        role, name, meter.getId().getTags(), t.count(), t.totalTime(TimeUnit.MILLISECONDS),
+                        t.max(TimeUnit.MILLISECONDS));
+            } else if (name.startsWith("qfae.shadow.") && meter instanceof Counter c && c.count() > 0) {
+                System.out.printf(Locale.ROOT, "B1_COUNTER role=%s name=%s tags=%s count=%.0f%n",
+                        role, name, meter.getId().getTags(), c.count());
+            } else if (name.startsWith("kafka.") && name.matches(".*(commit\\.total|bytes\\.(produced|consumed)\\.total)$")) {
+                for (var value : meter.measure()) {
+                    if (Double.isFinite(value.getValue()) && value.getValue() != 0) {
+                        System.out.printf(Locale.ROOT, "B1_KAFKA name=%s tags=%s value=%.3f%n",
+                                name, meter.getId().getTags(), value.getValue());
+                    }
+                }
+            }
+        }
+        var memory = java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+        var gc = java.lang.management.ManagementFactory.getGarbageCollectorMXBeans();
+        System.out.printf("B1_JVM role=%s heap_bytes=%d heap_max=%d gc_ms=%d gc_count=%d%n", role,
+                memory.getUsed(), memory.getMax(), gc.stream().mapToLong(b -> Math.max(0, b.getCollectionTime())).sum(),
+                gc.stream().mapToLong(b -> Math.max(0, b.getCollectionCount())).sum());
+    }
+}
