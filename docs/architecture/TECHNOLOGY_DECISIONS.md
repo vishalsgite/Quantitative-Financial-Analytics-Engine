@@ -1,5 +1,9 @@
 # Technology decisions and ADRs
 
+## 10.2B.2B.2A live domain placement
+
+Choose the [hybrid domain model](LIVE_DOMAIN_SCALING.md) for the next comparison. It combines one active broker gateway, canonical instrument ownership, exact-expiry reduction and workload-aware physical placement. Explicit dependencies cover underlying context, shared inputs and cross-expiry work. The synthetic MBDC diagnostic and QFAE partition evidence support comparing this model. Equivalent-work tests still decide physical placement and any framework change.
+
 ## 10.2B.2B.1 equivalent-work comparison
 
 Reuse the recorded `KernelProbe.java`, `kernel_probe.rs`, `kernel_probe.cpp`, `ForeignCallProbe.java` and `compare_kernels.py` experiments. They support a scalar throughput hypothesis at approximately 9.12M Java, 19.07M Rust and 15.85M C++ prepared prices/s. They expose unresolved time-value cancellation near the pricing boundary. `WireProbe.java` estimates a layout opportunity at 69 versus 208.7 bytes and 192 versus 2,038 allocated bytes per event on a restricted quote representation. The experiment omits full production lineage and union fields. Use the exact schema and all three independent Decimal scripts in the next qualification.

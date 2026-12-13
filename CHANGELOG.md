@@ -1,5 +1,10 @@
 # Changelog
 
+## Prompt 10.2B.2B.2A live domain scaling
+
+- Add a pinned MBDC synthetic ingress-to-Kafka diagnostic with per-instrument rate sweeps, burst and skew measurement, overload accounting and a fresh-cohort recovery run.
+- Record broker ownership, exact-expiry analytical reduction, shared dependencies, deployment roles and the distributed comparison and rollback plan.
+
 ## Prompt 10.2B.2A-R and 10.2B.2B.1
 
 - Carry bounded retry progress cues and cap broker proof waits by the remaining deadline. Account for committed outcomes separately from proof decisions.

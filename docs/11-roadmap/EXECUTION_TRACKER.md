@@ -1,5 +1,26 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.2A live domain scaling
+
+Starting local and GitHub main revisions were QFAE `8d39518e6d02ac1de5dee291a8c5426cd84e9c58` and MBDC `785257ec08adb97628bc7aacd681244799f97bad`. Both starting trees were clean. The published QFAE increment contains canonical documentation and synthetic diagnostics. The evidence manifest records Git and archive verification.
+
+| Mandate item | Disposition | Evidence and next requirement |
+| --- | --- | --- |
+| 1. Trace the live path and durability | Complete | Pinned source analysis for both services, topic keys, partition sets, state and transaction boundaries. |
+| 2. Identify the universe and quotas | Complete for tracked configurations | Default legacy upper bound of 87 desired identities and nominal adaptive bound of 103. Live active and observed enrollment still requires an owner-authenticated feed. |
+| 3. Establish Service 1 capacity | Partial | The real queue/decoder/router/mapper/Kafka publisher slice was tested at all uniform tiers and under mixed, burst, lane pressure and fresh-cohort recovery. Full application, durable restart and live sustainable capacity remain open. |
+| 4. Map financial dependencies | Complete | Instrument clocks and correction lineage, spot/futures, exact expiry, scope reduction, VIX, reference and cross-expiry relationships defined. |
+| 5. Compare ownership models | Complete as architecture comparison | Underlying, expiry, instrument, workload-aware and hybrid assessed against source limits and existing measurements. Matched distributed performance remains a next-phase gate. |
+| 6. Define deployment roles | Complete as blueprint | Same build artifact per service, one live gateway initially, independently assignable QFAE workers and durable projection groups. |
+| 7. Define cross-service domain boundaries | Complete as blueprint | Canonical owner and placement generation distinct, live and history use independent budgets, future Feature Engineering consumes read-committed evidence on its own. |
+| 8. Prepare implementation blueprint | Complete | Source paths, Kafka keys, state, role validation, migration, failure, rollback and acceptance criteria recorded. |
+| 9. Recommend distribution without selecting a framework | Complete | Hybrid domain model selected for equal-work comparison. Production framework and physical worker placement remain open. |
+| 10. Update tracker and publish evidence | Complete on verified delivery | Canonical documentation, reproducible diagnostic and sanitized external archive. |
+
+The 60-second adaptive slice offered and read back 61,800 source observations, with 61,797 acknowledged during offer. The pressure case recorded explicit raw-inbox and lane rejections. No production source or financial formulas changed. The existing QFAE regression and numerical results remain pinned to the starting source. This increment uses two new synthetic diagnostic runs and reuses the W01/W03/W04 evidence.
+
+Keep R-AC03, R-AC07, R-AC09, R-AC14 and R-AC19 partial with the evidence below. B2A-AC10 broker-work savings and B2A-AC25 distributed long-duration resource stability remain partial. Eligible L1 qualification, complete Service 1 capacity, real-market capacity and matched horizontal-scale recovery remain open. [Architecture and measurements](../architecture/LIVE_DOMAIN_SCALING.md) · [Authorized next-phase boundary](../architecture/LIVE_DOMAIN_SCALING.md#102b2b2b-implementation-sequence)
+
 ## Prompt 10.2B.2A-R and 10.2B.2B.1
 
 - [x] Verify clean starting QFAE `581e2ae0d6784f9263b603d185716bf67a6268e4` and MBDC `785257ec08adb97628bc7aacd681244799f97bad` against GitHub main.

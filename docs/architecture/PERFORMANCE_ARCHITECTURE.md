@@ -1,5 +1,9 @@
 # Performance architecture
 
+## 10.2B.2B.2A live domain capacity
+
+The [synthetic MBDC capacity diagnostic](LIVE_DOMAIN_SCALING.md#synthetic-capacity-diagnostic) measures production queue, decoder, routing, normalization mapper and Kafka publisher classes against a disposable loopback broker. Source publication, QFAE required-route completion, eligible analytical completion and persistence each have their own denominator. The [live scaling design](LIVE_DOMAIN_SCALING.md) records the global QFAE proof partition budget and the measured MBDC lane concentration that guide the next comparison. Full Service 1 capacity, live feed rates and QFAE L1 remain open.
+
 ## 10.2B.2B.1 data-plane isolation
 
 The correction keeps every durable boundary in the current shadow topology. Prior isolated W01/W03/W04 trials at the exact starting revision supply the baseline. Post-remediation offers use the same deterministic seed and cohort, partition and worker counts, heap profiles, logging, local broker and SQL settings. The participant clocks and actual pacing remain part of the evidence.

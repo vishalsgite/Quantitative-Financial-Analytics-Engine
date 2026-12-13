@@ -1,5 +1,16 @@
 # Testing and operational acceptance
 
+## 10.2B.2B.2A MBDC ingress capacity
+
+Run from the QFAE checkout with Python 3, JDK 21, Maven and the pinned MBDC repository available. Maven runs offline, so populate its local dependency cache through the normal build first if needed. The script builds an archive of the pinned MBDC revision in a fresh temporary directory. It compiles the diagnostic, creates a disposable local KRaft broker and prints per-phase accounting. No market endpoint or shared Kafka cluster is used.
+
+```text
+python verification/performance/run_mbdc_capacity.py --mbdc-repository <path-to-mbdc-checkout>
+python verification/performance/run_mbdc_capacity.py --mbdc-repository <path-to-mbdc-checkout> --record-jfr
+```
+
+The [capacity boundaries and distributed acceptance plan](LIVE_DOMAIN_SCALING.md#synthetic-capacity-diagnostic) identify which results require full application, separate processes, owner-authenticated live sampling and multi-worker recovery. Local profiling and logs may contain machine details. Publish aggregate rows and scrubbed summaries only.
+
 ## 10.2B.2B.1 diagnostic reproduction
 
 Reuse the [matched control-plane workloads](#102b2a-matched-control-plane-tests) on the published starting and remediated revisions. Match offer and drain boundaries on the unprofiled pair. For separate W03 data-plane attribution, add `--audit-state --jfr` to the launcher. Audit reads changelogs only after the observer reports timed results. Run the W04 continuing control with the same restart time, a 100-second offer and a 45-second drain to exercise quotes after readiness. It remains a bounded diagnostic.

@@ -1,5 +1,9 @@
 # Service 2 implementation roadmap
 
+## 10.2B.2B.2B horizontal scaling experiment
+
+The [live domain scaling blueprint](LIVE_DOMAIN_SCALING.md#102b2b2b-implementation-sequence) defines the next isolated implementation boundary. Verify Service 1 source-to-sink capacity, validate domain and placement configuration, then compare equivalent placements at fixed resource and durability settings. Preserve a single MBDC live gateway and one logical QFAE expiry reducer. Test task reassignment, managed reference roles and PostgreSQL progress before any activation. The [equivalent-work architecture comparison](TECHNOLOGY_DECISIONS.md#102b2b1-equivalent-work-comparison) remains applicable if measured bottlenecks justify a framework alternative.
+
 The next comparative implementation boundary is an isolated equivalent-work experiment over the same synthetic replay and authority contract. Start with a full-schema internal Java representation and an instrumented Rust or Flink parity adapter. Select any native arithmetic work only after end-to-end attribution justifies it and boundary equivalence passes. Production migration and distributed long-duration qualification remain separate authorizations. [Candidate specification](TECHNOLOGY_DECISIONS.md#102b2b1-equivalent-work-comparison)
 
 ## Proposed 10.2B.2B data-plane evaluation
