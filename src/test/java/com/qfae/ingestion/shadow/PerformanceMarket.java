@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,6 +37,7 @@ final class PerformanceMarket {
     final List<Instrument> futures = new ArrayList<>();
     final List<Instrument> options = new ArrayList<>();
     final List<Instrument> all = new ArrayList<>();
+    final Instrument vix;
     final List<ChainCut.Automatic> cuts = new ArrayList<>();
     final List<VolatilityCutWork.Policy> volatility;
     final RoutingPlan plan;
@@ -46,8 +48,8 @@ final class PerformanceMarket {
     private final ObjectNode candleTemplate = fixture("frozen-candle.json");
 
     PerformanceMarket(Instant anchor, int partitions, int expiries, int strikes, int cadence,
-                      boolean concentrate) throws IOException {
-        var placements = new ArrayList<RoutingPlan.Placement>();
+                      boolean concentrate, int bucketWidth, boolean exactDomains) throws IOException {
+        var placements = new LinkedHashMap<RoutingPlan.Shard, Integer>();
         var date = LocalDate.ofInstant(anchor, KOLKATA);
         var effective = anchor.minus(30, ChronoUnit.MINUTES);
         var expires = anchor.plus(3, ChronoUnit.HOURS);
@@ -70,9 +72,11 @@ final class PerformanceMarket {
                 cuts.add(new ChainCut.Automatic(underlying, "NSE", SEGMENT, expiry, carry, null, cadence));
                 for (int strike = 0; strike < strikes; strike++) {
                     var strikePrice = BigDecimal.valueOf((long) spot + (strike - strikes / 2L) * 100);
-                    long bucket = strikePrice.longValueExact() / 100;
-                    var shard = new RoutingPlan.Shard(underlying, LocalDate.ofInstant(expiry, KOLKATA), bucket);
-                    placements.add(new RoutingPlan.Placement(shard, concentrate ? 0 : placements.size() % partitions));
+                    long bucket = strikePrice.longValueExact() / bucketWidth;
+                    var shard = exactDomains
+                            ? new RoutingPlan.Shard(new RoutingPlan.Domain(underlying, "NSE", SEGMENT, expiry), bucket)
+                            : new RoutingPlan.Shard(underlying, LocalDate.ofInstant(expiry, KOLKATA), bucket);
+                    placements.computeIfAbsent(shard, missing -> concentrate ? 0 : placements.size() % partitions);
                     for (Side side : Side.values()) {
                         var input = new BlackScholesFormula.Input(PricingModelType.BLACK_SCHOLES_MERTON, side == Side.CE,
                                 spot, strikePrice.doubleValue(), years, RATE, 0);
@@ -83,12 +87,14 @@ final class PerformanceMarket {
                 }
             }
         }
-        add(50_000, id(50_000), "INDIA-VIX", Product.SPOT, null, null, null, 15, 15);
-        plan = RoutingPlan.from(EPOCH, partitions, BigDecimal.valueOf(100), placements);
+        vix = add(50_000, id(50_000), "INDIA-VIX", Product.SPOT, null, null, null, 15, 15);
+        plan = RoutingPlan.from(EPOCH, partitions, BigDecimal.valueOf(bucketWidth), placements.entrySet().stream()
+                .map(placement -> new RoutingPlan.Placement(placement.getKey(), placement.getValue())).toList());
         manifest = new ReferenceSnapshot.Manifest("benchmark-v1", all.stream()
                 .map(i -> new ReferenceSnapshot.Entry(i.binding(), effective, null, effective, i.expiry())).toList(),
                 List.of(new ReferenceSnapshot.Session("NSE", SEGMENT, effective, expires, effective)));
         reference = new ReferenceSnapshot(manifest);
+        plan.validateReferences(manifest);
         volatility = spots.stream().map(i -> new VolatilityCutWork.Policy(i.binding().canonicalId(),
                 "ONE_MINUTE", 3, 252 * 375)).toList();
     }
@@ -105,7 +111,7 @@ final class PerformanceMarket {
 
     Set<String> expectedRoutes(Instrument instrument) {
         var binding = instrument.binding();
-        if (binding.product() == Product.OPTION) return Set.of(plan.route(plan.optionShard(binding)));
+        if (binding.product() == Product.OPTION) return Set.of(plan.route(plan.optionShard(binding, instrument.expiry())));
         return plan.placements().keySet().stream().filter(s -> s.underlyingId().equals(binding.underlyingId()))
                 .map(plan::route).collect(Collectors.toUnmodifiableSet());
     }

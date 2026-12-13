@@ -75,7 +75,13 @@ class ShadowKafkaRuntimeTest {
                 assertThat(owner.committed(java.util.Set.of(incoming)).get(incoming)).isNull();
                 assertThat(reader.poll(Duration.ofMillis(500)).isEmpty()).isTrue();
 
-                owner.unsubscribe();
+                // Leaving a subscription only queues LeaveGroup. Wait for broker-confirmed
+                // departure before the replacement attempts its first assignment.
+                owner.close(Duration.ofSeconds(5));
+                try (var admin = Admin.create(Map.of("bootstrap.servers", servers))) {
+                    await().atMost(12, TimeUnit.SECONDS).until(() -> admin.describeConsumerGroups(List.of(group))
+                            .describedGroups().get(group).get(2, TimeUnit.SECONDS).members().isEmpty());
+                }
                 try (var replacement = new KafkaConsumer<>(Map.of("bootstrap.servers", servers, "group.id", group,
                         "enable.auto.commit", false, "auto.offset.reset", "earliest"), strings.deserializer(), bytes.deserializer())) {
                     replacement.subscribe(List.of(input));

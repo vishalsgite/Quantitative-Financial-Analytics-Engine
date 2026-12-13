@@ -1,5 +1,22 @@
 # Performance architecture
 
+## 10.2B.2B.2B distributed domain trials
+
+The matched W03 diagnostic used 153 synthetic instruments across six exact expiry scopes, four partitions, one Streams thread and 512 MiB heap per worker, and a separate 640 MiB loopback Kafka broker. Every trial offered 1,000 source records/s for 20 seconds after warm-up and allowed a 38-second drain. It checked 40 assigned input partitions in the Kafka group before offering traffic. The legacy row uses the previous date-only placement and global proof in the same compiled application and observer. Heap limits grow with replica count. The four-worker node shared the same workstation and disk.
+
+| Layout and workers | Submitted/s | Routes in offer | Routes by drain | Eligible quotes in offer | Eligible quote coverage by drain | Eligible Kafka p50/p95/p99 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Legacy, 1 | 999.30 | 14,942 | 19,986 / 19,986 | 0 | 18,438 / 18,497 | 21.73 / 30.76 / 31.77 s |
+| Exact, 1 | 999.50 | 14,311 | 19,990 / 19,990 | 0 | 18,474 / 18,500 | 31.29 / 41.81 / 43.83 s |
+| Exact, 2 | 999.45 | 3,248 | 19,989 / 19,989 | 0 | 18,322 / 18,499 | 35.46 / 44.82 / 46.08 s |
+| Exact, 4 | 985.50 | 4 | 15,956 / 19,710 | 0 | 0 / 18,242 | No eligible samples |
+
+The replica count increased route backlog on this workstation. Late-offer samples showed 5,028, 5,664, 16,727 and 19,689 outstanding source routes in row order. Internal value bytes across the four cases were 11.695×, 11.758×, 11.758× and 11.432× source bytes, excluding protocol and retained changelog overhead. The four-worker row still had retained route backlog at the observation boundary. Sampled combined worker CPU and peak RSS were 67.44 s and 409.38 MiB for the legacy row, 66.02 s and 428.22 MiB for exact one, 174.89 s and 652.68 MiB for exact two, and 346.44 s and 1,033.53 MiB for exact four. The first exact-two attempt was interrupted and excluded. Certification can still repeat global upstream proof across different required shard sets. The worker and attestation counters support measuring that cost separately before further changes. No L1 run demonstrated eligible steady-state completion. [Reproduction](TESTING_STRATEGY.md#102b2b2b-distributed-verification)
+
+The hot-domain W04 drill used two workers, a 75-second offer at 150/s, a hard interruption and a surviving peer. The replacement restored fresh local state and the group regained complete and disjoint ownership in 46.05 s. All 11,250 source routes reconciled by drain, including 5,991 during offer. The observer verified 5,238 of 10,417 measured quote obligations in both Kafka and PostgreSQL by drain, including 1,899 of 3,737 after restored readiness. Zero eligible quotes completed during offer. Both out-of-order candle corrections linked successors. The observer verified 96 SQL observed-prefix projections and had zero pending chain or contract rows at the reconciliation boundary. Eligible Kafka p50/p95/p99 were 57.51/91.64/95.77 s, conditional on observed eligible outputs.
+
+The four-worker 100/s smoke used the same 153-instrument cohort and observed all four shard owners. The generator submitted 560 of 600 scheduled records and each submitted route completed by drain. The verifier checked five eligible chains, 120 eligible contract events and 360 pricing and Greek vectors. The eligible revisions used pre-offer inputs, so none covered the 530 measured quote obligations from the offer window. This result verifies eligible calculations on the four-worker topology and leaves its live coverage and capacity gates open.
+
 ## 10.2B.2B.2A live domain capacity
 
 The [synthetic MBDC capacity diagnostic](LIVE_DOMAIN_SCALING.md#synthetic-capacity-diagnostic) measures production queue, decoder, routing, normalization mapper and Kafka publisher classes against a disposable loopback broker. Source publication, QFAE required-route completion, eligible analytical completion and persistence each have their own denominator. The [live scaling design](LIVE_DOMAIN_SCALING.md) records the global QFAE proof partition budget and the measured MBDC lane concentration that guide the next comparison. Full Service 1 capacity, live feed rates and QFAE L1 remain open.

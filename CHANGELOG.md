@@ -1,5 +1,11 @@
 # Changelog
 
+## Prompt 10.2B.2B.2B exact-domain workers
+
+- Configure exact-expiry shard placements independently of logical analytical scope. Pin the epoch manifest in PostgreSQL.
+- Preserve global source, journal and context completeness while certifying only the required shard partitions for an exact scope.
+- Add the same-artifact shadow worker profile and separate managed-reference binding from acquisition.
+
 ## Prompt 10.2B.2B.2A live domain scaling
 
 - Add a pinned MBDC synthetic ingress-to-Kafka diagnostic with per-instrument rate sweeps, burst and skew measurement, overload accounting and a fresh-cohort recovery run.

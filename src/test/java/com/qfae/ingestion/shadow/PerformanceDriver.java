@@ -54,6 +54,7 @@ final class PerformanceDriver {
     private final int skew = option("skew", 65, 50, 100);
     private final int duplicateEvery = option("duplicate-every", 0, 0, 100_000);
     private final int correctionEvery = option("correction-every", 0, 0, 100_000);
+    private final int vixEvery = option("vix-every", 0, 0, 100_000);
     private final String mode = System.getProperty("bench.workload", "W01");
     private final int[] mix = Arrays.stream(System.getProperty("bench.mix", "75,10,10,5").split(","))
             .mapToInt(Integer::parseInt).toArray();
@@ -89,6 +90,9 @@ final class PerformanceDriver {
     }
 
     void execute() throws Exception {
+        System.out.printf("B2B_MARKET instruments=%d underlyings=%d scopes=%d option_contracts=%d futures=%d "
+                        + "shared_vix=1 shards=%d%n", market.all.size(), market.spots.size(), market.cuts.size(),
+                market.options.size(), market.futures.size(), market.plan.placements().size());
         var topics = List.of(run.topics().progress(), run.topics().rejected(), run.topics().journal(),
                 run.topics().context(), run.topics().shards(),
                 run.cuts().admissions(), run.cuts().certified(), run.cuts().requests(), run.cuts().work(), run.cuts().lifecycle(),
@@ -179,6 +183,7 @@ final class PerformanceDriver {
             for (int i = 0; i < count; i++) {
                 long due = start + i * SECOND / offered;
                 boolean measured = due >= begin;
+                var scheduledInstrument = choose(random, i);
                 pace(due);
                 if (System.nanoTime() - due > TimeUnit.MILLISECONDS.toNanos(125) || pending.get() >= 4096) {
                     if (measured) late.incrementAndGet();
@@ -194,7 +199,7 @@ final class PerformanceDriver {
                     message = market.correction(market.spots.getFirst(), 1, 2 - correction++, at, id++);
                     at = market.candleBase.plusSeconds(120);
                 } else {
-                    var instrument = choose(random, i);
+                    var instrument = vixEvery > 0 && i % vixEvery == 0 ? market.vix : scheduledInstrument;
                     if (instrument == null) {
                         message = market.candle(market.spots.get(i & 1), 2, at, id++);
                         at = market.candleBase.plusSeconds(180);

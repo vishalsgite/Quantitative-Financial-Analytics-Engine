@@ -225,6 +225,18 @@ class CausalCutControl {
 
         private void certify(List<Request> batch, List<ProducerRecord<String, byte[]>> outcomes,
                              boolean automatic) throws Exception {
+            var cohorts = new java.util.LinkedHashMap<java.util.Set<Integer>, List<Request>>();
+            for (var request : batch) {
+                var shards = runtime.plan().requiredPartitions(request.bound());
+                cohorts.computeIfAbsent(shards, ignored -> new ArrayList<>()).add(request);
+            }
+            for (var cohort : cohorts.entrySet()) {
+                certifyCohort(cohort.getValue(), outcomes, automatic, cohort.getKey());
+            }
+        }
+
+        private void certifyCohort(List<Request> batch, List<ProducerRecord<String, byte[]>> outcomes,
+                                   boolean automatic, java.util.Set<Integer> requiredShards) throws Exception {
             var ready = new ArrayList<Request>();
             for (var request : batch) {
                 if (clock.instant().isBefore(request.bound().deadline())) ready.add(request);
@@ -246,7 +258,8 @@ class CausalCutControl {
                 boolean retryOnly = automatic && ready.stream()
                         .allMatch(request -> request.record().headers().lastHeader(AUTOMATIC_RETRY_HEADER) != null);
                 proof = attestor.attest(admin, reader, representative.bound(), runtime.settings().sourceTopics(),
-                        runtime.topics(), deadline, retryOnly ? progressHint(representative.record()) : null);
+                        runtime.topics(), deadline, retryOnly ? progressHint(representative.record()) : null,
+                        requiredShards.isEmpty() ? null : requiredShards, runtime.plan().partitions());
             } catch (InterruptedException interrupted) {
                 throw interrupted;
             } catch (BrokerCutAttestor.PrefixPending waiting) {

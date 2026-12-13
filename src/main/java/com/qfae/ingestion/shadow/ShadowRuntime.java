@@ -3,6 +3,7 @@ package com.qfae.ingestion.shadow;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.binder.kafka.KafkaStreamsMetrics;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -188,6 +189,14 @@ final class ShadowRuntime implements SmartLifecycle, HealthIndicator {
                 throw new IllegalStateException("Shadow topic partition count mismatch");
             }
         }
+        if (plan.exactDomains() && !additionalTopics.isEmpty()) {
+            int sourcePartitions = settings.sourceTopics().stream()
+                    .mapToInt(topic -> descriptions.get(topic).partitions().size()).sum();
+            if (sourcePartitions + 2 * plan.partitions() + plan.maxRequiredShardPartitions()
+                    > BrokerCutAttestor.MAX_PROOF_PARTITIONS) {
+                throw new IllegalStateException("Exact domain exceeds the causal proof partition budget");
+            }
+        }
         var resources = owned.stream().map(topic -> new ConfigResource(ConfigResource.Type.TOPIC, topic)).toList();
         DescribeConfigsResult result = admin.describeConfigs(resources);
         long total = 0;
@@ -249,6 +258,10 @@ final class ShadowRuntime implements SmartLifecycle, HealthIndicator {
                     .filter(org.apache.kafka.streams.TopologyDescription.Processor.class::isInstance)
                     .map(org.apache.kafka.streams.TopologyDescription.Processor.class::cast)
                     .flatMap(p -> p.stores().stream()).map(store -> group + "-" + store + "-changelog").distinct().toList();
+            if (plan.exactDomains() && committed.values().stream().anyMatch(offset -> offset.offset() > 0)
+                    && !topicIds.keySet().containsAll(changelogs)) {
+                throw new IllegalStateException("Restoring an exact domain requires pinned changelogs");
+            }
             checkTopicIds(admin.describeTopics(changelogs).allTopicNames().get(6, TimeUnit.SECONDS));
             initializeEmptyInputs(admin, group, committed, retained, ends);
         }
@@ -258,6 +271,50 @@ final class ShadowRuntime implements SmartLifecycle, HealthIndicator {
     private static boolean hasGroupMembers(Admin admin, String group) throws Exception {
         return !admin.describeConsumerGroups(java.util.List.of(group)).describedGroups().get(group)
                 .get(6, TimeUnit.SECONDS).members().isEmpty();
+    }
+
+    /**
+     * Prepare a new, stopped epoch before any worker or source publisher starts.
+     * A provisioner must be exclusive until the operation finishes. Existing offsets are never reset.
+     */
+    static void prepareFreshInputOffsets(Admin admin, String group, Collection<TopicPartition> inputs,
+                                         Map<String, String> topicIds) throws Exception {
+        var names = inputs.stream().map(TopicPartition::topic).collect(java.util.stream.Collectors.toSet());
+        if (names.isEmpty() || !topicIds.keySet().containsAll(names)) {
+            throw new IllegalArgumentException("Fresh input offsets require pinned topics");
+        }
+        var descriptions = admin.describeTopics(names).allTopicNames().get(6, TimeUnit.SECONDS);
+        var positions = new HashMap<TopicPartition, OffsetSpec>();
+        for (var description : descriptions.values()) {
+            if (description.topicId().equals(org.apache.kafka.common.Uuid.ZERO_UUID)
+                    || !description.topicId().toString().equals(topicIds.get(description.name()))) {
+                throw new IllegalStateException("Fresh input topic identity changed");
+            }
+            for (var partition : description.partitions()) {
+                positions.put(new TopicPartition(description.name(), partition.partition()), OffsetSpec.earliest());
+            }
+        }
+        if (!positions.keySet().equals(java.util.Set.copyOf(inputs))) {
+            throw new IllegalStateException("Fresh input partition set is incomplete");
+        }
+        var retained = admin.listOffsets(positions).all().get(6, TimeUnit.SECONDS);
+        positions.replaceAll((partition, ignored) -> OffsetSpec.latest());
+        var ends = admin.listOffsets(positions).all().get(6, TimeUnit.SECONDS);
+        if (retained.values().stream().anyMatch(offset -> offset.offset() != 0)
+                || ends.values().stream().anyMatch(offset -> offset.offset() != 0)) {
+            throw new IllegalStateException("Fresh input topics must be empty and untruncated");
+        }
+        var committed = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata().get(6, TimeUnit.SECONDS);
+        if (!positions.keySet().containsAll(committed.keySet())
+                || committed.values().stream().anyMatch(offset -> offset.offset() != 0)
+                || hasGroupMembers(admin, group)) {
+            throw new IllegalStateException("Fresh epoch must have no committed work or active owner");
+        }
+        var initial = new HashMap<TopicPartition, OffsetAndMetadata>();
+        for (var partition : positions.keySet()) {
+            if (!committed.containsKey(partition)) initial.put(partition, new OffsetAndMetadata(0));
+        }
+        if (!initial.isEmpty()) admin.alterConsumerGroupOffsets(group, initial).all().get(6, TimeUnit.SECONDS);
     }
 
     private void initializeEmptyInputs(Admin admin, String group, Map<TopicPartition, OffsetAndMetadata> committed,

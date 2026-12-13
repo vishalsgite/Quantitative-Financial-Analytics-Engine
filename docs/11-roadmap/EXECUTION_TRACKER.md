@@ -1,5 +1,41 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.2B horizontal scaling
+
+- [x] Recover the previous worktree, verify both starting GitHub revisions and validate the 2A evidence archive. Starting QFAE `0d70fd74db4eba22ffb6f34eee9bf3ebaf47f955` and MBDC `785257ec08adb97628bc7aacd681244799f97bad`.
+- [x] Add exact-expiry manifest ownership and scoped shard proof with full source, journal and context barriers. Keep legacy date-only routing. Add a PostgreSQL fingerprint pin and separate same-artifact worker profile.
+- [x] Reconcile all three saved independent oracle outputs against accepted reference text. The numerical source is unchanged.
+- [x] Verify exact routing and predecessor-anchored withdrawals under topology tests. Nine focused Kafka and PostgreSQL tests passed. Exact scope can certify across unrelated shard lag, and still withholds certification when source progress is incomplete. The database accepts only one routing fingerprint per epoch.
+- [x] Recover the 153-instrument smoke, legacy L1 and exact single-worker L1 runs. Both L1 runs had zero eligible quote completions during offer. An interrupted two-worker run is incomplete. Keep its local evidence and repeat only that row before the remaining four-worker and recovery cases.
+- [x] Verify the MBDC gateway claim and configured spot enrollment. All 23 focused and 250 additional regression tests passed. The focused PostgreSQL test covers concurrent claims and fenced replacement. Local and GitHub main matched `4a492f0cfed4696dbb6f82ff4a271639339df5b0`. Live provider takeover remains an operational qualification.
+- [x] Execute the matched one-, two- and four-worker real Kafka L1 trials and the two-worker hot W04 PostgreSQL interruption drill. Report offer and drain separately. The restored group covered all 40 partitions after 46.05 seconds. Retain the incomplete first exact-two attempt as an interrupted run and use its uncontended repeat for comparison.
+- [x] Finish the four-worker 100/s check. It verified five eligible chains and 120 eligible contracts using pre-offer inputs. All 560 submitted routes completed by drain. Same-window eligible quote coverage remained zero.
+- [x] Execute the full applicable QFAE regression. Maven discovered 208 tests, with 202 passed, five skipped and one admission ownership fixture timeout. The replacement joined before the broker processed the previous owner's leave. The fixture now closes the owner and verifies its departure before joining the replacement. The stale-ownership, observed output and offset assertions are retained.
+- [x] Reproduce the admission test in isolation, then rerun the corrected fixture with Maven `verify`. Both isolated runs passed and the final command built the application artifact. The combined coverage was 203 passing QFAE tests. The five skips were four optional performance tests and one Service 1 connection assumption.
+
+Eligible L1 throughput, full MBDC source-to-persistence and live feed capacity, and distributed long-duration stability remain unqualified. Prior partial B2A and remediation gates retain their recorded dispositions until specific results below supersede them. [Live ownership and proof](../architecture/LIVE_DOMAIN_SCALING.md#102b2b2b-implemented-ownership) · [Deployment and rollback](../09-operations/CONFIGURATION_REFERENCE.md#distributed-shadow-workers)
+
+| Requirement | Disposition | Evidence and limits |
+| --- | --- | --- |
+| 1. Exact logical ownership | Complete | Canonical identity, exchange, segment and exact expiry define the scope. The manifest validates every option placement. |
+| 2. Separate physical assignment | Complete | One, two and four processes shared the same application group. Kafka verified all 40 input assignments per trial. |
+| 3. Routing and state compatibility | Complete | Exact routing uses a separate epoch and private route keys. Legacy routes and external event contracts are retained. |
+| 4. Analytics, context and corrections | Verified in isolated tests | Shared context retains its existing scope. The observer verified paired inputs, eligible revisions, correction lineage and SQL prefix reconciliation. |
+| 5. Causal scope | Complete for the shard stage | The broker test proves unrelated shard lag can be excluded. All source, journal and context partitions still fence every cut. |
+| 6. MBDC ownership | Verified database exclusion | V45, the single gateway and the historical role were tested. Replacement requires external fencing and release of the recorded UUID. Live provider takeover remains untested. |
+| 7. Configuration-driven onboarding | Complete | Both selectors enroll configured spot aliases and preserve the default NIFTY, BANKNIFTY and India VIX coverage. Domains, buckets, partitions and worker counts are separate settings. |
+| 8. Recovery and ownership | Verified in local integration | The hard interruption and restored task assignments passed. A live-broker gateway move remains an operational gate. |
+| 9. Deployment | Configuration verified | Same artifact, local sizing and multi-host configuration are documented. Compose syntax passed validation. Multi-host capacity and recovery remain open. |
+| 10. Real worker scenarios | Partial | One, two and four workers, hot traffic, VIX, duplicates and hard recovery ran. Expiry rollover across an active multi-worker deployment and the live provider session remain unverified. |
+| 11. Matched workload measurement | Complete for declared diagnostics | 153-instrument legacy and exact trials measured offer and drain, latency, worker CPU/RSS and Kafka value amplification. |
+| 12. Sustained L1 | Unqualified | Zero eligible quote obligations during every L1 offer. Four workers also left source routes outstanding after bounded drain. |
+| 13. Numerical and replay equivalence | Partial | Independent oracles, exact-layout tests and eligible-output checks cover calculation equivalence. Identical-cut replay across all worker counts and recovery schedules remains open. |
+| 14. Prior gates | Preserved | R-AC03, R-AC07, R-AC09, R-AC14, R-AC19, B2A-AC10 and B2A-AC25 retain their previous partial dispositions. |
+| 15. Framework boundary | Complete | Kafka Streams and the financial kernels are retained. The configured ownership and proof boundaries support equal-work alternatives. |
+| 16. Publication and evidence | Complete on verified delivery | The external evidence manifest records both published hashes, clean working trees, benchmark reproduction and the successful archive integrity check. |
+
+[Distributed measurements](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b2b-distributed-domain-trials)
+
 ## Prompt 10.2B.2B.2A live domain scaling
 
 Starting local and GitHub main revisions were QFAE `8d39518e6d02ac1de5dee291a8c5426cd84e9c58` and MBDC `785257ec08adb97628bc7aacd681244799f97bad`. Both starting trees were clean. The published QFAE increment contains canonical documentation and synthetic diagnostics. The evidence manifest records Git and archive verification.

@@ -1,5 +1,9 @@
 # Technology decisions and ADRs
 
+## 10.2B.2B.2B exact-domain worker implementation
+
+Retain Kafka Streams EOS task ownership and the existing numerical kernels for this increment. Exact-expiry cohorts use configured shard placement, a fleet-wide PostgreSQL epoch fingerprint and scope-specific shard barriers. Full upstream barriers remain necessary under the current journal and shared-context routing contract. Compare runtime eligible completions and recovery before taking on a different processing framework. [Implemented ownership](LIVE_DOMAIN_SCALING.md#102b2b2b-implemented-ownership)
+
 ## 10.2B.2B.2A live domain placement
 
 Choose the [hybrid domain model](LIVE_DOMAIN_SCALING.md) for the next comparison. It combines one active broker gateway, canonical instrument ownership, exact-expiry reduction and workload-aware physical placement. Explicit dependencies cover underlying context, shared inputs and cross-expiry work. The synthetic MBDC diagnostic and QFAE partition evidence support comparing this model. Equivalent-work tests still decide physical placement and any framework change.

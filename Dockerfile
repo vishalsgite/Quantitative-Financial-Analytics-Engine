@@ -8,7 +8,8 @@ FROM eclipse-temurin:21-jre-jammy
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --create-home app
+    && useradd --system --uid 10001 --user-group --create-home app \
+    && install -d -o app -g app /var/lib/qfae/streams /var/log/qfae
 WORKDIR /app
 COPY --from=build /workspace/target/quantitative-financial-analytics-engine-0.0.1-SNAPSHOT.jar app.jar
 USER 10001

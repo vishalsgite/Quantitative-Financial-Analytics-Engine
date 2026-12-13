@@ -25,8 +25,14 @@ def settings():
     for name, initial in [("rate", 1000), ("warm", 4), ("steady", 10), ("drain", 28), ("seed", 102),
                           ("partitions", 2), ("threads", 2), ("expiries", 2), ("strikes", 3),
                           ("cadence", 3), ("skew", 65), ("duplicate-every", 0), ("correction-every", 0),
+                          ("vix-every", 0), ("bucket-width", 100),
                           ("restore-timeout", 95)]:
         parser.add_argument("--" + name, type=int, default=initial)
+    parser.add_argument("--workers", type=int, choices=[1, 2, 4], default=1)
+    parser.add_argument("--prepare-replicas", action="store_true",
+                        help="prepare and pin an empty Streams group before enrolling workers")
+    parser.add_argument("--exact-domains", action="store_true",
+                        help="exercise exact expiry placement and shard-scoped proof")
     parser.add_argument("--mix", default="75,10,10,5")
     parser.add_argument("--hot-shard", action="store_true")
     parser.add_argument("--logging", choices=["default", "warn"], default="warn")
@@ -74,6 +80,8 @@ def main():
         raise ValueError("sample interval must be nonnegative")
     if args.rate * (args.warm + args.steady) > 50_000:
         raise ValueError("the diagnostic driver's in-memory verification ledger is capped at 50,000 scheduled records")
+    if args.workers > args.partitions or (args.workers > 1 and not args.prepare_replicas):
+        raise ValueError("replicas require at least one shard partition each and prepared group offsets")
     java = java_executable()
     directory = Path(tempfile.mkdtemp(prefix="qfae-b1-")) if args.output is None else args.output.resolve()
     if args.output is not None:
@@ -98,8 +106,9 @@ def main():
     outcomes = {}
 
     def launch(role):
-        vm = ["-Xms64m", f"-Xmx{HEAPS[role]}m", "-XX:+UseG1GC", "-XX:ActiveProcessorCount=4"]
-        if args.jfr and role in {"broker", "worker", "restore"}:
+        capacity = HEAPS["worker"] if role.startswith("worker-") else HEAPS[role]
+        vm = ["-Xms64m", f"-Xmx{capacity}m", "-XX:+UseG1GC", "-XX:ActiveProcessorCount=4"]
+        if args.jfr and (role in {"broker", "worker", "restore"} or role.startswith("worker-")):
             vm.append(f"-XX:StartFlightRecording=filename={directory.as_posix()}/{role}.jfr,settings=profile,dumponexit=true")
         with (directory / f"{role}.log").open("wb") as stdout:
             children[role] = subprocess.Popen([java, *vm, *properties, "-cp", cp,
@@ -118,19 +127,24 @@ def main():
             time.sleep(0.15)
         raise TimeoutError(f"{role} not ready within {bound}s")
 
+    worker_roles = ["worker", *(f"worker-{index}" for index in range(2, args.workers + 1))]
     try:
         print(f"B1_RUN output={directory} namespace={namespace}", flush=True)
         print(f"B1_CONFIG workload={args.workload} rate={args.rate} warm_s={args.warm} steady_s={args.steady} "
-              f"drain_s={args.drain} seed={args.seed} partitions={args.partitions} threads={args.threads} "
+              f"drain_s={args.drain} seed={args.seed} partitions={args.partitions} threads_per_worker={args.threads} "
+              f"workers={args.workers} prepared={args.prepare_replicas} exact_domains={args.exact_domains} vix_every={args.vix_every} "
+              f"bucket_width={args.bucket_width} "
               f"expiries={args.expiries} strikes={args.strikes} skew={args.skew} hot_shard={args.hot_shard} "
               f"logging={args.logging} jfr={args.jfr} resource_sample_s={args.sample_interval} "
               f"sql={bool(args.jdbc)} restart_after_s={args.restart_after} runtime_recovery={args.runtime_recovery}", flush=True)
         launch("broker")
         ready("broker")
-        if launch("setup").wait(timeout=90) != 0:
+        if launch("setup").wait(timeout=155) != 0:
             raise RuntimeError("setup failed; see setup.log")
-        launch("worker")
-        ready("worker")
+        for role in worker_roles:
+            launch(role)
+        for role in worker_roles:
+            ready(role)
         if args.jdbc:
             launch("projector")
             ready("projector")
@@ -178,7 +192,7 @@ def main():
                 raise RuntimeError("restored worker did not reach UP before the observation deadline")
     finally:
         # Stop only processes this launcher created. Give Kafka/Streams time to flush diagnostics.
-        for role in ["driver", "projector", "restore", "worker", "setup", "broker"]:
+        for role in ["driver", "projector", "restore", *reversed(worker_roles), "setup", "broker"]:
             process = children.get(role)
             if process is None:
                 continue
@@ -189,11 +203,11 @@ def main():
                 process.kill()
                 outcomes[role] = process.wait(timeout=10)
         print("B1_EXIT " + " ".join(f"{role}={code}" for role, code in outcomes.items()), flush=True)
-    for role in ("driver", "worker", "restore", "projector"):
+    for role in ("setup", "driver", *worker_roles, "restore", "projector"):
         path = directory / f"{role}.log"
         if path.exists():
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-                if line.startswith(("B1_", "B2A_", "B2R_")):
+                if line.startswith(("B1_", "B2A_", "B2R_", "B2B_")):
                     print(line)
     failed = {role: code for role, code in outcomes.items()
               if code and not (role == "worker" and "restore" in outcomes)}

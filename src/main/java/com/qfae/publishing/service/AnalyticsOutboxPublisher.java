@@ -10,6 +10,7 @@ import com.qfae.publishing.persistence.AnalyticsOutboxRepository.OutboxMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.support.SendResult;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import org.slf4j.MDC;
 import com.qfae.observability.tracing.NumericTraceIdAllocator;
 
 @Component
+@ConditionalOnProperty(prefix = "qfae.runtime", name = "legacy-enabled", matchIfMissing = true, havingValue = "true")
 public class AnalyticsOutboxPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(AnalyticsOutboxPublisher.class);

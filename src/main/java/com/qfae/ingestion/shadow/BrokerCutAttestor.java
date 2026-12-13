@@ -23,6 +23,7 @@ import org.apache.kafka.common.KafkaFuture;
 
 /** Bounded control-plane reader. Sequential committed fences compose across the existing EOS stages. */
 final class BrokerCutAttestor {
+    static final int MAX_PROOF_PARTITIONS = 128;
     private static final Duration BROKER_DEADLINE = Duration.ofSeconds(2);
     private final String group;
     private final Map<String, String> topicIds;
@@ -97,6 +98,12 @@ final class BrokerCutAttestor {
 
     CausalPrefix attest(Admin admin, KafkaConsumer<byte[], byte[]> reader, ChainCut cut, List<String> sources,
                         ShadowTopology.Topics topics, Instant attemptDeadline, ProgressHint hint) throws Exception {
+        return attest(admin, reader, cut, sources, topics, attemptDeadline, hint, null, 0);
+    }
+
+    CausalPrefix attest(Admin admin, KafkaConsumer<byte[], byte[]> reader, ChainCut cut, List<String> sources,
+                        ShadowTopology.Topics topics, Instant attemptDeadline, ProgressHint hint,
+                        Set<Integer> requiredShards, int ownedPartitionCount) throws Exception {
         if (attemptDeadline.isAfter(cut.deadline())) throw new IllegalArgumentException("Attempt exceeds cut deadline");
         if (clock.instant().isBefore(cut.knowledgeCut())) {
             throw new IllegalArgumentException("Cannot attest future knowledge");
@@ -107,16 +114,22 @@ final class BrokerCutAttestor {
                 java.util.stream.Stream.of(topics.journal(), topics.context(), topics.shards())).toList();
         var progress = new Progress(admin, budget);
         try {
-            awaitRetryProgress(progress, names, hint);
-            return collect(admin, reader, cut, sources, topics, names, budget, progress);
+            // A shard hint from another cohort cannot postpone this proof.
+            if (hint == null || requiredShards == null || !topics.shards().equals(hint.topic())
+                    || requiredShards.contains(hint.partition())) {
+                awaitRetryProgress(progress, names, hint);
+            }
+            return collect(admin, reader, cut, sources, topics, names, budget, progress, requiredShards, ownedPartitionCount);
         } catch (org.apache.kafka.common.errors.TimeoutException timeout) {
             throw new PrefixPending("Broker read timed out during proof collection");
         }
     }
 
     private CausalPrefix collect(Admin admin, KafkaConsumer<byte[], byte[]> reader, ChainCut cut, List<String> sources,
-                                 ShadowTopology.Topics topics, List<String> names, Budget budget, Progress progress) throws Exception {
-        var all = partitions(admin, names, budget);
+                                 ShadowTopology.Topics topics, List<String> names, Budget budget, Progress progress,
+                                 Set<Integer> requiredShards, int ownedPartitionCount) throws Exception {
+        var described = partitions(admin, names, budget);
+        var all = proofPartitions(described, topics, requiredShards, ownedPartitionCount);
         var begins = timed("retained_starts", () -> reader.beginningOffsets(all, budget.limit(BROKER_DEADLINE)));
         var fences = new ArrayList<CausalPrefix.Fence>();
         fences.addAll(stage(progress, reader, budget, CausalPrefix.Stage.SOURCE, all, begins, sources));
@@ -135,11 +148,34 @@ final class BrokerCutAttestor {
         if (fences.stream().anyMatch(f -> retained.get(f.coordinate()) != f.retainedStart())) {
             throw new IllegalStateException("Retention changed while attesting cut");
         }
-        if (!all.equals(partitions(admin, names, budget)) || !new java.util.HashSet<>(all).equals(retained.keySet())) {
+        if (!described.equals(partitions(admin, names, budget)) || !new java.util.HashSet<>(all).equals(retained.keySet())) {
             throw new IllegalStateException("Topic partition set changed during prefix attestation");
         }
         budget.limit(BROKER_DEADLINE);
         return new CausalPrefix(cut.knowledgeCut(), fences);
+    }
+
+    static List<TopicPartition> proofPartitions(List<TopicPartition> described, ShadowTopology.Topics topics,
+                                                Set<Integer> requiredShards, int ownedPartitionCount) {
+        if (requiredShards != null) {
+            if (requiredShards.isEmpty() || requiredShards.stream().anyMatch(id -> id < 0 || id >= ownedPartitionCount)) {
+                throw new IllegalStateException("Unproven shard partition coverage");
+            }
+            var indices = java.util.stream.IntStream.range(0, ownedPartitionCount).boxed()
+                    .collect(java.util.stream.Collectors.toSet());
+            for (var name : List.of(topics.journal(), topics.context(), topics.shards())) {
+                var actual = described.stream().filter(partition -> name.equals(partition.topic()))
+                        .map(TopicPartition::partition).collect(java.util.stream.Collectors.toSet());
+                if (!actual.equals(indices)) throw new IllegalStateException("Owned partition set changed");
+            }
+        }
+        var selected = requiredShards == null ? described : described.stream()
+                .filter(partition -> !topics.shards().equals(partition.topic()) || requiredShards.contains(partition.partition()))
+                .toList();
+        if (selected.isEmpty() || selected.size() > MAX_PROOF_PARTITIONS) {
+            throw new IllegalStateException("Prefix partition budget");
+        }
+        return selected;
     }
 
     private void awaitRetryProgress(Progress progress, List<String> names, ProgressHint hint) throws Exception {
@@ -352,7 +388,6 @@ final class BrokerCutAttestor {
                 partitions.add(new TopicPartition(entry.getKey(), partition.partition()));
             }
         }
-        if (partitions.isEmpty() || partitions.size() > 128) throw new IllegalStateException("Prefix partition budget");
         return partitions.stream().sorted(Comparator.comparing(TopicPartition::topic)
                 .thenComparingInt(TopicPartition::partition)).toList();
     }

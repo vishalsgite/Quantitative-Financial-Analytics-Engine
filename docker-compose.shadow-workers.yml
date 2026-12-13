@@ -1,0 +1,22 @@
+services:
+  qfae-shadow-worker:
+    profiles: [shadow-workers]
+    image: qfae:latest
+    env_file:
+      - ${QFAE_SHADOW_ENV_FILE:?Set QFAE_SHADOW_ENV_FILE to the isolated shadow worker environment file}
+    environment:
+      SPRING_PROFILES_ACTIVE: shadow-worker
+      JAVA_TOOL_OPTIONS: ${QFAE_SHADOW_JAVA_OPTIONS:--Xms128m -Xmx512m -XX:ActiveProcessorCount=2}
+    mem_limit: ${QFAE_SHADOW_MEMORY_LIMIT:-1536m}
+    stop_grace_period: 45s
+    volumes:
+      - ${QFAE_SHADOW_MANIFEST_PATH:?Set QFAE_SHADOW_MANIFEST_PATH to the pinned deployment manifest}:/etc/qfae/shadow-manifest.json:ro
+      - /var/lib/qfae/streams
+      - /var/log/qfae
+    networks:
+      - market-data
+
+networks:
+  market-data:
+    name: ${QFAE_SHADOW_NETWORK:-market-data-service_default}
+    external: true

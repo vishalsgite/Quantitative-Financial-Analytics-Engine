@@ -144,11 +144,15 @@ class ShadowReferenceRefreshTest {
                     manifestFile, directory, true, 1, 8, Duration.ofMinutes(1), 64 * 1024 * 1024,
                     List.of("marketdata.ticks.normalized"));
             var meter = new SimpleMeterRegistry();
-            try (var refresh = new ShadowReferenceRefresh(new ShadowRuntime(settings, ShadowFoundationTest.routing(1),
-                         ShadowTopology.Topics.from(settings.namespace(), deployment.epoch()), new Topology(), meter,
-                         cutTopics.all(), Map.of(), deployment),
+            var runtime = new ShadowRuntime(settings, ShadowFoundationTest.routing(1),
+                    ShadowTopology.Topics.from(settings.namespace(), deployment.epoch()), new Topology(), meter,
+                    cutTopics.all(), Map.of(), deployment);
+            try (var refresh = new ShadowReferenceRefresh(runtime,
                          json, jdbc, meter, "http://127.0.0.1:" + server.getAddress().getPort(),
                          "synthetic-reference-fixture", "fixture", Duration.ofMinutes(2), 15_000, MAX_AGE);
+                 var bindingOnly = new ShadowReferenceRefresh(runtime,
+                         json, jdbc, meter, "http://127.0.0.1:" + server.getAddress().getPort(),
+                         "", "fixture", Duration.ofMinutes(2), 15_000, MAX_AGE, false);
                  var reader = new KafkaConsumer<>(Map.of("bootstrap.servers", broker.getBrokersAsString(),
                          "group.id", "reference-test", "isolation.level", "read_committed"),
                          new StringDeserializer(), new ByteArrayDeserializer())) {
@@ -159,6 +163,10 @@ class ShadowReferenceRefreshTest {
                 var first = json.readValue(reader.poll(Duration.ofSeconds(6)).iterator().next().value(), ChainCut.class);
                 assertThat(first.underlying()).isEqualTo(underlying);
                 assertThat(first.carry().rate()).isEqualTo(.061);
+                int priorRequests = authenticated.get();
+                bindingOnly.refresh();
+                assertThat(authenticated.get()).isEqualTo(priorRequests);
+                assertThat(bindingOnly.bind(first)).isEqualTo(refresh.bind(first)).isNotNull();
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM shadow_reference_evidence", Integer.class)).isEqualTo(1);
                 refresh.refresh();
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM shadow_reference_evidence", Integer.class)).isEqualTo(1);
@@ -184,6 +192,7 @@ class ShadowReferenceRefreshTest {
                 assertThat(jdbc.queryForObject("SELECT status FROM shadow_reference_head", String.class))
                         .isEqualTo("REFERENCE_UNAVAILABLE");
                 assertThat(refresh.bind(replacement)).isNull();
+                assertThat(bindingOnly.bind(replacement)).isNull();
                 var queued = reader.poll(Duration.ofSeconds(6)).iterator().next();
                 assertThat(queued.key()).isEqualTo(first.scope());
                 assertThat(queued.headers().lastHeader(ChainCutCoordinator.REFERENCE_REVISION_HEADER)).isNotNull();

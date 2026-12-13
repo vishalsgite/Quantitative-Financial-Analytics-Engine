@@ -116,3 +116,35 @@ Routine offline verification uses `mvn -o verify`. The live candle integration t
 Compose uses `QFAE_LOG_DIR` as an optional host log mount and defaults to `./logs/qfae`. For Maven tests, set the separate `QFAE_LOG_FILE_DIRECTORY` process environment variable to an isolated empty directory. This avoids sharing a rollover directory with an existing runtime.
 
 For performance experiments, keep the current production authority and retention. Record the private benchmark Kafka settings, database durability settings and resource allocation with the [reproduction commands](../architecture/TESTING_STRATEGY.md#102a-benchmark-reproduction). A WARN-only logger profile is a test control. Verify failure signals and operational observability before any future logging change.
+## Distributed shadow workers
+
+Use profile `shadow-worker` for replicas processing an isolated QFAE epoch. All replicas use the same QFAE image, Kafka bootstrap endpoint, namespace, manifest, topic identities and reference policy. Each needs an independent local state directory. Leave the legacy serving application on its current profile and group. The worker profile disables legacy listener startup, trigger scheduling, outbox publication and instrument bootstrap. Keep the worker HTTP port private and use the configured readiness endpoint.
+
+Build `qfae:latest` from the verified QFAE checkout, provide a private `QFAE_SHADOW_ENV_FILE` with the existing Kafka and PostgreSQL endpoints, and set `QFAE_SHADOW_MANIFEST_PATH` to the pinned manifest. The standalone Compose overlay reuses the existing external network. Copy the same deployment manifest and environment policy to other hosts, then select their local state directories and resource limits independently.
+
+```powershell
+docker compose -f docker-compose.shadow-workers.yml --profile shadow-workers up -d --scale qfae-shadow-worker=2
+```
+
+For the 16 GB development profile start with one thread per worker, 512 MiB Java heap and 1.5 GiB container memory limit. RocksDB and broker memory are outside the Java heap. Start with one replica, then two if the broker, DB and JVM state retain headroom. Use separate process hosts and disks for the larger profile. Keep the aggregate heap, Kafka partition count, redo workload and durability fixed when measuring the effect of more replicas. Four-worker benchmarking uses an isolated resource budget.
+
+Provision V19, all private epoch topics, their UUIDs, explicit retention and changelog UUIDs before scaling. Bootstrap the new epoch with one exclusive initializer. The isolated harness prepares offset zero for all pinned inputs only while the group is stopped and the topics are empty and untruncated. For existing input data use the documented initial replay under the authorized bootstrap policy and verify every consumed partition has a valid committed position before starting concurrent workers. A retained-input gap, incompatible manifest, changed UUID or insufficient proof partition budget must stop admission to the exact deployment. Never reset an existing group to force a replica to join.
+
+For each configured exact expiry and strike bucket include one placement row of this shape. Choose the physical partition from the provisioned epoch partition range. Use the same UTC expiry instant in the reference entry and automatic cut policy. Adding an expiry or moving a bucket requires a fresh pinned epoch. Increasing replicas within an epoch leaves the placement rows intact.
+
+```json
+{
+  "shard": {
+    "underlyingId": "00000000-0000-4000-8000-000000000001",
+    "exchange": "NSE",
+    "segment": "NFO",
+    "expiresAt": "2027-01-28T10:00:00Z",
+    "bucket": 60
+  },
+  "partition": 2
+}
+```
+
+Set `qfae.shadow.reference-refresh-enabled=true` consistently when the domain is managed. Keep `qfae.shadow.reference-acquisition-enabled=false` on processing replicas. Enable acquisition on one designated worker with the existing service token. On replacement, stop the old acquisition role before enabling the new one. An expired or absent head withholds eligibility through the usual durable binding. Independently enable chain projection on the configured replicas and verify immutable revision and observed-prefix consistency when changing the projection group membership.
+
+Rollback by stopping the exact-epoch workers and selecting the intact incumbent artifact and epoch. Retain offsets, topics, SQL revision history and changelog state for both. Current-scope activation requires its existing separate authority transition. Restart a failed worker into the same epoch with its own state directory or restore from pinned changelogs. Observe Streams readiness and projection lag before increasing capacity.

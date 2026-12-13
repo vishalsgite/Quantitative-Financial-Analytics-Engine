@@ -1,19 +1,29 @@
 package com.qfae.ingestion.shadow;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.DescribeTopicsResult;
 import org.apache.kafka.clients.admin.TopicDescription;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.KafkaFuture;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.Uuid;
+import org.apache.kafka.common.serialization.Serdes;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 
 import static com.qfae.ingestion.shadow.ShadowFoundationTest.SPOT;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
@@ -29,6 +39,45 @@ class BrokerCutAttestorTest {
     private final Admin admin = mock(Admin.class);
     @SuppressWarnings("unchecked")
     private final KafkaConsumer<byte[], byte[]> reader = mock(KafkaConsumer.class);
+
+    @Test
+    @EnabledIfSystemProperty(named = "qfae.shadow.kafka-test", matches = "true")
+    void realBrokerIgnoresUnrelatedShardLagButKeepsAllUpstreamBarriers() throws Exception {
+        String source = "source";
+        var names = List.of(source, topics.journal(), topics.context(), topics.shards());
+        var broker = new EmbeddedKafkaKraftBroker(1, 2, names.toArray(String[]::new))
+                .brokerProperties(Map.of("offsets.topic.replication.factor", "1", "auto.create.topics.enable", "false"));
+        try {
+            ShadowFoundationTest.startIsolatedBroker(broker);
+            String servers = broker.getBrokersAsString();
+            var bytes = Serdes.ByteArray();
+            try (var brokerAdmin = Admin.create(Map.of("bootstrap.servers", servers));
+                 var brokerReader = new KafkaConsumer<>(Map.of("bootstrap.servers", servers,
+                         "isolation.level", "read_committed"), bytes.deserializer(), bytes.deserializer());
+                 var writer = new KafkaProducer<>(Map.of("bootstrap.servers", servers), bytes.serializer(), bytes.serializer())) {
+                var descriptions = brokerAdmin.describeTopics(names).allTopicNames().get(6, TimeUnit.SECONDS);
+                var pins = new java.util.HashMap<String, String>();
+                descriptions.forEach((name, description) -> pins.put(name, description.topicId().toString()));
+                var attestor = new BrokerCutAttestor("test-no-progress", pins, Clock.fixed(CUT, ZoneOffset.UTC));
+                writer.send(new ProducerRecord<>(topics.shards(), 1, new byte[0], new byte[]{1})).get(6, TimeUnit.SECONDS);
+                var proof = attestor.attest(brokerAdmin, brokerReader, REQUEST, List.of(source), topics,
+                        CUT.plusSeconds(5), null, Set.of(0), 2);
+                assertThat(proof.fences()).extracting(CausalPrefix.Fence::coordinate)
+                        .containsExactly(new TopicPartition(source, 0), new TopicPartition(source, 1),
+                                new TopicPartition(topics.journal(), 0), new TopicPartition(topics.journal(), 1),
+                                new TopicPartition(topics.context(), 0), new TopicPartition(topics.context(), 1),
+                                new TopicPartition(topics.shards(), 0));
+                assertThatThrownBy(() -> attestor.attest(brokerAdmin, brokerReader, REQUEST, List.of(source), topics,
+                        CUT.plus(Duration.ofMillis(800)))).isInstanceOf(BrokerCutAttestor.PrefixPending.class);
+                writer.send(new ProducerRecord<>(source, 1, new byte[0], new byte[]{2})).get(6, TimeUnit.SECONDS);
+                assertThatThrownBy(() -> attestor.attest(brokerAdmin, brokerReader, REQUEST, List.of(source), topics,
+                        CUT.plus(Duration.ofMillis(800)), null, Set.of(0), 2))
+                        .isInstanceOf(BrokerCutAttestor.PrefixPending.class);
+            }
+        } finally {
+            broker.destroy();
+        }
+    }
 
     @Test
     void missingSourceMetadataCannotReachOffsetSampling() {

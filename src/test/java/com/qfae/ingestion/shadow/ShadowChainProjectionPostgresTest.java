@@ -16,6 +16,44 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfSystemProperty(named = "qfae.chain.projection-test", matches = "true")
 class ShadowChainProjectionPostgresTest {
     @Test
+    void replicasCannotPinConflictingManifestsWithinOneEpoch() throws Exception {
+        var url = System.getProperty("qfae.chain.jdbc-url", "");
+        assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/qfae_chain_test"));
+        var root = new JdbcTemplate(new org.springframework.jdbc.datasource.DriverManagerDataSource(url, "postgres", ""));
+        String schema = "qfae_epoch_" + UUID.randomUUID().toString().replace("-", "");
+        root.execute("CREATE SCHEMA " + schema);
+        var jdbc = new JdbcTemplate(new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                url + "?currentSchema=" + schema, "postgres", ""));
+        jdbc.execute(Files.readString(Path.of("src/main/resources/db/migration/V19__shadow_routing_epoch_contract.sql")));
+        String original = "a".repeat(64);
+        String incompatible = "b".repeat(64);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var contenders = java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = contenders.submit(() -> pinEpochAfter(start, jdbc, original));
+            var second = contenders.submit(() -> pinEpochAfter(start, jdbc, incompatible));
+            start.countDown();
+            assertNotEquals(first.get(10, java.util.concurrent.TimeUnit.SECONDS),
+                    second.get(10, java.util.concurrent.TimeUnit.SECONDS));
+        }
+        var accepted = jdbc.queryForObject("SELECT fingerprint FROM shadow_routing_epoch_contract", String.class);
+        ShadowConfiguration.pinRoutingEpoch(jdbc, "shadow", "epoch-a", accepted);
+        var rejected = original.equals(accepted) ? incompatible : original;
+        assertThrows(IllegalStateException.class, () -> ShadowConfiguration.pinRoutingEpoch(jdbc, "shadow", "epoch-a", rejected));
+        ShadowConfiguration.pinRoutingEpoch(jdbc, "shadow", "epoch-b", rejected);
+    }
+
+    private static boolean pinEpochAfter(java.util.concurrent.CountDownLatch start, JdbcTemplate jdbc,
+                                         String fingerprint) throws InterruptedException {
+        start.await();
+        try {
+            ShadowConfiguration.pinRoutingEpoch(jdbc, "shadow", "epoch-a", fingerprint);
+            return true;
+        } catch (IllegalStateException incompatible) {
+            return false;
+        }
+    }
+
+    @Test
     void migrationPreservesIdenticalRetriesAndRejectsStaleLatestAndConflictingIdentity() throws Exception {
         var url = System.getProperty("qfae.chain.jdbc-url", "");
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/qfae_chain_test"));

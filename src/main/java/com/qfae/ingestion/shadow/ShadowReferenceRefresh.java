@@ -27,6 +27,7 @@ import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -117,13 +118,21 @@ final class ShadowReferenceRefresh implements AutoCloseable {
     private final Map<String, LocalDate> historicalCursor = new java.util.HashMap<>();
 
     ShadowReferenceRefresh(ShadowRuntime runtime, ObjectMapper json, JdbcTemplate jdbc, MeterRegistry metrics,
+                           String url, String token, String rateSeries, Duration lease, long refreshMillis,
+                           Duration maxRateAge) {
+        this(runtime, json, jdbc, metrics, url, token, rateSeries, lease, refreshMillis, maxRateAge, true);
+    }
+
+    @Autowired
+    ShadowReferenceRefresh(ShadowRuntime runtime, ObjectMapper json, JdbcTemplate jdbc, MeterRegistry metrics,
             @Value("${qfae.upstream.market-data-service.base-url:http://localhost:8080}") String url,
             @Value("${qfae.upstream.market-data-service.api-token:}") String token,
             @Value("${qfae.shadow.reference-rate-series:}") String rateSeries,
             @Value("${qfae.shadow.reference-lease:PT2M}") Duration lease,
             @Value("${qfae.shadow.reference-refresh-ms:15000}") long refreshMillis,
-            @Value("${qfae.shadow.reference-max-rate-age:PT168H}") Duration maxRateAge) {
-        if (token.isBlank() || !rateSeries.matches("[A-Za-z0-9_-]{1,80}")
+            @Value("${qfae.shadow.reference-max-rate-age:PT168H}") Duration maxRateAge,
+            @Value("${qfae.shadow.reference-acquisition-enabled:true}") boolean acquireReferences) {
+        if ((acquireReferences && token.isBlank()) || !rateSeries.matches("[A-Za-z0-9_-]{1,80}")
                 || lease.compareTo(Duration.ofSeconds(10)) < 0 || lease.compareTo(Duration.ofHours(1)) > 0
                 || maxRateAge.isNegative() || maxRateAge.isZero() || maxRateAge.compareTo(Duration.ofDays(30)) > 0) {
             throw new IllegalArgumentException("Invalid shadow reference refresh policy");
@@ -140,11 +149,17 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         deployment = Objects.requireNonNull(runtime.deployment());
         scopes = deployment.autoCuts() == null ? List.of() : List.copyOf(deployment.autoCuts());
         if (scopes.isEmpty() || scopes.size() > 32 || scopes.stream().map(ShadowReferenceRefresh::scopeName).distinct().count() != scopes.size()
-                || refreshMillis < 1_000
-                || refreshMillis > (lease.toMillis() - 5000) / scopes.size()) {
+                || (acquireReferences && (refreshMillis < 1_000
+                || refreshMillis > (lease.toMillis() - 5000) / scopes.size()))) {
             throw new IllegalArgumentException("Reference refresh requires a bounded schedule within its lease");
         }
         topics = ShadowTopology.CutTopics.from(settings.namespace(), deployment.epoch());
+        if (!acquireReferences) {
+            http = null;
+            producer = null;
+            scheduler = null;
+            return;
+        }
         for (var scope : scopes) {
             jdbc.update("INSERT INTO shadow_reference_head(scope, status) VALUES (?, 'AWAITING_REFERENCE') ON CONFLICT DO NOTHING",
                     key(scopeName(scope)));
@@ -170,6 +185,7 @@ final class ShadowReferenceRefresh implements AutoCloseable {
     }
 
     void refresh() {
+        if (scheduler == null) return;
         try {
             refreshScope();
         } finally {
@@ -691,7 +707,9 @@ final class ShadowReferenceRefresh implements AutoCloseable {
 
     @Override
     public void close() {
-        scheduler.shutdown();
-        producer.close(Duration.ofSeconds(3));
+        if (scheduler != null) {
+            scheduler.shutdown();
+            producer.close(Duration.ofSeconds(3));
+        }
     }
 }

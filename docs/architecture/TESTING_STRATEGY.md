@@ -1,5 +1,21 @@
 # Testing and operational acceptance
 
+## 10.2B.2B.2B distributed verification
+
+Use `verification/performance/run_pipeline.py` with the isolated classpath and `--prepare-replicas`. Add `--exact-domains` to select the new private route shape. Keep the same source partitions, threads, cohort, rate, skew, seed and drain when changing worker count. The prepared profile checks disjoint real Kafka task assignments and commits zero positions only for stopped empty inputs. Both setup and worker processes use the production topology and runtime. Keep benchmark ports, scratch files and process logs local.
+
+For a cohort of about 150 instruments use `--partitions 4 --threads 1 --expiries 3 --strikes 12`. It has 144 options, six futures, two spots and one VIX. Increase W03 `--skew` for a hot domain. Use W04 and a bounded `--restart-after` interval for hard-worker replacement and authoritative candle correction. Explicitly enable a disposable PostgreSQL projector when measuring SQL eligibility and persist its separate coverage. Use the offer window counters when making a sustained throughput claim.
+
+The matched W03 profile used these arguments. The legacy comparison uses one worker and omits `--exact-domains`. For each exact trial add that switch and set `--workers` to one, two or four. Use a fresh output directory for each run.
+
+```text
+python verification/performance/run_pipeline.py --classpath-file <maven-test-classpath> --output <new-directory> --prepare-replicas --workers 1 --threads 1 --partitions 4 --expiries 3 --strikes 12 --bucket-width 400 --workload W03 --rate 1000 --warm 4 --steady 20 --drain 38 --skew 50 --vix-every 97 --duplicate-every 53
+```
+
+Run `ExactDomainRoutingTest`, the opt-in `BrokerCutAttestorTest` and `ShadowKafkaRuntimeTest`, and the real PostgreSQL projection and reference tests with the disposable fixture. The exact tests cover same-date expiries, placement-independent identities, missing shard proofs, deterministic legacy/exact financial equivalence and predecessor-anchored withdrawal. The broker test also verifies that an unapplied source partition still blocks a scoped proof.
+
+The admission ownership fixture explicitly verifies that the old consumer has left its Kafka group before opening the replacement consumer. It still requires rejection of the stale transactional generation, replay from the original uncommitted offset, and exactly one read-committed result from the replacement.
+
 ## 10.2B.2B.2A MBDC ingress capacity
 
 Run from the QFAE checkout with Python 3, JDK 21, Maven and the pinned MBDC repository available. Maven runs offline, so populate its local dependency cache through the normal build first if needed. The script builds an archive of the pinned MBDC revision in a fresh temporary directory. It compiles the diagnostic, creates a disposable local KRaft broker and prints per-phase accounting. No market endpoint or shared Kafka cluster is used.

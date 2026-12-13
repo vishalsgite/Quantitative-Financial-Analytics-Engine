@@ -42,7 +42,6 @@ final class ShadowTopology {
     static final String EVIDENCE_HEADER = "qfae-candle-evidence-v1";
     static final String AUTOMATIC_ADMISSION_HEADER = "qfae-automatic-admission-v1";
     static final String AUTOMATIC_SLOT_HEADER = "qfae-automatic-slot-v1";
-    private static final java.time.ZoneId MARKET_ZONE = java.time.ZoneId.of("Asia/Kolkata");
 
     record Topics(String journal, String rejected, String context, String shards, String progress) {
         static Topics from(String namespace, String epoch) {
@@ -153,11 +152,14 @@ final class ShadowTopology {
         autoByUnderlying = java.util.stream.IntStream.range(0, autoCuts.size()).boxed()
                 .collect(Collectors.groupingBy(i -> autoCuts.get(i).underlying()));
         causalAutomatic = causal && !autoCuts.isEmpty();
-        if (causalAutomatic) {
+        if (causalAutomatic || plan.exactDomains()) {
             automaticOwners = autoCuts.stream().map(schedule -> contextTargets
                     .getOrDefault(schedule.underlying(), List.of()).stream()
-                    .filter(shard -> shard.expiry().equals(schedule.expiry().atZone(MARKET_ZONE).toLocalDate()))
+                    .filter(shard -> shard.matches(schedule.underlying(), schedule.exchange(), schedule.segment(), schedule.expiry()))
                     .findFirst()).toList();
+            if (plan.exactDomains() && automaticOwners.stream().anyMatch(java.util.Optional::isEmpty)) {
+                throw new IllegalArgumentException("Automatic policy has no exact domain placement");
+            }
         }
         volatilityPolicies = volatility.stream().collect(Collectors.groupingBy(VolatilityCutWork.Policy::instrument));
         if (volatility.size() > 64 || volatility.size() != volatility.stream().distinct().count()
@@ -423,7 +425,7 @@ final class ShadowTopology {
                 return observation.quality().reason();
             }
             if (observation.instrument().product() == Product.OPTION) {
-                RoutingPlan.Shard shard = plan.optionShard(observation.instrument());
+                RoutingPlan.Shard shard = plan.optionShard(observation.instrument(), observation.quality().effectiveExpiry());
                 if (!plan.placements().containsKey(shard)) {
                     return Reason.MISSING_REFERENCE;
                 }
@@ -458,6 +460,10 @@ final class ShadowTopology {
         void processRecord(Record<String, byte[]> record) {
             verifyEpoch();
             CanonicalObservation observation = journalObservation(record.value());
+            if (plan.exactDomains() && (!observation.instrument().underlyingId().toString().equals(record.key())
+                    || observation.instrument().product() == Product.OPTION)) {
+                throw new IllegalStateException("Wrong context partition key or instrument");
+            }
             Coordinate version = coordinate();
             if (observation.body() instanceof Quote) {
                 String key = observation.instrument().canonicalId().toString();
@@ -534,26 +540,27 @@ final class ShadowTopology {
                     || partition(topics.shards(), record.key(), record.value(), plan.partitions()) != coordinate().partition()) {
                 throw new IllegalStateException("Wrong shadow route epoch or partition");
             }
-            var instrument = routed.observation().instrument();
-            requireObservation(routed.observation());
+            var observation = routed.observation();
+            var instrument = observation.instrument();
+            requireObservation(observation);
             var shard = shardsByRoute.get(record.key());
             boolean matches = shard != null && (instrument.product() == Product.OPTION
-                    ? routed.contextVersion() == null && shard.equals(plan.optionShard(instrument))
+                    ? routed.contextVersion() == null && shard.equals(plan.optionShard(instrument, observation.quality().effectiveExpiry()))
                     : routed.contextVersion() != null && topics.context().equals(routed.contextVersion().topic())
                             && shard.underlyingId().equals(instrument.underlyingId()));
-            if (!matches || !routed.observation().quality().eligible()) {
+            if (!matches || !observation.quality().eligible()) {
                 throw new IllegalStateException("Observation cannot enter the selected shard");
             }
-            String key = record.key() + "/" + routed.observation().instrument().canonicalId();
-            Reason decision = apply(key, record.key(), routed.observation(), record.value());
+            String key = record.key() + "/" + instrument.canonicalId();
+            Reason decision = apply(key, record.key(), observation, record.value());
             Coordinate position = coordinate();
             // This is the task's processed shard-topic position, not an upstream completeness watermark.
             prefixes.put("shard-input", position.offset() + 1);
-            progress(record.key(), routed.routerVersion(), origin(routed.observation()), routed.observation().id(),
+            progress(record.key(), routed.routerVersion(), origin(observation), observation.id(),
                     decision, record.timestamp());
-            if (dirtyCuts != null && routed.observation().body() instanceof Quote
+            if (dirtyCuts != null && observation.body() instanceof Quote
                     && (decision == Reason.ACCEPTED || decision == Reason.RETAINED_WITH_EVICTION)) {
-                dirty(routed.observation(), shard);
+                dirty(observation, shard);
             }
         }
 
@@ -561,7 +568,7 @@ final class ShadowTopology {
             var instrument = observation.instrument();
             for (int index : autoByUnderlying.getOrDefault(instrument.underlyingId(), List.of())) {
                 var schedule = autoCuts.get(index);
-                if (!shard.expiry().equals(schedule.expiry().atZone(MARKET_ZONE).toLocalDate())
+                if (!shard.matches(schedule.underlying(), schedule.exchange(), schedule.segment(), schedule.expiry())
                         || instrument.product() == Product.OPTION && !schedule.expiry().equals(observation.quality().effectiveExpiry())) continue;
                 if (causalAutomatic && instrument.product() != Product.OPTION
                         && automaticOwners.get(index).filter(shard::equals).isEmpty()) continue;
@@ -1194,7 +1201,15 @@ final class ShadowTopology {
                 lifecycle(cut, "REJECTED", "COHORT_UNAVAILABLE", record.timestamp());
                 return;
             }
-            var byRoute = options.stream().collect(Collectors.groupingBy(binding -> plan.route(plan.optionShard(binding))));
+            if (certified && plan.exactDomains() && !hasDomainFences(cut)) {
+                if (dispatch && cut.revisionAuthority() != null) {
+                    forwardWithdrawal(cut, record.timestamp());
+                } else {
+                    lifecycle(cut, "UNAVAILABLE", "DOMAIN_SHARD_FENCES_MISSING", record.timestamp());
+                }
+                return;
+            }
+            var byRoute = options.stream().collect(Collectors.groupingBy(binding -> plan.route(plan.optionShard(binding, cut.expiry()))));
             int expectedCalls = (int) options.stream().filter(binding -> binding.side() == Side.CE).count();
             if (byRoute.size() > 64 || byRoute.values().stream().anyMatch(values -> values.size() > 32)) {
                 if (dispatch && cut.revisionAuthority() != null) {
@@ -1256,6 +1271,12 @@ final class ShadowTopology {
         private void forwardWithdrawal(ChainCut cut, long timestamp) {
             var work = new ChainCut.Capture(cut, null, List.of(), List.of(), List.of(), null, List.of(), List.of(), 0, 0);
             context().forward(new Record<>(cut.scope(), encode(work), timestamp), "cut-work-v1");
+        }
+
+        private boolean hasDomainFences(ChainCut cut) {
+            var required = plan.requiredPartitions(cut);
+            return !required.isEmpty() && required.stream()
+                    .allMatch(partition -> cut.prefix().shardApplied(topics.shards(), partition, Long.MAX_VALUE));
         }
 
         private CanonicalObservation select(ChainCut cut, String route, Binding binding, KeyValueStore<String, byte[]> quotes) {

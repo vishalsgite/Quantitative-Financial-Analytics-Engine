@@ -1,0 +1,31 @@
+spring:
+  kafka:
+    admin:
+      auto-create: false
+
+management:
+  endpoint:
+    health:
+      group:
+        readiness:
+          include: readinessState,db,shadowMarketState
+
+qfae:
+  runtime:
+    legacy-enabled: false
+  trigger:
+    enabled: false
+  instrument:
+    bootstrap-on-startup: false
+    daily-refresh-cron: "-"
+  marketstate:
+    redis-mirror-enabled: false
+  shadow:
+    enabled: true
+    chain-cuts-enabled: true
+    chain-causal-enabled: true
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    manifest: ${QFAE_SHADOW_MANIFEST:/etc/qfae/shadow-manifest.json}
+    state-directory: ${QFAE_SHADOW_STATE_DIRECTORY:/var/lib/qfae/streams}
+    threads: ${QFAE_SHADOW_THREADS:1}
+    reference-acquisition-enabled: false
