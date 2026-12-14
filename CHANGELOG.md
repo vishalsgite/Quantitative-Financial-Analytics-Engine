@@ -1,5 +1,9 @@
 # Changelog
 
+## Prompt 10.2B.2B.3R shared live scope
+
+- Require the active MBDC gateway to report the exact restricted manifest digest before QFAE pins its epoch or starts processing.
+
 ## Prompt 10.2B.2B.3 NIFTY-first deployment design
 
 - Add the selectable `nifty-first` shadow profile and validate its pinned live scope against spots, shared context, derivative references and exact-expiry schedules.

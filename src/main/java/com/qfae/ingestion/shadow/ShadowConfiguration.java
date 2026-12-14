@@ -3,6 +3,7 @@ package com.qfae.ingestion.shadow;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.qfae.instrument.client.MarketDataInstrumentClient;
 import com.qfae.pricing.iv.BrentImpliedVolatilitySolver;
 import com.qfae.pricing.service.AlignedOptionValuation;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -72,6 +73,7 @@ class ShadowConfiguration {
     @DependsOnDatabaseInitialization
     ShadowRuntime shadowMarketState(Settings settings, ObjectMapper mapper, MeterRegistry metrics,
                                    BrentImpliedVolatilitySolver solver, JdbcTemplate jdbc,
+                                   MarketDataInstrumentClient instrumentClient,
                                    @Value("${qfae.shadow.restricted-live:false}") boolean restrictedLive,
                                    @Value("${qfae.shadow.chain-cuts-enabled:false}") boolean cutsEnabled,
                                    @Value("${qfae.shadow.chain-causal-enabled:false}") boolean causalEnabled,
@@ -89,6 +91,7 @@ class ShadowConfiguration {
             throw new IllegalArgumentException("Shadow deployment manifest exceeds 8 MiB");
         }
         Deployment config = json.readValue(manifest, Deployment.class);
+        String manifestDigest = MbdcObservationDecoder.digest(manifest);
         var routing = RoutingPlan.from(config.epoch(), config.partitions(), config.strikeBucketWidth(), config.placements());
         var references = new ReferenceSnapshot(config.references());
         routing.validateReferences(config.references());
@@ -100,11 +103,12 @@ class ShadowConfiguration {
                 throw new IllegalArgumentException("Restricted live scope requires causal cuts and exact expiry routing");
             }
             config.liveScope().validate(config);
+            ScopedLiveUniverse.requireMatchingGateway(manifestDigest, instrumentClient.fetchLiveScope());
         }
         var topics = ShadowTopology.Topics.from(settings.namespace(), config.epoch());
         // Include state-shaping policies so inconsistent workers cannot share an active epoch.
         String fingerprint = MbdcObservationDecoder.digest(json.writeValueAsBytes(List.of(
-                "source-event-dedup-v3|candle-correction-lineage-v1", MbdcObservationDecoder.digest(manifest), settings.quoteHistory(), settings.dedupRetention().toMillis(),
+                "source-event-dedup-v3|candle-correction-lineage-v1", manifestDigest, settings.quoteHistory(), settings.dedupRetention().toMillis(),
                 settings.sourceTopics().stream().sorted().toList())));
         if (cutsEnabled) fingerprint = MbdcObservationDecoder.digest((fingerprint + "|chain-cuts-v7|" + causalEnabled
                 + "|" + CutIdentity.hash(solver.numericalPolicy()))

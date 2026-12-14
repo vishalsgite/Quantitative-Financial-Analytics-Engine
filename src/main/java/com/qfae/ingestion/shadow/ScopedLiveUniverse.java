@@ -1,6 +1,7 @@
 package com.qfae.ingestion.shadow;
 
 import com.qfae.ingestion.shadow.CanonicalObservation.Product;
+import com.qfae.instrument.client.MarketDataInstrumentClient.UpstreamLiveScope;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,6 +27,13 @@ record ScopedLiveUniverse(Map<String, UUID> underlyings, Map<String, UUID> conte
                 || symbols.stream().map(ScopedLiveUniverse::symbol).distinct().count() != symbols.size()
                 || symbols.stream().anyMatch(name -> !symbol(name).equals(name) || name.isBlank())) {
             throw new IllegalArgumentException("Specify distinct canonical spot and shared-context bindings");
+        }
+    }
+
+    static void requireMatchingGateway(String manifestDigest, UpstreamLiveScope gateway) {
+        if (gateway == null || !gateway.gateway() || !gateway.restricted()
+                || !manifestDigest.equals(gateway.manifestSha256())) {
+            throw new IllegalStateException("The active MBDC gateway must use the same restricted live manifest");
         }
     }
 

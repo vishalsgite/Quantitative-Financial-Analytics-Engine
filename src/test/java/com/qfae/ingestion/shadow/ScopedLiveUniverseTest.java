@@ -2,9 +2,17 @@ package com.qfae.ingestion.shadow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.qfae.instrument.client.MarketDataInstrumentClient;
+import com.qfae.instrument.client.MarketDataInstrumentClient.UpstreamLiveScope;
+import com.qfae.pricing.iv.BrentImpliedVolatilitySolver;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.nio.file.Path;
+import java.nio.file.Files;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,6 +27,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
 
 class ScopedLiveUniverseTest {
     private static final Instant ANCHOR = Instant.parse("2026-03-02T05:00:00Z");
@@ -99,6 +111,47 @@ class ScopedLiveUniverseTest {
                 assertThat(decision.disposition()).isEqualTo(CanonicalObservation.Reason.ACCEPTED);
             });
         }
+    }
+
+    @Test
+    void gatewayMustBeActiveRestrictedAndPinnedToIdenticalManifestBytes() {
+        String digest = "a".repeat(64);
+        ScopedLiveUniverse.requireMatchingGateway(digest, new UpstreamLiveScope(true, true, digest));
+        for (var mismatch : List.of(new UpstreamLiveScope(false, true, digest),
+                new UpstreamLiveScope(true, false, digest), new UpstreamLiveScope(true, true, "b".repeat(64)))) {
+            assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest, mismatch))
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining("same restricted live manifest");
+        }
+        assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest, null))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void mismatchedGatewayRestResponseStopsShadowStartupBeforeSqlEpochPin() throws Exception {
+        var market = new PerformanceMarket(ANCHOR, 2, 2, 11, 3, false, 400, true, 1);
+        var spot = market.spots.getFirst().binding();
+        var context = market.vix.binding();
+        var scope = new ScopedLiveUniverse(Map.of(spot.symbol(), spot.canonicalId()),
+                Map.of(context.symbol(), context.canonicalId()), true);
+        var file = stateDirectory.resolve("manifest.json");
+        var json = ShadowFoundationTest.JSON;
+        Files.write(file, json.writeValueAsBytes(deployment(market, market.manifest, market.cuts, scope)));
+        var settings = new ShadowConfiguration.Settings("unused:9092", "qfae-shadow-scope", file,
+                stateDirectory, false, 1, 8, Duration.ofMinutes(1), 1_048_576, List.of(ShadowFoundationTest.TICKS));
+        var builder = RestClient.builder().baseUrl("http://fixture");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://fixture/api/v1/subscriptions/live-scope"))
+                .andRespond(withSuccess("""
+                        {"gateway":true,"restricted":true,"manifestSha256":"different"}
+                        """, MediaType.APPLICATION_JSON));
+        var sql = mock(JdbcTemplate.class);
+        assertThatThrownBy(() -> new ShadowConfiguration().shadowMarketState(settings, json,
+                new SimpleMeterRegistry(), new BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5), sql,
+                new MarketDataInstrumentClient(builder.build()), true, true, true, false,
+                "", Duration.ofDays(7), Duration.ofMinutes(2), false))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("same restricted live manifest");
+        verifyNoInteractions(sql);
+        server.verify();
     }
 
     private static ShadowConfiguration.Deployment deployment(PerformanceMarket market, ReferenceSnapshot.Manifest references,

@@ -1,5 +1,26 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.3R subscription scope remediation
+
+- [x] Verify the clean published baselines. QFAE `12204c9aeff750e79c6b58988adb084d7ba10aa8`. MBDC `b2b5e34951cbcc3914d86fb285443a07ee76c037`.
+- [x] Apply the owner-approved MBDC exception to automatic enrollment, anti-churn, saved replay and manual enrollment. Stage the same read-only scope manifest for both services and require its digest before QFAE pins an epoch.
+- [x] Verify the restricted saved-row rejection and same-token reassignment before the socket write, forged manual-symbol rejection, anti-churn eviction, ATM movement, exact-expiry rollover and the authenticated gateway endpoint. MBDC Maven verify passed 30 tests, including the existing real-PostgreSQL ownership test.
+- [x] Verify QFAE's active restricted gateway and matching manifest checks, including refusal before SQL epoch pinning. QFAE Maven verify passed 30 tests with two opt-in skips. All three independent numerical oracle outputs matched the accepted references.
+- [x] Verify the compatible restricted MBDC gateway at `cb5e529c6a3abe29613a2f9d4f4af99b328d6754`. [Gateway runbook](https://github.com/vishal-gite/market-data-service/blob/cb5e529c6a3abe29613a2f9d4f4af99b328d6754/docs/09-operations/RUNBOOKS.md#nifty-first-restricted-gateway)
+- [x] Record the verification boundary, configuration and release checklist. The evidence archive records both verified GitHub revisions.
+
+Focused reproduction with cached Maven dependencies and a UTC JVM. The MBDC ownership test supplies its own disposable PostgreSQL process. The socket, instrument-master fixture and cross-service contract cases do not authenticate to a broker.
+
+```powershell
+# MBDC
+mvn -o -B -ntp '-Duser.timezone=UTC' '-Dtest=RestrictedLiveUniverseTest,RestrictedLiveScopeControllerTest,AdaptiveSelectionPolicyTest,AntiChurnSelectionManagerTest,SubscriptionReconcilerTest,WebSocketConnectionManagerTest,SubscriptionServiceLifecycleTest,LiveGatewayOwnershipPostgresTest,ServiceApiTokenFilterTest,MarketContextProviderTest,DynamicAtmOptionStrategyTest' verify
+docker compose -f docker-compose.yml -f docker-compose.nifty-first.yml config --no-interpolate --quiet
+# QFAE
+mvn -o -B -ntp '-Duser.timezone=UTC' '-Dtest=ScopedLiveUniverseTest,ExactDomainRoutingTest,ShadowFoundationTest,MarketDataCalendarClientTest,ShadowReferenceRefreshTest' verify
+```
+
+Live demand, sustained eligible Kafka and SQL throughput, end-to-end eligible recovery and live gateway takeover remain open. Use manual authentication for the controlled data-only session and compare the actual gateway subscriptions and published canonical instruments with the pinned scope before claiming initial deployment readiness.
+
 ## Prompt 10.2B.2B.3 NIFTY-first architecture
 
 - [x] Verify the clean local and GitHub baselines. QFAE starts at `ead078e4b34b29000568f4a9b30939780d242479`. MBDC starts at `4a492f0cfed4696dbb6f82ff4a271639339df5b0`.
@@ -7,15 +28,15 @@
 - [x] Add the QFAE `nifty-first` profile, pinned live-scope check and 48-instrument synthetic fixture. Preserve the default two-underlying fixture and the existing proof and analytical contracts.
 - [x] Complete the four planning rates, the W04 interruption and all three independent numerical oracles. Run the targeted Kafka, profile and PostgreSQL checks, including the disabled-domain source disposition and its succeeding eligible route.
 - [x] Bound the attempted 240/s one-shard-per-expiry comparison to one retry. Both isolated Kafka runs timed out during startup before traffic, so no throughput result is available for the wider strike bucket.
-- [ ] Qualify MBDC subscription narrowing and cross-service startup consistency. The automatic approval review rejected Service 1 production edits pending an explicit upstream exception. MBDC published the source finding and runbook at `b2b5e34951cbcc3914d86fb285443a07ee76c037`. [MBDC issue KI-65](https://github.com/vishal-gite/market-data-service/blob/b2b5e34951cbcc3914d86fb285443a07ee76c037/docs/11-knowledge-base/KNOWN_ISSUES.md)
+- [ ] Qualify the narrowed gateway against a manually authenticated live session. The owner-approved production remediation is tracked in 10.2B.2B.3R. [MBDC issue KI-65](https://github.com/vishal-gite/market-data-service/blob/b2b5e34951cbcc3914d86fb285443a07ee76c037/docs/11-knowledge-base/KNOWN_ISSUES.md)
 - [x] Record release gates separately from expansion gates. The external archive ties the evidence to the verified GitHub revisions.
 
 | Gate | Status | Evidence or remaining prerequisite |
 | --- | --- | --- |
 | B3-01 Baseline and scope | Verified | Pinned both starting revisions. The initial design retains BANKNIFTY for a later configuration and preserves existing identities, contracts and horizontal placement. |
 | B3-02 QFAE selectable scope | Verified in shadow configuration | Spring profile and exact manifest checks require canonical spot, futures, option expiries and shared context. Original source, journal and context proofs are unchanged. |
-| B3-03 MBDC restricted live subscriptions | Blocked | The code can replay previous subscriptions outside the automatic selector. An explicit upstream exception is required for production remediation. [KI-65](https://github.com/vishal-gite/market-data-service/blob/b2b5e34951cbcc3914d86fb285443a07ee76c037/docs/11-knowledge-base/KNOWN_ISSUES.md) |
-| B3-04 Cross-service consistency and rollover | Open | QFAE fails closed against its own pinned scope. Coupled Service 1 enrollment checks, ATM transition and exact expiry rollover must be verified with the restricted gateway. |
+| B3-03 MBDC restricted live subscriptions | Verified in isolated regression | Automatic enrollment, saved replay and manual enrollment use the current canonical selection. Unselected targets cannot survive anti-churn. The socket fixture rejected saved BANKNIFTY rows in active, pending and dispatched states. |
+| B3-04 Cross-service consistency and rollover | Verified in isolated contract and selection tests | The authenticated gateway reports the shared file digest. QFAE refuses a mismatched gateway before startup. Synthetic ATM and exact-expiry transitions stay inside the pinned scope. Live provider verification remains open under B3-07 and B3-08. |
 | B3-05 Architecture and bottlenecks | Decision recorded | Use the incumbent Java and Kafka Streams architecture. Keep one live gateway, one QFAE worker initially and independent SQL and historical processing. [Technology decision](../architecture/TECHNOLOGY_DECISIONS.md#102b2b3-initial-nifty-deployment-decision) |
 | B3-06 Initial synthetic workload | Partial | Results include 48, 96, 240 and 480/s. The primary run covered 12,736 of 13,448 quote obligations during offer and all by drain. Some lower and upper workloads did not achieve eligible coverage. The placement comparison was blocked by broker startup before traffic. [Measurements](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b3-nifty-first-target) |
 | B3-07 Gateway authentication and live demand | Open | No manual provider session was available. Obtain a bounded sample and qualify the actual peak cohort and source, Kafka and SQL completeness. |

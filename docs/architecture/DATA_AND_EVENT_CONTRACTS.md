@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## Restricted live manifest preflight
+
+For `nifty-first`, QFAE accepts the pinned live scope only when authenticated `GET /api/v1/subscriptions/live-scope` on MBDC identifies the active restricted gateway and reports the SHA-256 of the same manifest bytes. This check precedes the SQL epoch pin and Streams startup. It conveys deployment agreement independently of provider authentication, source availability or the usual causal proof. ATM and exact-expiry changes inside the already pinned universe preserve the existing correction, market-time and knowledge-time guarantees. Outside that envelope, MBDC withholds the unpinned subscription target and QFAE continues to enforce declared completeness. Changes to the manifest require a coordinated gateway restart and new QFAE epoch. [Configuration](../09-operations/CONFIGURATION_REFERENCE.md#nifty-first-shadow-deployment)
+
 ## Automatic cut admission and retry
 
 Automatic quote demand for each deployed policy and slot belongs to one deterministic shard partition. Existing spot and futures fan-out already delivers that context to the selected shard. An option update on another partition can forward a bounded slot intent to the same owner through the private shard-input topic. The owner records its latest admitted automatic slot in the existing changelog-backed store and writes the admission in the same Kafka Streams transaction. Repeated or older optional intents receive metric dispositions. Ordinary quote knowledge time is set at QFAE ingress. A quote first known after the periodic boundary belongs to a later slot. Explicit requests may still supply advanced evidence for the same cut. Plans, expiry instants, carry, scenarios, quantities, market cuts and knowledge cuts retain their existing identity semantics. This automatic slot policy does not apply to explicit requests or to certified authoritative correction and withdrawal.
