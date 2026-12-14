@@ -110,6 +110,42 @@ class ExactDomainRoutingTest {
     }
 
     @Test
+    void certifiedDerivativeCutAcceptsPinnedCashSpotFromItsOwnVenue() throws Exception {
+        var domain = new RoutingPlan.Domain(SPOT, "NFO", "TEST", EARLY);
+        var layout = new RoutingPlan("test", 1, BigDecimal.TEN, Map.of(new RoutingPlan.Shard(domain, 10), 0));
+        var pinned = new ReferenceSnapshot(new ReferenceSnapshot.Manifest("test", List.of(
+                new ReferenceSnapshot.Entry(new CanonicalObservation.Binding(SPOT, SPOT, "kite", 101, "NSE",
+                        "TEST", "SYNTHETIC", CanonicalObservation.Product.SPOT, null, null, null,
+                        new BigDecimal("0.05"), 1, "test-v1"), START, null, START, null),
+                derivativeEntry(CALL, 201, CE), derivativeEntry(PUT, 202, CanonicalObservation.Side.PE)),
+                List.of(new ReferenceSnapshot.Session("NSE", "TEST", START, NOW.plusSeconds(1), START),
+                        new ReferenceSnapshot.Session("NFO", "TEST", START, NOW.plusSeconds(1), START))));
+        var topics = ShadowTopology.Topics.from("qfae-shadow-venue-test", layout.epoch());
+        var cuts = ShadowTopology.CutTopics.from("qfae-shadow-venue-test", layout.epoch());
+        try (var driver = driver(layout, topics, cuts, JSON, pinned)) {
+            var keys = Serdes.String();
+            var bytes = Serdes.ByteArray();
+            var input = driver.createInputTopic(cuts.certified(), keys.serializer(), bytes.serializer());
+            var output = driver.createOutputTopic(cuts.observations(), keys.deserializer(), bytes.deserializer());
+            seed(driver);
+            var original = cut(EARLY, prefix(topics, 0));
+            var scoped = new ChainCut(original.epoch(), SPOT, domain.exchange(), domain.segment(), EARLY,
+                    original.marketCut(), original.knowledgeCut(), original.deadline(), original.generation(),
+                    original.carry()).withPrefix(original.prefix());
+            input.pipeInput(scoped.scope(), JSON.writeValueAsBytes(scoped), NOW);
+            var observation = JSON.readValue(output.readValue(), ChainCutAnalytics.Envelope.class);
+            assertThat(observation.eligibleForPointInTime()).isTrue();
+            assertThat(observation.payload().coverage().observed()).isEqualTo(2);
+        }
+    }
+
+    private static ReferenceSnapshot.Entry derivativeEntry(UUID id, long token, CanonicalObservation.Side side) {
+        return new ReferenceSnapshot.Entry(new CanonicalObservation.Binding(id, SPOT, "kite", token, "NFO",
+                "TEST", "SYNTHETIC", OPTION, EXPIRY, BigDecimal.valueOf(100), side,
+                new BigDecimal("0.05"), 1, "test-v1"), START, null, START, EARLY);
+    }
+
+    @Test
     void frozenCutKeepsIdenticalChainRevisionAndContractAnalyticsAcrossLayouts() throws Exception {
         var legacy = new RoutingPlan("test", 1, BigDecimal.TEN, Map.of(new RoutingPlan.Shard(SPOT, EXPIRY, 10), 0));
         var exact = new RoutingPlan("test", 1, BigDecimal.TEN, Map.of(early, 0));
@@ -160,7 +196,12 @@ class ExactDomainRoutingTest {
 
     private TopologyTestDriver driver(RoutingPlan layout, ShadowTopology.Topics topics, ShadowTopology.CutTopics cuts,
                                       com.fasterxml.jackson.databind.ObjectMapper wire) {
-        var runtime = new ShadowTopology(JSON, cutReferences(EARLY), layout, topics,
+        return driver(layout, topics, cuts, wire, cutReferences(EARLY));
+    }
+
+    private TopologyTestDriver driver(RoutingPlan layout, ShadowTopology.Topics topics, ShadowTopology.CutTopics cuts,
+                                      com.fasterxml.jackson.databind.ObjectMapper wire, ReferenceSnapshot references) {
+        var runtime = new ShadowTopology(JSON, references, layout, topics,
                 Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry(), "domain-fixture",
                 8, Duration.ofMinutes(1), false, wire);
         var coordinator = new ChainCutCoordinator(new AlignedOptionValuation(

@@ -718,7 +718,9 @@ final class ChainCutCoordinator {
     private static boolean applicable(ChainCut cut, CanonicalObservation o, CanonicalObservation.Product product) {
         return o != null && o.instrument() != null && o.quality() != null && o.clocks() != null
                 && o.instrument().product() == product && o.quality().eligible()
-                && cut.underlying().equals(o.instrument().underlyingId()) && cut.exchange().equals(o.instrument().exchange())
+                && cut.underlying().equals(o.instrument().underlyingId())
+                // The pinned cash spot is the underlying itself. Its venue can differ from the derivatives venue.
+                && (product == CanonicalObservation.Product.SPOT || cut.exchange().equals(o.instrument().exchange()))
                 && cut.generation().equals(o.quality().referenceGeneration())
                 && o.clocks().marketAt() != null && !o.clocks().marketAt().isAfter(cut.marketCut())
                 && o.clocks().knownAt() != null && !o.clocks().knownAt().isAfter(cut.knowledgeCut());
