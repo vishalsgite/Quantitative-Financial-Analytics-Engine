@@ -49,17 +49,23 @@ final class PerformanceMarket {
 
     PerformanceMarket(Instant anchor, int partitions, int expiries, int strikes, int cadence,
                       boolean concentrate, int bucketWidth, boolean exactDomains) throws IOException {
+        this(anchor, partitions, expiries, strikes, cadence, concentrate, bucketWidth, exactDomains, 2);
+    }
+
+    PerformanceMarket(Instant anchor, int partitions, int expiries, int strikes, int cadence,
+                      boolean concentrate, int bucketWidth, boolean exactDomains, int underlyingCount) throws IOException {
         var placements = new LinkedHashMap<RoutingPlan.Shard, Integer>();
         var date = LocalDate.ofInstant(anchor, KOLKATA);
         var effective = anchor.minus(30, ChronoUnit.MINUTES);
         var expires = anchor.plus(3, ChronoUnit.HOURS);
         candleBase = anchor.truncatedTo(ChronoUnit.MINUTES).minus(4, ChronoUnit.MINUTES);
-        for (int index = 0; index < 2; index++) {
+        for (int index = 0; index < underlyingCount; index++) {
             long baseToken = (index + 1L) * 10_000;
             double spot = index == 0 ? 25_000 : 55_000;
             String symbol = index == 0 ? "NIFTY" : "BANKNIFTY";
             UUID underlying = id(baseToken);
-            spots.add(add(baseToken, underlying, symbol, Product.SPOT, null, null, null, spot, spot));
+            String spotSymbol = underlyingCount == 1 ? "NIFTY 50" : symbol;
+            spots.add(add(baseToken, underlying, spotSymbol, Product.SPOT, null, null, null, spot, spot));
             for (int maturity = 0; maturity < Math.max(expiries, 2); maturity++) {
                 var expiry = date.plusDays(7L + 14L * maturity).atTime(15, 30).atZone(KOLKATA).toInstant();
                 double years = years(anchor, expiry);
@@ -87,7 +93,8 @@ final class PerformanceMarket {
                 }
             }
         }
-        vix = add(50_000, id(50_000), "INDIA-VIX", Product.SPOT, null, null, null, 15, 15);
+        vix = add(50_000, id(50_000), underlyingCount == 1 ? "INDIA VIX" : "INDIA-VIX", Product.SPOT,
+                null, null, null, 15, 15);
         plan = RoutingPlan.from(EPOCH, partitions, BigDecimal.valueOf(bucketWidth), placements.entrySet().stream()
                 .map(placement -> new RoutingPlan.Placement(placement.getKey(), placement.getValue())).toList());
         manifest = new ReferenceSnapshot.Manifest("benchmark-v1", all.stream()
@@ -97,12 +104,22 @@ final class PerformanceMarket {
         plan.validateReferences(manifest);
         volatility = spots.stream().map(i -> new VolatilityCutWork.Policy(i.binding().canonicalId(),
                 "ONE_MINUTE", 3, 252 * 375)).toList();
+        if (underlyingCount == 1) {
+            var placementsList = plan.placements().entrySet().stream()
+                    .map(p -> new RoutingPlan.Placement(p.getKey(), p.getValue())).toList();
+            var spotBinding = spots.getFirst().binding();
+            var scope = new ScopedLiveUniverse(Map.of(spotBinding.symbol(), spotBinding.canonicalId()),
+                    Map.of(vix.binding().symbol(), vix.binding().canonicalId()), true);
+            scope.validate(new ShadowConfiguration.Deployment(EPOCH, partitions, plan.strikeBucketWidth(),
+                    placementsList, manifest, Map.of(), cuts, volatility, null, scope));
+        }
     }
 
     private Instrument add(long token, UUID underlying, String symbol, Product kind, Instant expiry,
                            BigDecimal strike, Side side, double spot, double mid) {
         var value = new Instrument(new Binding(id(token), underlying, "kite", token, "NSE", SEGMENT,
-                symbol + "-" + token, kind, expiry == null ? null : LocalDate.ofInstant(expiry, KOLKATA),
+                kind == Product.SPOT && symbol.contains(" ") ? symbol : symbol + "-" + token,
+                kind, expiry == null ? null : LocalDate.ofInstant(expiry, KOLKATA),
                 strike, side, TICK, kind == Product.SPOT ? null : 50, "benchmark-spec"), expiry, spot,
                 BigDecimal.valueOf(mid).divide(TICK, 0, RoundingMode.HALF_UP).multiply(TICK).doubleValue());
         all.add(value);

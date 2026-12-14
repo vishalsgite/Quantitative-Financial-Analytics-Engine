@@ -1,5 +1,7 @@
 # AI onboarding
 
+For the initial NIFTY-only deployment, read the [shadow profile and manifest rules](../09-operations/CONFIGURATION_REFERENCE.md#nifty-first-shadow-deployment) and the [release gates](../11-roadmap/EXECUTION_TRACKER.md#prompt-102b2b3-nifty-first-architecture). Keep the scope check independent of Kafka physical placement and require the full upstream proof. The profile has no authority to change Service 1 subscriptions or promote shadow output.
+
 For equivalent-work comparisons, read the [candidate boundaries](../architecture/TECHNOLOGY_DECISIONS.md#102b2b2c-equivalent-work-boundary) and [diagnostics](../architecture/TESTING_STRATEGY.md#102b2b2c-equivalent-work-diagnostics). Use eligible offer-window coverage to qualify throughput and keep component probes separate from broker and analytical durability evidence.
 
 For distributed workers, follow the [exact routing and proof](../architecture/LIVE_DOMAIN_SCALING.md#102b2b2b-implemented-ownership) and [deployment runbook](../09-operations/CONFIGURATION_REFERENCE.md#distributed-shadow-workers). Keep the full source, journal and context barriers. A proposed narrower upstream proof needs evidence covering every contributing partition.

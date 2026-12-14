@@ -1,5 +1,11 @@
 # Service 2 implementation roadmap
 
+## 10.2B.2B.4 handover after the NIFTY-first decision
+
+1. Close the upstream release gate first. On authorization, restrict Service 1 reconciliation and reconnect to the configured instrument families. Fail closed on unqualified manual enrollment in the restricted profile. Use the existing singleton gateway lease. Compare the enrolled set against the pinned QFAE live scope, then test a previous BANKNIFTY subscription row, hard gateway restart, an ATM strike change and an Asia/Kolkata expiry transition. Keep separately deployed historical readers unchanged.
+2. Use the 48-instrument configuration to measure missing eligible obligations and proof and scheduling progress before changing data-plane behavior. Instrument per-cut quote range visits and the stable-end progress ledger if those costs remain material. Compare a pinned unchanged reference with proposed reductions in repeated timeline or progress materialization. Identical cut inputs, topic identities, EOS, withdrawal history and eligible parent and child revisions are acceptance requirements.
+3. Requalify at the peak rate justified by a manually authenticated, bounded market-data-only sample. Use offer-window coverage, residual obligations, backlog and SQL visibility to determine the operating envelope. Reconcile every outstanding obligation to its disposition. Keep secondary L1 headroom, multi-host scaling, BANKNIFTY activation, production authority transition and distributed replay independently gated.
+
 ## 10.2B.2B.2B horizontal scaling experiment
 
 The [live domain scaling implementation](LIVE_DOMAIN_SCALING.md#102b2b2b-implemented-ownership) defines the existing exact routing, fixture and rollback boundaries. Keep the full source, journal and context proof until an equivalent narrower proof is demonstrated. Qualify Service 1 source-to-sink capacity and QFAE offer-window eligibility before expanding deployment. Workload profiles with separate broker and worker hosts can distinguish local resource contention from cross-worker data movement. The [equivalent-work architecture comparison](TECHNOLOGY_DECISIONS.md#102b2b1-equivalent-work-comparison) remains applicable if measured bottlenecks justify a framework alternative.

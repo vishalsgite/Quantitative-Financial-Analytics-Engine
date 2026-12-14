@@ -1,0 +1,111 @@
+package com.qfae.ingestion.shadow;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import org.apache.kafka.common.serialization.Serdes;
+import org.apache.kafka.streams.StreamsConfig;
+import org.apache.kafka.streams.TopologyTestDriver;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
+import org.springframework.core.env.StandardEnvironment;
+
+class ScopedLiveUniverseTest {
+    private static final Instant ANCHOR = Instant.parse("2026-03-02T05:00:00Z");
+    @TempDir Path stateDirectory;
+
+    @Test
+    void selectingNiftyFirstIncludesTheExistingShadowWorkerProfile() {
+        var env = new StandardEnvironment();
+        env.setActiveProfiles("nifty-first");
+        ConfigDataEnvironmentPostProcessor.applyTo(env);
+        assertThat(env.getActiveProfiles()).contains("nifty-first", "shadow-worker");
+        assertThat(env.getProperty("qfae.shadow.restricted-live")).isEqualTo("true");
+        assertThat(env.getProperty("qfae.runtime.legacy-enabled")).isEqualTo("false");
+        assertThat(env.getProperty("qfae.shadow.chain-causal-enabled")).isEqualTo("true");
+    }
+
+    @Test
+    void scopedManifestRetainsContextAndRejectsUnsubscribedDomainsOrSchedules() throws Exception {
+        var single = new PerformanceMarket(ANCHOR, 2, 2, 11, 3, false, 400, true, 1);
+        var dual = new PerformanceMarket(ANCHOR, 2, 2, 11, 3, false, 400, true);
+        var spot = single.spots.getFirst().binding();
+        var vix = single.vix.binding();
+        var scope = new ScopedLiveUniverse(Map.of(spot.symbol(), spot.canonicalId()),
+                Map.of(vix.symbol(), vix.canonicalId()), true);
+        assertThat(single.all).hasSize(48);
+        assertThat(dual.all).hasSize(95);
+        assertThat(single.cuts).hasSize(2);
+        scope.validate(deployment(single, single.manifest, single.cuts, scope));
+        var extra = dual.cuts.stream().filter(cut -> !cut.underlying().equals(spot.canonicalId())).findFirst().orElseThrow();
+        assertThatThrownBy(() -> scope.validate(deployment(single, single.manifest, List.of(single.cuts.getFirst(), extra), scope)))
+                .isInstanceOf(IllegalArgumentException.class);
+        var withoutContext = new ReferenceSnapshot.Manifest(single.manifest.generation(), single.manifest.entries().stream()
+                .filter(row -> !row.binding().canonicalId().equals(vix.canonicalId())).toList(), single.manifest.sessions());
+        assertThatThrownBy(() -> scope.validate(deployment(single, withoutContext, single.cuts, scope)))
+                .isInstanceOf(IllegalArgumentException.class);
+        var wrongUnderlying = new ReferenceSnapshot.Manifest(single.manifest.generation(),
+                java.util.stream.Stream.concat(single.manifest.entries().stream(), dual.manifest.entries().stream()
+                        .filter(row -> row.binding().underlyingId().equals(extra.underlying())
+                                && row.binding().product() == CanonicalObservation.Product.OPTION)).toList(), single.manifest.sessions());
+        assertThatThrownBy(() -> scope.validate(deployment(single, wrongUnderlying, single.cuts, scope)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("disabled live underlying");
+    }
+
+    @Test
+    void observationFromDisabledDomainAdvancesOriginalSourceProgressWithoutRouting() throws Exception {
+        var single = new PerformanceMarket(ANCHOR, 1, 2, 11, 3, false, 400, true, 1);
+        var dual = new PerformanceMarket(ANCHOR, 1, 2, 11, 3, false, 400, true);
+        var topics = ShadowTopology.Topics.from("qfae-shadow-single", single.plan.epoch());
+        var json = ShadowFoundationTest.JSON;
+        var topology = new ShadowTopology(json, single.reference, single.plan, topics,
+                Clock.fixed(ANCHOR, ZoneOffset.UTC), new SimpleMeterRegistry(), "single-test", 8,
+                Duration.ofMinutes(1)).build(ShadowFoundationTest.TICKS);
+        var config = new Properties();
+        config.put(StreamsConfig.APPLICATION_ID_CONFIG, "qfae-scope-isolation-test");
+        config.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "unused:9092");
+        config.put(StreamsConfig.STATE_DIR_CONFIG, stateDirectory.toString());
+        try (var driver = new TopologyTestDriver(topology, config, ANCHOR)) {
+            var input = driver.createInputTopic(ShadowFoundationTest.TICKS,
+                    Serdes.String().serializer(), Serdes.ByteArray().serializer());
+            var progress = driver.createOutputTopic(topics.progress(),
+                    Serdes.String().deserializer(), Serdes.ByteArray().deserializer());
+            var bank = dual.spots.getLast();
+            input.pipeInput(bank.binding().canonicalId().toString(), dual.quote(bank, ANCHOR, 1).body(), ANCHOR);
+            var rejected = json.readValue(progress.readValue(), ShadowTopology.Progress.class);
+            assertThat(rejected.disposition()).isEqualTo(CanonicalObservation.Reason.MISSING_REFERENCE);
+            assertThat(rejected.source().offset()).isZero();
+            assertThat(progress.isEmpty()).isTrue();
+
+            var option = single.options.getFirst();
+            input.pipeInput(option.binding().canonicalId().toString(), single.quote(option, ANCHOR, 2).body(), ANCHOR);
+            var routed = new java.util.ArrayList<ShadowTopology.Progress>();
+            for (byte[] bytes : progress.readValuesToList()) {
+                routed.add(json.readValue(bytes, ShadowTopology.Progress.class));
+            }
+            assertThat(routed).anySatisfy(decision -> {
+                assertThat(decision.stage()).isEqualTo("shard");
+                assertThat(decision.source().offset()).isEqualTo(1);
+                assertThat(decision.disposition()).isEqualTo(CanonicalObservation.Reason.ACCEPTED);
+            });
+        }
+    }
+
+    private static ShadowConfiguration.Deployment deployment(PerformanceMarket market, ReferenceSnapshot.Manifest references,
+                                                             List<ChainCut.Automatic> schedules, ScopedLiveUniverse scope) {
+        var placements = market.plan.placements().entrySet().stream()
+                .map(p -> new RoutingPlan.Placement(p.getKey(), p.getValue())).toList();
+        return new ShadowConfiguration.Deployment(market.plan.epoch(), market.plan.partitions(),
+                market.plan.strikeBucketWidth(), placements, references, Map.of(), schedules, market.volatility, null, scope);
+    }
+}

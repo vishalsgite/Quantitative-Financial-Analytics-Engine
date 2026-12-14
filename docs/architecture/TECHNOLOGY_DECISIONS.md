@@ -1,5 +1,11 @@
 # Technology decisions and ADRs
 
+## 10.2B.2B.3 initial NIFTY deployment decision
+
+Select the incumbent Java 21 applications and QFAE Kafka Streams EOS for the initial NIFTY 50, NIFTY futures/options and India VIX deployment design. Use one active MBDC gateway, one QFAE worker with configured exact-expiry placement, the existing SQL projector and separately bounded historical workers. Keep the multi-underlying and multi-worker configurations for expansion. Production activation requires the NIFTY release gates in the tracker.
+
+The earlier equivalent-work compact codec reduced logical Kafka bytes but showed no eligible completion benefit at L1. The Rust and Flink probes verified bounded quote timelines with smaller durability boundaries. Native pricing still has unresolved time-value boundary differences. Keep the full source, journal and context proof, one coherent reducer per exact expiry and atomic chain and contract publications. Any later instrument-local preparation must bind the original quote, the spot or future, the reference and policy identities, and the exact cut before reducer reuse. Use the initial selected cohort to resolve proven release bottlenecks before considering another framework. [Equivalent-work evidence](#102b2b2c-equivalent-work-boundary)
+
 ## 10.2B.2B.2C equivalent-work boundary
 
 The experiment retains the 2B exact-domain manifest, Kafka EOS, reference binding and chain plus contract publication. The Smile variant changes the representation of full private journal, context and shard observation values, including routed quote timeline rows. Source payloads, progress, correction jobs, analytical commands and published output contracts stay in their existing formats. A distinct private epoch fingerprint prevents mixing codec state. The codec dependency is test-scoped and the serving factory uses JSON.

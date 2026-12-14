@@ -72,7 +72,8 @@ public final class ShadowPerformance {
         }
         PerformanceMarket market() throws Exception {
             return new PerformanceMarket(Instant.parse(Files.readString(dir.resolve("market.start")).strip()),
-                    partitions, expiries, strikes, cadence, hotShard, bucketWidth, exactDomains);
+                    partitions, expiries, strikes, cadence, hotShard, bucketWidth, exactDomains,
+                    option("underlyings", 2, 1, 2));
         }
     }
 

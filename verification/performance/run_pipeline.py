@@ -23,7 +23,7 @@ def settings():
     parser.add_argument("--jdbc", default="", help="disposable loopback qfae_chain_test database; omit for Kafka-only")
     parser.add_argument("--workload", choices=["W01", "W03", "W04"], default="W01")
     for name, initial in [("rate", 1000), ("warm", 4), ("steady", 10), ("drain", 28), ("seed", 102),
-                          ("partitions", 2), ("threads", 2), ("expiries", 2), ("strikes", 3),
+                          ("partitions", 2), ("threads", 2), ("expiries", 2), ("strikes", 3), ("underlyings", 2),
                           ("cadence", 3), ("skew", 65), ("duplicate-every", 0), ("correction-every", 0),
                           ("vix-every", 0), ("bucket-width", 100),
                           ("restore-timeout", 95)]:
@@ -136,7 +136,7 @@ def main():
               f"drain_s={args.drain} seed={args.seed} partitions={args.partitions} threads_per_worker={args.threads} "
               f"workers={args.workers} prepared={args.prepare_replicas} exact_domains={args.exact_domains} vix_every={args.vix_every} "
               f"bucket_width={args.bucket_width} observation_codec={args.observation_codec} "
-              f"expiries={args.expiries} strikes={args.strikes} skew={args.skew} hot_shard={args.hot_shard} "
+              f"expiries={args.expiries} strikes={args.strikes} underlyings={args.underlyings} skew={args.skew} hot_shard={args.hot_shard} "
               f"logging={args.logging} jfr={args.jfr} resource_sample_s={args.sample_interval} "
               f"sql={bool(args.jdbc)} restart_after_s={args.restart_after} runtime_recovery={args.runtime_recovery}", flush=True)
         launch("broker")

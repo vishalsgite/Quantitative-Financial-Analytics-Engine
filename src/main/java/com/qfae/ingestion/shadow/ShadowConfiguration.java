@@ -57,7 +57,8 @@ class ShadowConfiguration {
     record Deployment(String epoch, int partitions, BigDecimal strikeBucketWidth,
                       List<RoutingPlan.Placement> placements, ReferenceSnapshot.Manifest references,
                       Map<String, String> topicIds, List<ChainCut.Automatic> autoCuts,
-                      List<VolatilityCutWork.Policy> volatilityWindows, LiveIvHistory.Policy ivHistory) {}
+                      List<VolatilityCutWork.Policy> volatilityWindows, LiveIvHistory.Policy ivHistory,
+                      ScopedLiveUniverse liveScope) {}
 
     static ObjectMapper codec(ObjectMapper base) {
         return base.copy()
@@ -71,6 +72,7 @@ class ShadowConfiguration {
     @DependsOnDatabaseInitialization
     ShadowRuntime shadowMarketState(Settings settings, ObjectMapper mapper, MeterRegistry metrics,
                                    BrentImpliedVolatilitySolver solver, JdbcTemplate jdbc,
+                                   @Value("${qfae.shadow.restricted-live:false}") boolean restrictedLive,
                                    @Value("${qfae.shadow.chain-cuts-enabled:false}") boolean cutsEnabled,
                                    @Value("${qfae.shadow.chain-causal-enabled:false}") boolean causalEnabled,
                                    @Value("${qfae.shadow.reference-refresh-enabled:false}") boolean refreshEnabled,
@@ -90,6 +92,15 @@ class ShadowConfiguration {
         var routing = RoutingPlan.from(config.epoch(), config.partitions(), config.strikeBucketWidth(), config.placements());
         var references = new ReferenceSnapshot(config.references());
         routing.validateReferences(config.references());
+        if (restrictedLive != (config.liveScope() != null)) {
+            throw new IllegalArgumentException("Restricted live profile and manifest scope must be selected together");
+        }
+        if (restrictedLive) {
+            if (!cutsEnabled || !causalEnabled || !routing.exactDomains()) {
+                throw new IllegalArgumentException("Restricted live scope requires causal cuts and exact expiry routing");
+            }
+            config.liveScope().validate(config);
+        }
         var topics = ShadowTopology.Topics.from(settings.namespace(), config.epoch());
         // Include state-shaping policies so inconsistent workers cannot share an active epoch.
         String fingerprint = MbdcObservationDecoder.digest(json.writeValueAsBytes(List.of(

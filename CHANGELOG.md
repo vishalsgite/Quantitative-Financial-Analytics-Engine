@@ -1,5 +1,10 @@
 # Changelog
 
+## Prompt 10.2B.2B.3 NIFTY-first deployment design
+
+- Add the selectable `nifty-first` shadow profile and validate its pinned live scope against spots, shared context, derivative references and exact-expiry schedules.
+- Exercise the 48-instrument layout with the existing Kafka and PostgreSQL benchmark harness. Preserve the two-underlying default and horizontal placement configuration.
+
 ## Prompt 10.2B.2B.2C equivalent-work diagnostics
 
 - Compare JSON and a compact private observation encoding through the same isolated Kafka topology and fixed-cut validation.

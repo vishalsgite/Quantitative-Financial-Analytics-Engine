@@ -1,5 +1,29 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.3 NIFTY-first architecture
+
+- [x] Verify the clean local and GitHub baselines. QFAE starts at `ead078e4b34b29000568f4a9b30939780d242479`. MBDC starts at `4a492f0cfed4696dbb6f82ff4a271639339df5b0`.
+- [x] Trace MBDC selection, reconnect replay, manual enrollment and QFAE exact-domain startup. MBDC reconnect still reads previous subscription rows independently of the configured automatic selector.
+- [x] Add the QFAE `nifty-first` profile, pinned live-scope check and 48-instrument synthetic fixture. Preserve the default two-underlying fixture and the existing proof and analytical contracts.
+- [x] Complete the four planning rates, the W04 interruption and all three independent numerical oracles. Run the targeted Kafka, profile and PostgreSQL checks, including the disabled-domain source disposition and its succeeding eligible route.
+- [x] Bound the attempted 240/s one-shard-per-expiry comparison to one retry. Both isolated Kafka runs timed out during startup before traffic, so no throughput result is available for the wider strike bucket.
+- [ ] Qualify MBDC subscription narrowing and cross-service startup consistency. The automatic approval review rejected Service 1 production edits pending an explicit upstream exception. MBDC published the source finding and runbook at `b2b5e34951cbcc3914d86fb285443a07ee76c037`. [MBDC issue KI-65](https://github.com/vishal-gite/market-data-service/blob/b2b5e34951cbcc3914d86fb285443a07ee76c037/docs/11-knowledge-base/KNOWN_ISSUES.md)
+- [x] Record release gates separately from expansion gates. The external archive ties the evidence to the verified GitHub revisions.
+
+| Gate | Status | Evidence or remaining prerequisite |
+| --- | --- | --- |
+| B3-01 Baseline and scope | Verified | Pinned both starting revisions. The initial design retains BANKNIFTY for a later configuration and preserves existing identities, contracts and horizontal placement. |
+| B3-02 QFAE selectable scope | Verified in shadow configuration | Spring profile and exact manifest checks require canonical spot, futures, option expiries and shared context. Original source, journal and context proofs are unchanged. |
+| B3-03 MBDC restricted live subscriptions | Blocked | The code can replay previous subscriptions outside the automatic selector. An explicit upstream exception is required for production remediation. [KI-65](https://github.com/vishal-gite/market-data-service/blob/b2b5e34951cbcc3914d86fb285443a07ee76c037/docs/11-knowledge-base/KNOWN_ISSUES.md) |
+| B3-04 Cross-service consistency and rollover | Open | QFAE fails closed against its own pinned scope. Coupled Service 1 enrollment checks, ATM transition and exact expiry rollover must be verified with the restricted gateway. |
+| B3-05 Architecture and bottlenecks | Decision recorded | Use the incumbent Java and Kafka Streams architecture. Keep one live gateway, one QFAE worker initially and independent SQL and historical processing. [Technology decision](../architecture/TECHNOLOGY_DECISIONS.md#102b2b3-initial-nifty-deployment-decision) |
+| B3-06 Initial synthetic workload | Partial | Results include 48, 96, 240 and 480/s. The primary run covered 12,736 of 13,448 quote obligations during offer and all by drain. Some lower and upper workloads did not achieve eligible coverage. The placement comparison was blocked by broker startup before traffic. [Measurements](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b3-nifty-first-target) |
+| B3-07 Gateway authentication and live demand | Open | No manual provider session was available. Obtain a bounded sample and qualify the actual peak cohort and source, Kafka and SQL completeness. |
+| B3-08 Recovery and temporal regressions | Partial | The worker restored in 48.27 s. Both candle corrections produced successors and all 44 checked SQL prefix heads matched. Only 541 of 1,341 post-readiness quote obligations completed by drain. The focused Maven run had 43 passes and two opt-in skips. A separate PostgreSQL-enabled run passed all nine tests, and the three numerical oracles matched their accepted outputs. Full eligible recovery is open. |
+| B3-09 Sustained production envelope | Unqualified | The trials are bounded and local. Close the MBDC gate, mature the startup and recovery checks, and validate the declared split of eligible latency and projection lag. |
+| B3-10 Expansion | Deferred with open gates | L1 headroom, BANKNIFTY live activation, multi-host scale, live gateway takeover, all-worker deterministic replay and production authority transition. Earlier partial control-plane and qualification gates retain their recorded dispositions. |
+| B3-11 Publication and handover | Evidence recorded | Both commit hashes, the passed checks, unsuccessful broker startup attempts and the sanitized archive integrity check are captured together. [10.2B.2B.4 plan](../architecture/IMPLEMENTATION_ROADMAP.md#102b2b4-handover-after-the-nifty-first-decision) |
+
 ## Prompt 10.2B.2B.2C equivalent-work experiments
 
 - [x] Verify clean local and GitHub main baselines. QFAE `ee554d00dd0dbd2643a679745c26c36b8b2fdb7b` and MBDC `4a492f0cfed4696dbb6f82ff4a271639339df5b0`.

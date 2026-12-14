@@ -1,5 +1,17 @@
 # Testing and operational acceptance
 
+## 10.2B.2B.3 NIFTY-first verification
+
+Run `ScopedLiveUniverseTest`, `ExactDomainRoutingTest`, `ShadowFoundationTest`, `BrokerCutAttestorTest`, `CandleEvidenceTopologyTest`, `LiveIvHistoryTest` and `ShadowReferenceRefreshTest` with `-Duser.timezone=UTC`. The profile test exercises Spring's actual profile group expansion. The manifest test checks the smaller and default cohort, rejects a disabled underlying and requires India VIX. The Kafka fixtures exercise original retained source and scoped shard fences.
+
+Use the standard Java test classpath and a disposable PostgreSQL `qfae_chain_test` database. Run each case in a new directory. One worker with two partitions, two exact option expiries and eleven strikes yields 44 options, two futures, one NIFTY spot and one VIX. The W03 mix sets the total offered rate from the instrument-count target. Its individual arrivals are weighted by option, spot, futures and candle mix.
+
+```text
+python verification/performance/run_pipeline.py --classpath-file <test-classpath> --output <fresh-directory> --jdbc <loopback-jdbc-url> --exact-domains --underlyings 1 --workers 1 --threads 1 --partitions 2 --expiries 2 --strikes 11 --bucket-width 400 --workload W03 --rate 240 --warm 5 --steady 60 --drain 35 --skew 50 --vix-every 48
+```
+
+Use `--steady 24` for the 48, 96 and 480/s diagnostics. The bounded restart uses the same cohort at 48/s with `--prepare-replicas --workload W04 --steady 80 --drain 40 --restart-after 7 --runtime-recovery --correction-every 211`. Validate committed Kafka coverage and SQL heads separately and report the uncovered share. These tests do not connect to brokers or certify live-market capacity.
+
 ## 10.2B.2B.2C equivalent-work diagnostics
 
 Run the focused codec and fixed-cut checks with the optional test-only profile. Use a fresh output directory and the same classpath for both codec runs. The observer reads existing JSON progress and analytical results throughout.

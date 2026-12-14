@@ -201,7 +201,7 @@ final class PerformanceDriver {
                 } else {
                     var instrument = vixEvery > 0 && i % vixEvery == 0 ? market.vix : scheduledInstrument;
                     if (instrument == null) {
-                        message = market.candle(market.spots.get(i & 1), 2, at, id++);
+                        message = market.candle(market.spots.get(i % market.spots.size()), 2, at, id++);
                         at = market.candleBase.plusSeconds(180);
                     } else {
                         message = market.quote(instrument, at, id++);
@@ -224,14 +224,14 @@ final class PerformanceDriver {
         if (mode.equals("W01")) return market.all.get(index % market.all.size());
         int roll = random.nextInt(100);
         if (roll >= mix[0] + mix[1] + mix[2]) return null;
-        int underlying = random.nextInt(100) < skew ? 0 : 1;
+        int underlying = random.nextInt(100) < skew || market.spots.size() == 1 ? 0 : 1;
         if (roll < mix[0]) {
-            int per = market.options.size() / 2;
+            int per = market.options.size() / market.spots.size();
             int next = (int) (slot[underlying]++ % per);
             return market.options.get(underlying * per + next);
         }
         if (roll < mix[0] + mix[1]) return market.spots.get(underlying);
-        int per = market.futures.size() / 2;
+        int per = market.futures.size() / market.spots.size();
         return market.futures.get(underlying * per + random.nextInt(per));
     }
 

@@ -96,7 +96,7 @@ class ShadowReferenceRefreshTest {
         var assumption = new ChainCut.Carry(0, 0, "unused", "fixture-yield", now.minusSeconds(3600), expiry, now.minusSeconds(3600));
         var scope = new ChainCut.Automatic(underlying, "NSE", "NFO", expiry, assumption, null, 2);
         var deployment = new ShadowConfiguration.Deployment("reference", 1, BigDecimal.ONE, List.of(), manifest,
-                Map.of(), List.of(scope), List.of(), null);
+                Map.of(), List.of(scope), List.of(), null, null);
         Path manifestFile = directory.resolve("deployment.json");
         var json = ShadowFoundationTest.JSON;
         json.writeValue(manifestFile.toFile(), deployment);
