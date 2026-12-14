@@ -57,7 +57,8 @@ public class MarketDataInstrumentClient {
         this.restClient = restClient;
     }
 
-    public record UpstreamLiveScope(boolean gateway, boolean restricted, String manifestSha256) {}
+    public record UpstreamLiveScope(boolean gateway, boolean restricted, String manifestSha256,
+                                    String deploymentPolicy) {}
 
     /** Reads the active gateway's immutable manifest pin once at restricted shadow startup. */
     public UpstreamLiveScope fetchLiveScope() {

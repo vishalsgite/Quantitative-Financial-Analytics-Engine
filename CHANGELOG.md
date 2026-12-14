@@ -1,5 +1,10 @@
 # Changelog
 
+## Prompt 10.2B.2B.3P broker-free preflight
+
+- Enforce the single-underlying shadow policy and verify the matching gateway policy and manifest before routing-epoch pinning.
+- Record the bounded cohort deployment, reference preparation and remaining live qualification gates.
+
 ## Prompt 10.2B.2B.3D documentation consolidation
 
 - Consolidate implemented financial behavior, shadow eligibility and the controlled NIFTY market-data checklist.

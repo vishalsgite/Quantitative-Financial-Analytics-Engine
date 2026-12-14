@@ -4,7 +4,7 @@ The current initial architecture is the [NIFTY-first Java decision](#102b2b3-ini
 
 ## Single-underlying deployment policy
 
-`SINGLE_UNDERLYING` names the preferred live deployment policy. This policy permits exactly one configured primary underlying, its spot and configured derivatives, and India VIX as shared market context. NIFTY remains the sole development and qualification scope. A future BANKNIFTY deployment uses the same artifacts, external configuration, a compatible manifest and a controlled redeployment after its own qualification. The policy name has no current configuration key or enum. The existing `nifty-first` profile selects the NIFTY example.
+`SINGLE_UNDERLYING` names the preferred live deployment policy. This policy permits exactly one configured primary underlying, its spot and configured derivatives, and India VIX as shared market context. NIFTY remains the sole development and qualification scope. A future BANKNIFTY deployment uses the same artifacts, external configuration, a compatible manifest and a controlled redeployment after its own qualification. Both applications enforce the policy against the shared manifest. The `nifty-first` profile selects NIFTY and a bounded fixed provider cohort. In-cut live membership revisions remain a future versioned contract.
 
 Logical expiry/strike ownership stays independent of worker placement. The initial topology remains one active MBDC gateway, one QFAE shadow worker and opt-in PostgreSQL projection. The generic manifest, multi-underlying support and additional analytical workers remain available for separately qualified deployments. A second live gateway cannot share the same singleton ownership claim. Historical roles and datasets remain independent of the live policy.
 

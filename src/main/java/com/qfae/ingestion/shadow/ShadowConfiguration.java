@@ -75,6 +75,7 @@ class ShadowConfiguration {
                                    BrentImpliedVolatilitySolver solver, JdbcTemplate jdbc,
                                    MarketDataInstrumentClient instrumentClient,
                                    @Value("${qfae.shadow.restricted-live:false}") boolean restrictedLive,
+                                   @Value("${qfae.shadow.deployment-policy:GENERIC}") ScopedLiveUniverse.DeploymentPolicy deploymentPolicy,
                                    @Value("${qfae.shadow.chain-cuts-enabled:false}") boolean cutsEnabled,
                                    @Value("${qfae.shadow.chain-causal-enabled:false}") boolean causalEnabled,
                                    @Value("${qfae.shadow.reference-refresh-enabled:false}") boolean refreshEnabled,
@@ -95,6 +96,9 @@ class ShadowConfiguration {
         var routing = RoutingPlan.from(config.epoch(), config.partitions(), config.strikeBucketWidth(), config.placements());
         var references = new ReferenceSnapshot(config.references());
         routing.validateReferences(config.references());
+        if (!restrictedLive && deploymentPolicy != ScopedLiveUniverse.DeploymentPolicy.GENERIC) {
+            throw new IllegalArgumentException("SINGLE_UNDERLYING requires a restricted live manifest");
+        }
         if (restrictedLive != (config.liveScope() != null)) {
             throw new IllegalArgumentException("Restricted live profile and manifest scope must be selected together");
         }
@@ -102,8 +106,11 @@ class ShadowConfiguration {
             if (!cutsEnabled || !causalEnabled || !routing.exactDomains()) {
                 throw new IllegalArgumentException("Restricted live scope requires causal cuts and exact expiry routing");
             }
+            if (config.liveScope().deploymentPolicy() != deploymentPolicy) {
+                throw new IllegalArgumentException("Configured deployment policy disagrees with the pinned live manifest");
+            }
             config.liveScope().validate(config);
-            ScopedLiveUniverse.requireMatchingGateway(manifestDigest, instrumentClient.fetchLiveScope());
+            ScopedLiveUniverse.requireMatchingGateway(manifestDigest, instrumentClient.fetchLiveScope(), deploymentPolicy);
         }
         var topics = ShadowTopology.Topics.from(settings.namespace(), config.epoch());
         // Include state-shaping policies so inconsistent workers cannot share an active epoch.

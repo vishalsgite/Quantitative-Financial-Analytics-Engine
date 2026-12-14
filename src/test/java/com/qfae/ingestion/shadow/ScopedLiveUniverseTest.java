@@ -33,6 +33,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class ScopedLiveUniverseTest {
+    private static final ScopedLiveUniverse.DeploymentPolicy GENERIC = ScopedLiveUniverse.DeploymentPolicy.GENERIC;
     private static final Instant ANCHOR = Instant.parse("2026-03-02T05:00:00Z");
     @TempDir Path stateDirectory;
 
@@ -45,6 +46,69 @@ class ScopedLiveUniverseTest {
         assertThat(env.getProperty("qfae.shadow.restricted-live")).isEqualTo("true");
         assertThat(env.getProperty("qfae.runtime.legacy-enabled")).isEqualTo("false");
         assertThat(env.getProperty("qfae.shadow.chain-causal-enabled")).isEqualTo("true");
+    }
+
+    @Test
+    void singleUnderlyingRejectsDisabledShadowAndLegacyTriggers() {
+        var env = new org.springframework.mock.env.MockEnvironment()
+                .withProperty("qfae.shadow.deployment-policy", "SINGLE_UNDERLYING")
+                .withProperty("qfae.runtime.legacy-enabled", "false")
+                .withProperty("qfae.shadow.restricted-live", "true");
+        assertThatThrownBy(() -> ShadowDeploymentPreflight.validate(env)).hasMessageContaining("restricted shadow");
+        env.setProperty("qfae.shadow.enabled", "true");
+        ShadowDeploymentPreflight.validate(env);
+        env.setProperty("qfae.trigger.enabled", "true");
+        assertThatThrownBy(() -> ShadowDeploymentPreflight.validate(env)).hasMessageContaining("legacy processing disabled");
+    }
+
+    @Test
+    void sameShadowArtifactValidatesBankNiftyManifestAndRejectsWrongContextOrGatewayPolicy() throws Exception {
+        var market = new PerformanceMarket(ANCHOR, 1, 2, 3, 3, false, 400, true);
+        var bank = market.spots.getLast().binding();
+        var nifty = market.spots.getFirst().binding();
+        var vix = market.vix.binding();
+        var policy = ScopedLiveUniverse.DeploymentPolicy.SINGLE_UNDERLYING;
+        var scope = new ScopedLiveUniverse(Map.of("NIFTY BANK", bank.canonicalId()),
+                Map.of("INDIA VIX", vix.canonicalId()), true, policy);
+        var entries = market.manifest.entries().stream()
+                .filter(e -> e.binding().underlyingId().equals(bank.canonicalId())
+                        || e.binding().canonicalId().equals(vix.canonicalId()))
+                .map(e -> {
+                    var b = e.binding();
+                    if (b.product() != CanonicalObservation.Product.SPOT) return e;
+                    var renamed = new CanonicalObservation.Binding(b.canonicalId(), b.underlyingId(),
+                            b.provider(), b.providerToken(), b.exchange(), b.segment(),
+                            b.canonicalId().equals(vix.canonicalId()) ? "INDIA VIX" : "NIFTY BANK",
+                            b.product(), b.expiry(), b.strike(), b.side(), b.tickSize(), b.lotSize(), b.specVersion());
+                    return new ReferenceSnapshot.Entry(renamed, e.effectiveFrom(), e.effectiveTo(), e.knownAt(), e.expiresAt());
+                }).toList();
+        var manifest = new ReferenceSnapshot.Manifest(market.manifest.generation(), entries, market.manifest.sessions());
+        var cuts = market.cuts.stream().filter(cut -> cut.underlying().equals(bank.canonicalId())).toList();
+        var placements = market.plan.placements().entrySet().stream()
+                .filter(p -> p.getKey().underlyingId().equals(bank.canonicalId()))
+                .map(p -> new RoutingPlan.Placement(p.getKey(), p.getValue())).toList();
+        var config = new ShadowConfiguration.Deployment(market.plan.epoch(), market.plan.partitions(),
+                market.plan.strikeBucketWidth(), placements, manifest, Map.of(), cuts, List.of(), null, scope);
+        var json = ShadowFoundationTest.JSON;
+        var bytes = json.writeValueAsBytes(config);
+        var roundTrip = json.readValue(bytes, ShadowConfiguration.Deployment.class);
+        roundTrip.liveScope().validate(roundTrip);
+        var digest = MbdcObservationDecoder.digest(bytes);
+        ScopedLiveUniverse.requireMatchingGateway(digest, new UpstreamLiveScope(true, true, digest,
+                "SINGLE_UNDERLYING"), policy);
+        assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest,
+                new UpstreamLiveScope(true, true, digest, null), policy))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new ScopedLiveUniverse(Map.of("NIFTY BANK", bank.canonicalId(), "NIFTY 50", nifty.canonicalId()),
+                scope.context(), true, policy).validate(config)).hasMessageContaining("one primary");
+        assertThatThrownBy(() -> new ScopedLiveUniverse(scope.underlyings(),
+                Map.of("OTHER INDEX", vix.canonicalId()), true, policy).validate(config)).hasMessageContaining("INDIA VIX");
+        var reference = new ReferenceSnapshot(manifest);
+        var firstCut = cuts.getFirst().at(market.plan.epoch(), manifest.generation(), ANCHOR);
+        var expected = reference.cohort(firstCut, CanonicalObservation.Product.OPTION);
+        assertThat(expected).hasSize(6).allMatch(binding -> binding.underlyingId().equals(bank.canonicalId()));
+        assertThat(reference.cohort(firstCut, CanonicalObservation.Product.SPOT)).extracting(
+                CanonicalObservation.Binding::canonicalId).containsExactly(bank.canonicalId());
     }
 
     @Test
@@ -116,13 +180,13 @@ class ScopedLiveUniverseTest {
     @Test
     void gatewayMustBeActiveRestrictedAndPinnedToIdenticalManifestBytes() {
         String digest = "a".repeat(64);
-        ScopedLiveUniverse.requireMatchingGateway(digest, new UpstreamLiveScope(true, true, digest));
-        for (var mismatch : List.of(new UpstreamLiveScope(false, true, digest),
-                new UpstreamLiveScope(true, false, digest), new UpstreamLiveScope(true, true, "b".repeat(64)))) {
-            assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest, mismatch))
+        ScopedLiveUniverse.requireMatchingGateway(digest, new UpstreamLiveScope(true, true, digest, null), GENERIC);
+        for (var mismatch : List.of(new UpstreamLiveScope(false, true, digest, null),
+                new UpstreamLiveScope(true, false, digest, null), new UpstreamLiveScope(true, true, "b".repeat(64), null))) {
+            assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest, mismatch, GENERIC))
                     .isInstanceOf(IllegalStateException.class).hasMessageContaining("same restricted live manifest");
         }
-        assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest, null))
+        assertThatThrownBy(() -> ScopedLiveUniverse.requireMatchingGateway(digest, null, GENERIC))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -147,7 +211,7 @@ class ScopedLiveUniverseTest {
         var sql = mock(JdbcTemplate.class);
         assertThatThrownBy(() -> new ShadowConfiguration().shadowMarketState(settings, json,
                 new SimpleMeterRegistry(), new BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5), sql,
-                new MarketDataInstrumentClient(builder.build()), true, true, true, false,
+                new MarketDataInstrumentClient(builder.build()), true, GENERIC, true, true, false,
                 "", Duration.ofDays(7), Duration.ofMinutes(2), false))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("same restricted live manifest");
         verifyNoInteractions(sql);

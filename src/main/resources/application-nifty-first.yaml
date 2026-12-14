@@ -1,3 +1,4 @@
 qfae:
   shadow:
     restricted-live: true
+    deployment-policy: SINGLE_UNDERLYING

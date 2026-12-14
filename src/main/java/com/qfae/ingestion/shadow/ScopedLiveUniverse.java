@@ -12,11 +12,19 @@ import java.util.Set;
 import java.util.UUID;
 
 /** Startup check on the pinned private manifest. Source proof still covers every source partition. */
-record ScopedLiveUniverse(Map<String, UUID> underlyings, Map<String, UUID> context, boolean futures) {
+record ScopedLiveUniverse(Map<String, UUID> underlyings, Map<String, UUID> context, boolean futures,
+                          DeploymentPolicy deploymentPolicy) {
+    enum DeploymentPolicy { GENERIC, SINGLE_UNDERLYING }
+
+    ScopedLiveUniverse(Map<String, UUID> underlyings, Map<String, UUID> context, boolean futures) {
+        this(underlyings, context, futures, DeploymentPolicy.GENERIC);
+    }
+
     ScopedLiveUniverse {
         if (underlyings == null || context == null) {
             throw new IllegalArgumentException("Both underlying and shared-context maps are required");
         }
+        deploymentPolicy = deploymentPolicy == null ? DeploymentPolicy.GENERIC : deploymentPolicy;
         underlyings = Map.copyOf(underlyings);
         context = Map.copyOf(context);
         var symbols = new ArrayList<>(underlyings.keySet());
@@ -30,14 +38,21 @@ record ScopedLiveUniverse(Map<String, UUID> underlyings, Map<String, UUID> conte
         }
     }
 
-    static void requireMatchingGateway(String manifestDigest, UpstreamLiveScope gateway) {
+    static void requireMatchingGateway(String manifestDigest, UpstreamLiveScope gateway,
+                                       DeploymentPolicy policy) {
         if (gateway == null || !gateway.gateway() || !gateway.restricted()
-                || !manifestDigest.equals(gateway.manifestSha256())) {
+                || !manifestDigest.equals(gateway.manifestSha256())
+                || (gateway.deploymentPolicy() == null ? policy != DeploymentPolicy.GENERIC
+                        : !policy.name().equals(gateway.deploymentPolicy()))) {
             throw new IllegalStateException("The active MBDC gateway must use the same restricted live manifest");
         }
     }
 
     void validate(ShadowConfiguration.Deployment deployment) {
+        if (deploymentPolicy == DeploymentPolicy.SINGLE_UNDERLYING
+                && (underlyings.size() != 1 || !context.keySet().equals(Set.of("INDIA VIX")))) {
+            throw new IllegalArgumentException("SINGLE_UNDERLYING requires one primary and exactly INDIA VIX context");
+        }
         var active = Set.copyOf(underlyings.values());
         var anchors = new HashMap<>(underlyings);
         anchors.putAll(context);
@@ -45,13 +60,22 @@ record ScopedLiveUniverse(Map<String, UUID> underlyings, Map<String, UUID> conte
         var futureUnderlyings = new HashSet<UUID>();
         var tradable = new HashSet<UUID>();
         var domains = new HashSet<RoutingPlan.Domain>();
+        var providerTokens = new HashSet<Long>();
         for (var entry : deployment.references().entries()) {
             var binding = entry.binding();
-            tradable.add(binding.canonicalId());
+            boolean newCanonical = tradable.add(binding.canonicalId());
+            if (deploymentPolicy == DeploymentPolicy.SINGLE_UNDERLYING
+                    && (!newCanonical || !binding.provider().equals("kite")
+                            || !providerTokens.add(binding.providerToken()))) {
+                throw new IllegalArgumentException("Pinned cohort requires one unique Kite binding per canonical instrument");
+            }
             if (binding.product() == Product.SPOT) {
                 if (!binding.canonicalId().equals(binding.underlyingId())
                         || !binding.canonicalId().equals(anchors.get(symbol(binding.symbol())))) {
                     throw new IllegalArgumentException("Spot or shared context disagrees with restricted live scope");
+                }
+                if (deploymentPolicy == DeploymentPolicy.SINGLE_UNDERLYING && !binding.exchange().equals("NSE")) {
+                    throw new IllegalArgumentException("Pinned spot and India VIX require NSE bindings");
                 }
                 seenAnchors.add(binding.canonicalId());
                 continue;
