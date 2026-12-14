@@ -2,7 +2,7 @@
 
 ## Service topology and release boundary
 
-The platform plan puts quantitative analytics after MBDC and before Feature Engineering. Prediction, strategy and risk remain downstream responsibilities. The deployed engine selects canonical instruments through configuration, so NIFTY-first limits an instance's scope without changing the financial engine. The initial shape uses one MBDC gateway, one QFAE shadow worker and opt-in SQL projection with its own Kafka groups and database transactions. Historical backfill and research stay on separate MBDC roles. A revision-pinned QFAE historical runner is still future work. Additional workers share a compatible Kafka Streams application and immutable routing epoch once distributed qualification passes.
+The platform plan puts quantitative analytics after MBDC and before Feature Engineering. Prediction, strategy and risk remain downstream responsibilities. The deployed engine selects canonical instruments through configuration. The [single-underlying deployment policy](TECHNOLOGY_DECISIONS.md#single-underlying-deployment-policy) selects one primary and India VIX context. NIFTY is the only active development and qualification scope. The initial shape uses one MBDC gateway, one QFAE shadow worker and opt-in SQL projection with its own Kafka groups and database transactions. Historical backfill and research stay on separate MBDC roles. A revision-pinned QFAE historical runner is still future work. Additional workers share a compatible Kafka Streams application and immutable routing epoch once distributed qualification passes.
 
 ```mermaid
 flowchart LR

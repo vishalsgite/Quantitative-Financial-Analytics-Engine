@@ -1,5 +1,11 @@
 # Execution tracker
 
+## Single-underlying architecture review checkpoint
+
+Reviewed QFAE `3a859ef1eea4cb59f383c2f9bc19baaad0698c1e` and MBDC `46a9b2b5f48c0e658a97e78de4d4a7dd365aa1c4` against GitHub main. Adopted `SINGLE_UNDERLYING` as the initial deployment policy with exactly one primary and India VIX context. The existing NIFTY profile expresses that intent. Startup guard review found no independent singleton or India VIX policy validation. The synthetic BANKNIFTY configuration switch, automated cross-service preflight and all live qualification gates remain open. No production behavior changed.
+
+[Decision](../architecture/TECHNOLOGY_DECISIONS.md#single-underlying-deployment-policy) ? [End-to-end source and requirements review](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#single-underlying-end-to-end-review) ? [Operator preflight](../09-operations/CONFIGURATION_REFERENCE.md#single-underlying-deployment-preflight)
+
 ## Controlled live test gates
 
 The 3R restriction and shared-file preflight are implemented and verified on isolated tests. They do not establish provider readiness, continuous membership, complete eligible recovery or authority transfer. Begin the next implementation increment with the targeted fixtures and fixes below. Continue to the [controlled NIFTY runbook](../09-operations/CONFIGURATION_REFERENCE.md#controlled-nifty-market-data-test) only after the relevant gates are accepted.

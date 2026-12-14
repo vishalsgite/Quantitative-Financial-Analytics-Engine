@@ -2,6 +2,14 @@
 
 The current initial architecture is the [NIFTY-first Java decision](#102b2b3-initial-nifty-deployment-decision). Historical Rust, Flink, native and codec experiments below are comparative evidence and have no deployment or authority endorsement. The [current release ledger](../11-roadmap/EXECUTION_TRACKER.md#controlled-live-test-gates) owns status.
 
+## Single-underlying deployment policy
+
+`SINGLE_UNDERLYING` names the preferred live deployment policy. This policy permits exactly one configured primary underlying, its spot and configured derivatives, and India VIX as shared market context. NIFTY remains the sole development and qualification scope. A future BANKNIFTY deployment uses the same artifacts, external configuration, a compatible manifest and a controlled redeployment after its own qualification. The policy name has no current configuration key or enum. The existing `nifty-first` profile selects the NIFTY example.
+
+Logical expiry/strike ownership stays independent of worker placement. The initial topology remains one active MBDC gateway, one QFAE shadow worker and opt-in PostgreSQL projection. The generic manifest, multi-underlying support and additional analytical workers remain available for separately qualified deployments. A second live gateway cannot share the same singleton ownership claim. Historical roles and datasets remain independent of the live policy.
+
+[Operator preflight](../09-operations/CONFIGURATION_REFERENCE.md#single-underlying-deployment-preflight) ? [Source and requirements review](../quantitative-specification/IMPLEMENTATION_GAP_ANALYSIS.md#single-underlying-end-to-end-review)
+
 ## 10.2B.2B.3 initial NIFTY deployment decision
 
 Select the incumbent Java 21 applications and QFAE Kafka Streams EOS for the initial NIFTY 50, NIFTY futures/options and India VIX deployment design. Use one active MBDC gateway, one QFAE worker with configured exact-expiry placement, the existing SQL projector and separately bounded historical workers. Keep the multi-underlying and multi-worker configurations for expansion. Production activation requires the NIFTY release gates in the tracker.
