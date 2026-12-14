@@ -1,5 +1,7 @@
 # Performance architecture
 
+**Current interpretation.** These measurements are planning and diagnostic evidence. Sustained eligible Kafka and SQL capacity, live demand and complete eligible recovery are unqualified. The relevant NIFTY baseline is the 48-instrument synthetic sequence below. Use the [release gate tracker](../11-roadmap/EXECUTION_TRACKER.md#controlled-live-test-gates), rather than any of the former throughput targets, to decide what can be claimed.
+
 ## 10.2B.2B.3 NIFTY-first target
 
 Use one configured live gateway and one QFAE worker for the initial 48-instrument planning case. Retain exact-expiry reducers, private topic ownership and the independent PostgreSQL projector. The 48, 96, 240 and 480 source observations/s scenarios stand for 1, 2, 5 and 10 updates per active instrument on average. The 1,000/s tier stays as secondary headroom. No live sample was collected. [Initial scope](LIVE_DOMAIN_SCALING.md) · [Reproduction](TESTING_STRATEGY.md#102b2b3-nifty-first-verification)

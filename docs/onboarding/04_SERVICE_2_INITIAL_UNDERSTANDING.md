@@ -1,5 +1,7 @@
 # 04 Service 2 initial understanding
 
+This document preserves design and review history. Use the [current architecture](../architecture/CURRENT_ARCHITECTURE.md) for runtime and authority. Implemented sections retain their local source and verification links.
+
 **SOURCE VERIFIED** — Maven artifact `quantitative-financial-analytics-engine:0.0.1-SNAPSHOT`, Java 21 and Spring Boot 3.3.2. The extracted workspace has no Git metadata. Its commit, remote and branch are unavailable. Counted 199 production Java files with 22,905 physical lines (including blanks and comments), 46 test Java files and six Flyway migrations through V6. See [POM](../../pom.xml) and [configuration](../../src/main/resources/application.yaml).
 
 | Area | Existing structure and behavior |

@@ -1,5 +1,7 @@
 # Technology decisions and ADRs
 
+The current initial architecture is the [NIFTY-first Java decision](#102b2b3-initial-nifty-deployment-decision). Historical Rust, Flink, native and codec experiments below are comparative evidence and have no deployment or authority endorsement. The [current release ledger](../11-roadmap/EXECUTION_TRACKER.md#controlled-live-test-gates) owns status.
+
 ## 10.2B.2B.3 initial NIFTY deployment decision
 
 Select the incumbent Java 21 applications and QFAE Kafka Streams EOS for the initial NIFTY 50, NIFTY futures/options and India VIX deployment design. Use one active MBDC gateway, one QFAE worker with configured exact-expiry placement, the existing SQL projector and separately bounded historical workers. Keep the multi-underlying and multi-worker configurations for expansion. Production activation requires the NIFTY release gates in the tracker.

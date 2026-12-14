@@ -1,5 +1,24 @@
 # Current Service 2 architecture
 
+## Service topology and release boundary
+
+The platform plan puts quantitative analytics after MBDC and before Feature Engineering. Prediction, strategy and risk remain downstream responsibilities. The deployed engine selects canonical instruments through configuration, so NIFTY-first limits an instance's scope without changing the financial engine. The initial shape uses one MBDC gateway, one QFAE shadow worker and opt-in SQL projection with its own Kafka groups and database transactions. Historical backfill and research stay on separate MBDC roles. A revision-pinned QFAE historical runner is still future work. Additional workers share a compatible Kafka Streams application and immutable routing epoch once distributed qualification passes.
+
+```mermaid
+flowchart LR
+    K["Kite market data"] --> M["MBDC live gateway"]
+    M --> T["Canonical market-data topics"]
+    T --> L["QFAE legacy serving path"]
+    T --> S["NIFTY-first private shadow"]
+    M --> P["Authenticated manifest pin"]
+    P --> S
+    S --> D["Independent shadow SQL projection"]
+    H["MBDC historical role"] --> A["Archive and revision-pinned research reads"]
+    D -. "Future qualified contract" .-> F["Service 3 Feature Engineering"]
+```
+
+The legacy path remains the default external authority. The NIFTY-first shadow profile disables the legacy listeners and trigger for that instance. Private chain and contract revisions may be eligible for a recorded cut without being the published Service 3 contract. [Scope and release gates](../11-roadmap/EXECUTION_TRACKER.md) · [Deployment](../09-operations/CONFIGURATION_REFERENCE.md)
+
 ## Managed reference control and eligibility
 
 ```mermaid
@@ -59,7 +78,11 @@ flowchart LR
   X --> S["Shard input by explicit partition"]
   C --> S
   S --> O["Shard owner and changelog-backed state"]
-  O --> W["Cut worker, revision heads and bounded IV history"]
+  O --> A1["Automatic slot or explicit request"]
+  A1 --> B1["Read-committed causal proof"]
+  P --> B1
+  B1 --> W["Capture and exact-expiry reducer"]
+  O --> W
   W --> K["Transactional private chain and contract topics"]
   K --> Q["Separate read-committed SQL projections"]
   Q --> A["Policy-scoped as-of and observed-prefix reads"]

@@ -1,5 +1,26 @@
 # Execution tracker
 
+## Controlled live test gates
+
+The 3R restriction and shared-file preflight are implemented and verified on isolated tests. They do not establish provider readiness, continuous membership, complete eligible recovery or authority transfer. Begin the next implementation increment with the targeted fixtures and fixes below. Continue to the [controlled NIFTY runbook](../09-operations/CONFIGURATION_REFERENCE.md#controlled-nifty-market-data-test) only after the relevant gates are accepted.
+
+| Gate | Standing evidence | Required disposition before qualification |
+| --- | --- | --- |
+| Required mode and fields | Confirmed code/configuration interaction. MBDC requests FULL for core options/futures and can request QUOTE for extended options. Tradable QUOTE provides no exchange-wire timestamp, OI or depth. QFAE shadow retains unverified-clock dispositions and cannot treat that input as eligible for the affected cut. | Demonstrate the configured per-contract tier and packet kinds in a fixture, then verify selected mode and actual fields during approved observation. Review quote-to-wire-time, OI and depth policy explicitly. Preserve timestamp and missing-field rules. |
+| Dynamic selection vs pinned cohort | Confirmed different scopes. MBDC selects against current market and pinned permits. QFAE `ReferenceSnapshot.cohort` enumerates eligible manifest entries for the cut and exact expiry. The digest checks identical bytes at startup, not actual membership at each cut. | Reproduce additions, evictions, in-envelope ATM movement and exact-expiry rollover. Compare active/observed membership with expected analytics coverage. Keep missing contracts explicit. |
+| Cold-context reconnect | Risk requiring reproduction. Strict replay correctly filters saved rows against fresh selection. A temporarily skipped derivative can still have a saved ACTIVE/DISPATCHED row, so later reconciliation may consider it already enrolled. | Test disconnect followed by absent/stale spot context, a fresh spot, and return to scope. Require observable broker subscription write or an explicit re-enrollment outcome and a fresh eligible quote. |
+| Low-rate anomaly and throughput | The bounded 48/s synthetic W03 offer produced zero eligible quote outputs. 240/s produced eligible work and later drain, with 480/s overloaded. These are scoped observations and 1,000/s remains headroom rather than a proved or mandatory initial live rate. | Reproduce with consistent warm-up and phase metrics. Separate decode/route, cut/proof, Kafka eligible completion, and SQL visibility. Set an operating envelope from manually collected live demand and measured sustained eligible output. |
+| Eligible recovery | W04 replacement restored the worker in 48.27 s and corrected candles reconciled. Only 541/1,341 post-readiness obligations completed by bounded drain. | Verify restart recovery of routing and eligible outputs independently. No committed offsets, topic identities or data are reset. Real gateway takeover remains unqualified. |
+| Production and Service 3 authority | Legacy `analytics.*` still owns the external interface. NIFTY-first is private shadow and can produce locally eligible, unpromoted observations. | Select and version the downstream contract, prove replay and point-in-time eligibility, complete field/workload/recovery gates and obtain explicit authority approval. BANKNIFTY and multi-host qualification are later gates. |
+
+[Architecture decision](../architecture/TECHNOLOGY_DECISIONS.md#102b2b3-initial-nifty-deployment-decision) · [Offer and recovery evidence](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b3-nifty-first-target) · [3R implementation/test checkpoint](#prompt-102b2b3r-subscription-scope-remediation)
+
+## Prompt 10.2B.2B.3D documentation checkpoint
+
+- Verified the implementation baselines against GitHub main before editing. MBDC `cb5e529c6a3abe29613a2f9d4f4af99b328d6754` and QFAE `72f3c4ba29a64404dd459f996e96901275c61cbd`.
+- Consolidated current architecture, configuration and onboarding around the [documentation index](../README.md), [current architecture](../architecture/CURRENT_ARCHITECTURE.md), [data and event contracts](../architecture/DATA_AND_EVENT_CONTRACTS.md) and [controlled test runbook](../09-operations/CONFIGURATION_REFERENCE.md#controlled-nifty-market-data-test).
+- Recorded current publication authority and the six live test gates above. Checked local links and anchors, diagram syntax, selectable profile settings and Compose configuration. This phase was documentation-only and introduced no runtime evidence.
+
 ## Prompt 10.2B.2B.3R subscription scope remediation
 
 - [x] Verify the clean published baselines. QFAE `12204c9aeff750e79c6b58988adb084d7ba10aa8`. MBDC `b2b5e34951cbcc3914d86fb285443a07ee76c037`.

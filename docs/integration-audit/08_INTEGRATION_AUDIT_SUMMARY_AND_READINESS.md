@@ -1,8 +1,10 @@
 # 08 Integration audit summary and readiness
 
+This document preserves design and review history. Use the [current architecture](../architecture/CURRENT_ARCHITECTURE.md) for runtime and authority. Implemented sections retain their local source and verification links.
+
 **READY FOR PROMPT 3 WITH DOCUMENTED LIMITATIONS**
 
-Source audit used the local frozen MBDC commit `b71d687e99ec9f610468795cbdced3d20a46358e`, verified before inspection. Source path references to MBDC are pinned to that commit. Current S2 is the extracted `quantitative-financial-analytics-engine` tree. Git cannot report a commit or working-tree status for it. See [onboarding evidence](../onboarding/06_ONBOARDING_EVIDENCE_AND_OPEN_QUESTIONS.md).
+Source audit used the local frozen MBDC commit `b71d687e99ec9f610468795cbdced3d20a46358e`, verified before inspection. Source path references to MBDC are pinned to that commit. At the time of that audit, Service 2 was an extracted `quantitative-financial-analytics-engine` tree with no Git revision or working-tree status available. See [onboarding evidence](../onboarding/06_ONBOARDING_EVIDENCE_AND_OPEN_QUESTIONS.md).
 
 ## Coverage and conclusions
 
@@ -11,7 +13,7 @@ Source audit used the local frozen MBDC commit `b71d687e99ec9f610468795cbdced3d2
 | A Upstream inventory | Market-data payloads and consumer-facing historical/reference models traced from frozen source. Units and scale distinguished from data population. Live payload omits explicit provider fields and per-row quality status. [Inventory](01_UPSTREAM_DATA_INVENTORY.md) |
 | B Kafka | Structural compatibility for eligible v1 live tick/candle shapes. Identified identity, timestamp, null/default and correction gaps. Both lifecycle event families have deterministic IDs; manifest schema is v4. [Kafka](02_KAFKA_CONTRACT_AND_COMPATIBILITY.md) |
 | C–D Identity and time | Token binding loses upstream UUID. Current-master and latest-state selection are insufficient for replay. Preserve timestamp domains and availability separately. [Identity and time](03_INSTRUMENT_IDENTITY_AND_TEMPORAL_CONTRACT.md) |
-| E–F History and Dhan | Candle query/export supports scoped pinned revisions. Current S2 has a legacy token client only. Rolling history is mutable/snapshot-reporting, and one MAX(revision) outbox case can suppress archival changes. [History](04_HISTORICAL_DATA_INTEGRATION.md) |
+| E–F History and Dhan | Candle query/export supports scoped pinned revisions. The audited Service 2 tree had a legacy token client only. Rolling history is mutable/snapshot-reporting, and one MAX(revision) outbox case can suppress archival changes. [History](04_HISTORICAL_DATA_INTEGRATION.md) |
 | G–H Reference and corrections | Rates, corporate actions, membership, active master and calendar have usable interfaces with population caveats. Weight/spec-history reads are absent. Corrections need logical dedup, sequence and downstream invalidation. [Reference and correction](05_REFERENCE_DATA_AND_CORRECTION_CONTRACT.md) |
 | I Analytical readiness | Eligible live valuation, volatility, chain and quote analytics can use existing inputs with required contract checks. Historical quote-driven and exact-expiry rolling calculations lack required inputs. [Dependency matrix](06_ANALYTICAL_INPUT_DEPENDENCY_MATRIX.md) |
 | J Output | Contract traced below. [Gap register](07_SERVICE_2_INTEGRATION_GAP_REGISTER.md) |

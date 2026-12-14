@@ -1,5 +1,7 @@
 # Service 2 implementation roadmap
 
+Start with the [controlled live-test gates](../11-roadmap/EXECUTION_TRACKER.md#controlled-live-test-gates). The next implementation scope is targeted qualification of the selected NIFTY-first stack. Earlier batch plans and technology comparisons below retain their historical purpose. Service 3 handover, BANKNIFTY activation and multi-host rollout require separate qualification.
+
 ## 10.2B.2B.4 handover after the NIFTY-first decision
 
 1. Qualify the 10.2B.2B.3R restricted gateway with manual provider authentication. Use the existing singleton gateway and shared manifest pin. Compare enrolled instruments and Kafka identities with the pinned scope, and observe a real gateway recovery and ATM and expiry transition in controlled sessions. Keep separately deployed historical readers on their own role.

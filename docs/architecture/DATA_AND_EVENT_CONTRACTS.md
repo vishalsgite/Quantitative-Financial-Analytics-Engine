@@ -2,6 +2,16 @@
 
 ## Restricted live manifest preflight
 
+| Integration surface | Current contract |
+| --- | --- |
+| Source topics and keys | MBDC publishes `marketdata.ticks.normalized`, `marketdata.candles.1m`, `marketdata.candles.5m`, `marketdata.candles.15m` and `marketdata.candles.corrected` in the Java metadata/payload envelope. Producer key is the canonical UUID where resolved, otherwise the current Java provider-qualified `kite:<token>` compatibility key. QFAE admits supported schema versions and pins original topic ID, partition and offset. |
+| Event and knowledge time | Market time comes from qualified wire exchange evidence or the approved candle bucket. Receipt and publication remain distinct. The decoder can resolve for audit on fallback clocks but shadow quote eligibility requires `EXCHANGE_WIRE` provenance. Local observation knowledge time and observed consumer visibility are different coordinates. |
+| Sequencing and corrections | Per-partition committed progress and stable source identity survive repartition. The journal keys by upstream event UUID for deduplication. Sequenced authoritative candle corrections preserve original/revised values and exact bucket identity. Missing proof blocks certification. |
+| Data coverage | Required active quote fields depend on the calculation. Current gateway profile inherits mixed modes, so absence of OI, depth or exchange time is possible. The manifest lists reference eligibility, not actual provider subscriptions at each cut. |
+| Output and recovery | Legacy publishes external `analytics.*`. Private shadow Kafka emits chain and children under EOS; SQL projection independently checks observed prefixes and eligibility. A future Service 3 serving contract requires explicit approval, replay evidence and stable authority selection. |
+
+Service 1 considers the manifest scope a selection constraint. Service 2 continues to enforce calculation coverage. Both keep the original Kafka source contracts. [MBDC publisher and recovery contract](https://github.com/vishal-gite/market-data-service/blob/main/docs/06-api-contracts/DOWNSTREAM_INTEGRATION_CONTRACT.md#restricted-live-scope-pin)
+
 For `nifty-first`, QFAE accepts the pinned live scope only when authenticated `GET /api/v1/subscriptions/live-scope` on MBDC identifies the active restricted gateway and reports the SHA-256 of the same manifest bytes. This check precedes the SQL epoch pin and Streams startup. It conveys deployment agreement independently of provider authentication, source availability or the usual causal proof. ATM and exact-expiry changes inside the already pinned universe preserve the existing correction, market-time and knowledge-time guarantees. Outside that envelope, MBDC withholds the unpinned subscription target and QFAE continues to enforce declared completeness. Changes to the manifest require a coordinated gateway restart and new QFAE epoch. [Configuration](../09-operations/CONFIGURATION_REFERENCE.md#nifty-first-shadow-deployment)
 
 ## Automatic cut admission and retry

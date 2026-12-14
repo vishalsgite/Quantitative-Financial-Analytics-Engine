@@ -1,5 +1,7 @@
 # 03 MBDC frozen baseline
 
+This document preserves design and review history. Use the [current architecture](../architecture/CURRENT_ARCHITECTURE.md) for runtime and authority. Implemented sections retain their local source and verification links.
+
 **SOURCE VERIFIED** — [vishal-gite/market-data-service at b71d687e99ec9f610468795cbdced3d20a46358e](https://github.com/vishal-gite/market-data-service/tree/b71d687e99ec9f610468795cbdced3d20a46358e). The local Git object and checkout HEAD matched the specified commit. The tracked tree contains 736 main-module and 42 Flink-module Java production files. The last tracked migration is `V43__archive_manifest_promotion_retry.sql`. The product-owner-approved development freeze retains established packages, artifacts, topic names, paths and infrastructure identifiers. Deployment certification remains open.
 
 | Component | Role at the frozen baseline |

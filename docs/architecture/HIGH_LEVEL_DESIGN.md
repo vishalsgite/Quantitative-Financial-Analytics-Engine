@@ -1,5 +1,7 @@
 # Service 2 high-level design
 
+This document preserves design and review history. Use the [current architecture](CURRENT_ARCHITECTURE.md) for runtime and authority. Implemented sections retain their local source and verification links.
+
 The private analytical control plane coordinates periodic quote work by policy and slot. Stages still own their original market and reference data. Certified cuts continue through the existing capture, valuation and immutable parent/child projection path. [Admission contract](DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry)
 
 ```mermaid

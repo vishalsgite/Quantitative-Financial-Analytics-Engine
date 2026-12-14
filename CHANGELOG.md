@@ -1,5 +1,10 @@
 # Changelog
 
+## Prompt 10.2B.2B.3D documentation consolidation
+
+- Consolidate implemented financial behavior, shadow eligibility and the controlled NIFTY market-data checklist.
+- Retain separate verification gates for feed inputs, eligible recovery, sustained performance and production authority.
+
 ## Prompt 10.2B.2B.3R shared live scope
 
 - Require the active MBDC gateway to report the exact restricted manifest digest before QFAE pins its epoch or starts processing.

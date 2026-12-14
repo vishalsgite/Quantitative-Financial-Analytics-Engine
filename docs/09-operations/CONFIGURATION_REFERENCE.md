@@ -1,6 +1,24 @@
 # Existing configuration and verification
 
+## Configuration quick reference
+
+Defaults below come from the [base YAML](../../src/main/resources/application.yaml), [worker profile](../../src/main/resources/application-shadow-worker.yaml) and [startup validator](../../src/main/java/com/qfae/ingestion/shadow/ShadowConfiguration.java). Keep private contract identifiers, broker topic pins and credentials in the operator environment.
+
+| Setting | Default and intended use |
+| --- | --- |
+| Base/default profile | Legacy serves `analytics.*`; pricing defaults to BSM and legacy skew/trigger settings remain profile-specific. `nifty-first` includes `shadow-worker`, disables legacy live listeners and triggers, and enforces the restricted pin. |
+| `qfae.shadow.bootstrap-servers`, `namespace`, `manifest` | Brokers and manifest are required for shadow. Namespace default `qfae-shadow`; worker profile takes `KAFKA_BOOTSTRAP_SERVERS` and mounts `/etc/qfae/shadow-manifest.json` by default. |
+| `qfae.shadow.state-directory`, `threads` | Default `./.qfae-streams`; the worker profile uses `/var/lib/qfae/streams`. One Stream thread by default, 1–8 valid. Give every worker a distinct state directory. |
+| `qfae.shadow.quote-history`, `dedup-retention`, `topic-budget-bytes` | 32 rows per timeline (1–64), one hour (1 minute–2 days), and 4 GiB byte budget (minimum 1 MiB). Startup checks storage/retention and exact assignment under the named epoch. |
+| `qfae.shadow.bootstrap-from-earliest`, `source-topics` | Earliest bootstrap disabled by default. Topics default to normalized ticks, 1m/5m/15m candles and candle corrections. Use unique supported names and pinned topic IDs; follow the empty-input/retained-position checks. |
+| Manifest | `epoch`, `partitions`, `strikeBucketWidth`, `placements`, effective `references`, `topicIds`, `autoCuts`, optional `volatilityWindows` and `ivHistory`, and required `liveScope` for NIFTY-first. Exact expiry includes exchange, segment and UTC instant. Automatic cadence is 2–30 whole seconds. |
+| Reference and candle evidence | Refresh and candle-evidence are opt-in. Rate freshness defaults to 168 hours, lease to 2 minutes and refresh cadence to 15 seconds. The worker profile defaults reference acquisition off. Enable the intended roles explicitly and keep reference evidence aligned with each cut. |
+| External dependencies | `qfae.upstream.market-data-service.base-url` and `api-token` use `QFAE_MARKET_DATA_BASE_URL` and `QFAE_SERVICE1_API_TOKEN`. Use existing Spring datasource/Kafka/Redis keys. The manifest endpoint check precedes epoch pin and does not move source offsets. |
+| SQL projector | Opt in with `qfae.shadow.chain-projection-enabled=true` and set `qfae.shadow.chain-projection-topic` to the private chain topic ending in `.v2-chain`. The chain and contract readers use separate read-committed groups. |
+
 ## NIFTY-first shadow deployment
+
+Use the following [controlled test](#controlled-nifty-market-data-test) only after the targeted readiness prerequisites are met.
 
 Select `nifty-first` through `SPRING_PROFILES_ACTIVE` or set `QFAE_SHADOW_PROFILES=nifty-first` for the shadow-worker Compose file. The profile brings in `shadow-worker`, whose defaults enable causal cuts and disable legacy live processing. Mount a new private deployment manifest, supply its broker topic pins and prepare its epoch and state using the same procedure as for other exact-domain workers. Choose partitions, strike buckets, expiry placement and worker count independently of the logical scope. Keep the prior epoch and offsets available for rollback under the existing authority runbook.
 
@@ -12,7 +30,32 @@ Mount the same immutable file into MBDC using `docker-compose.nifty-first.yml` a
 
 For an ATM move or expiry transition already covered by the manifest, MBDC evaluates the current authenticated market context, instrument master and exact expiry and rechecks each selected provider token against its current canonical mapping. At the pinned expiry instant, MBDC stops selecting the old contract. Outside the pinned envelope, the gateway withholds the selected token and QFAE coverage can become incomplete. To expand the envelope, stage a new QFAE epoch and a matching MBDC file, stop the old shadow worker, follow the fenced gateway replacement procedure, then start QFAE against the new gateway pin. Unmapped observations remain terminal ineligible input while the full source prefix continues to account for them. The digest is a startup contract. Treat a gateway manifest change as a coordinated deployment and retain the live rollover and provider qualification on the checklist.
 
-### Automatic admission and recovery
+## Controlled NIFTY market-data test
+
+This is a future, owner-authorized market-data-only session. The selected topology is one restricted MBDC gateway, one QFAE shadow worker, Kafka and an independent PostgreSQL projector, with Redis and historical services in their existing roles. No order endpoints or automated broker login are part of the run.
+
+### Before opening the feed
+
+1. Review the [release ledger](../11-roadmap/EXECUTION_TRACKER.md#controlled-live-test-gates). Reproduce extended-mode field compatibility, dynamic membership and cold-context re-enrollment on fixtures. Agree how expected contracts, eligible revisions and incomplete obligations will be counted before setting thresholds. The prior 48/s zero-eligible case and partial W04 recovery remain candidate workloads.
+2. Build the pinned service images, provision isolated broker topics/groups, apply MBDC migrations and QFAE V1–V19, enable the private SQL projector, configure service URLs, storage and secret injection, and verify health and disk/retention budgets. Confirm that no incumbent gateway or shadow worker owns the target live epoch. Record intended application/group IDs and original offsets. Avoid concurrent provider, multi-underlying or performance experiments.
+3. From authoritative mappings and reference evidence, prepare one immutable shared manifest with NIFTY 50 and India VIX spot UUIDs, configured futures/options, exact effective expiry instants, strike bucket placement, reference/IV/window policies and topic UUID pins. Cover the intended ATM movement and roll boundary. Inspect the gateway and QFAE configuration and compare the SHA-256 of the mounted bytes. Do not copy real manifests or session values into the evidence bundle.
+
+### Start, observe and reconcile
+
+4. Start one restricted gateway with MBDC's Compose overlay. Wait for the V45 owner claim and the authenticated scope endpoint to report `gateway=true`, `restricted=true` and the agreed digest. The owner performs the existing Kite browser login manually if required. Do not invoke order routes. Reconcile after the first eligible spot tick if needed and capture the actual active/dispatched set plus observed per-instrument arrivals. Confirm no BANKNIFTY or unsupported identities traverse the live flow.
+5. Start QFAE with `QFAE_SHADOW_PROFILES=nifty-first` and the shared file. Verify its DB epoch pin, Streams readiness, projector group assignment, admitted session evidence and effective risk-free rate freshness before recording the observation window. Leave legacy serving authority and Service 3 consumption unchanged.
+6. Capture actual packet mode by instrument and verify exchange-time provenance, quote age, OI/volume and depth where required. Compare 2xx health and subscription ledger records with observed frames and Kafka source coordinates. Eligible quotes require actual timing evidence, so LTP or extended QUOTE packets may be insufficient for the expected calculation.
+7. Reconcile acknowledged source records, dispositions and required routes, certificate outcomes, eligible chain and same-revision child outputs, and SQL materialization/observed prefix. Count partial, withheld and missed obligations separately. Measure offer-window completion, drain, latency percentiles and sample sizes, lag, retries, CPU, memory, GC and state/IO. Record quote freshness, coherent-cut timing and projection visibility separately. The receipt ledger is not a forecast or full exchange-coverage guarantee.
+8. Observe a configured ATM transition and a coordinated reconnect. Check that old tokens leave and admissible current tokens, including those skipped while context was cold, receive fresh data. Check an expiry transition only when the window and evidence cover it. Record expected/actual active contracts, correction identity, gateway owner, source positions, restored-prefix continuity and eligible recovery. Report uncovered cases rather than forcing topics or offsets.
+
+### Stop and record
+
+9. Close the observation window and capture final offsets and covered obligations before stopping private readers. Drain projection separately, then stop the controlled gateway under the [MBDC fence and replacement procedure](https://github.com/vishal-gite/market-data-service/blob/main/docs/09-operations/RUNBOOKS.md#single-live-gateway-and-historical-replicas). Retain volumes, topics and offsets. Clear a gateway claim only for a separately authorized, externally fenced replacement.
+10. Store manifests, session details and raw data in the approved private location. Share only revision and policy hashes, sanitized operational outputs, bounded aggregate metrics and reproducible fixture descriptions. Keep failed, partial and unobserved gates open.
+
+## Automatic admission and recovery
+
+
 
 The existing whole-second `cadenceSeconds` policy accepts 2 through 30 seconds. The benchmark default remains 3. The private admission consumer reads at most four records at once. Automatic attempts have a three-second proof budget and at most four total attempts inside the original 25-second cut deadline. Broker calls receive the remaining proof budget, capped by the normal per-call limit. The wait is budget-aware, subject to OS scheduling and client return overhead. The retry cue can wait up to 600 ms within that budget for group progress before a fresh proof. Explicit requests retain their original deadline. Kafka publication has its own producer limits. The capture stage still checks expiry.
 
@@ -66,7 +109,7 @@ Deploy the `v2-contract` topic with the other private cut topics in a fresh shad
 
 Use a fresh isolated epoch. Pre-create and pin the added epoch topics cut-admit, cut-certified, cut-lifecycle, volatility-work and v2-realized with the same placement partition count and finite retention. Confine certified writes to the attestor and its own task fan-out.
 
-Enable qfae.shadow.chain-causal-enabled and submit the cut shape to cut-admit. The attestor runs on a separate bounded consumer and acknowledges admission after producer acknowledgement. This boundary is at least once. The task-owned downstream lifecycle is transactional. Incomplete attestation produces a durable disposition and falls back to ordinary partial handling if timely.
+Enable qfae.shadow.chain-causal-enabled and submit the cut shape to cut-admit. The attestor runs on a separate bounded consumer. The current implementation commits the outcome and consumed offset in one Kafka transaction. An incomplete proof records its lifecycle outcome without conferring causal eligibility. See [automatic admission and recovery](#automatic-admission-and-recovery).
 
 Manifest autoCuts entries specify underlying, exchange, segment, exact expiry, effective carry, optional quantity evidence and cadenceSeconds from 2 to 30. Eligible quote updates coalesce as optional owner-local dirty slots. volatilityWindows entries specify instrument, intraday timeFrame, 3 to 32 bars and nominal periodsPerYear. Accepted finalized/corrected candles queue bounded affected same-session windows. Apply V7 and V8 before starting the chain projection. Check cut-lifecycle for rejection, capacity, expiry and incomplete evidence.
 

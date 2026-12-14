@@ -1,5 +1,7 @@
 # Service 2 low-level design
 
+This document preserves design and review history. Use the [current architecture](CURRENT_ARCHITECTURE.md) for runtime and authority. Implemented sections retain their local source and verification links.
+
 The durable retry cue carries only one lagging position and is excluded from revision identity. `BrokerCutAttestor.Budget` bounds waits with both the wall deadline and a monotonic remaining-time guard. Retry-only polls can wait on monotonic group progression before resampling all required stages. `CausalCutControl.Admission` counts outputs as committed after Kafka acknowledges their transaction. [Evidence boundaries](PERFORMANCE_ARCHITECTURE.md#102b2b1-data-plane-isolation)
 
 `ShadowTopology.ShardOwner` selects a slot owner using the first configured route in the existing sorted expiry cohort. It uses the existing `dirty-chain-cuts-v1` changelog to remember the last admitted slot per configured policy. `CausalCutControl.Admission` owns one Kafka reader and producer, with one poll and broker proof in flight. `BrokerCutAttestor` validates the full broker partition set and checks stable ends in order. Per-cut policy, source proof and reference binding survive batching. The transaction includes the current admission consumer generation and excludes long-running proof collection. [Admission contract](DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry)
