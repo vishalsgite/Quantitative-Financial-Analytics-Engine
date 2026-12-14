@@ -1,5 +1,7 @@
 # AI onboarding
 
+For equivalent-work comparisons, read the [candidate boundaries](../architecture/TECHNOLOGY_DECISIONS.md#102b2b2c-equivalent-work-boundary) and [diagnostics](../architecture/TESTING_STRATEGY.md#102b2b2c-equivalent-work-diagnostics). Use eligible offer-window coverage to qualify throughput and keep component probes separate from broker and analytical durability evidence.
+
 For distributed workers, follow the [exact routing and proof](../architecture/LIVE_DOMAIN_SCALING.md#102b2b2b-implemented-ownership) and [deployment runbook](../09-operations/CONFIGURATION_REFERENCE.md#distributed-shadow-workers). Keep the full source, journal and context barriers. A proposed narrower upstream proof needs evidence covering every contributing partition.
 
 For domain placement or horizontal scaling, start with the [MBDC and QFAE ownership blueprint](../architecture/LIVE_DOMAIN_SCALING.md). Read the proof budget, deployment checks and scoped recovery tests before changing a routing manifest. Keep broker quotas, observed source rates, eligible analytical obligations and SQL projection progress distinct.

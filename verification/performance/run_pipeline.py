@@ -33,6 +33,8 @@ def settings():
                         help="prepare and pin an empty Streams group before enrolling workers")
     parser.add_argument("--exact-domains", action="store_true",
                         help="exercise exact expiry placement and shard-scoped proof")
+    parser.add_argument("--observation-codec", choices=["json", "smile"], default="json",
+                        help="benchmark-only codec for private journal, context and routed observation values")
     parser.add_argument("--mix", default="75,10,10,5")
     parser.add_argument("--hot-shard", action="store_true")
     parser.add_argument("--logging", choices=["default", "warn"], default="warn")
@@ -133,7 +135,7 @@ def main():
         print(f"B1_CONFIG workload={args.workload} rate={args.rate} warm_s={args.warm} steady_s={args.steady} "
               f"drain_s={args.drain} seed={args.seed} partitions={args.partitions} threads_per_worker={args.threads} "
               f"workers={args.workers} prepared={args.prepare_replicas} exact_domains={args.exact_domains} vix_every={args.vix_every} "
-              f"bucket_width={args.bucket_width} "
+              f"bucket_width={args.bucket_width} observation_codec={args.observation_codec} "
               f"expiries={args.expiries} strikes={args.strikes} skew={args.skew} hot_shard={args.hot_shard} "
               f"logging={args.logging} jfr={args.jfr} resource_sample_s={args.sample_interval} "
               f"sql={bool(args.jdbc)} restart_after_s={args.restart_after} runtime_recovery={args.runtime_recovery}", flush=True)

@@ -1,5 +1,29 @@
 # Testing and operational acceptance
 
+## 10.2B.2B.2C equivalent-work diagnostics
+
+Run the focused codec and fixed-cut checks with the optional test-only profile. Use a fresh output directory and the same classpath for both codec runs. The observer reads existing JSON progress and analytical results throughout.
+
+```text
+mvn -o -Pequivalent-work-codecs -Dbench.smile-test=true -Dtest=ExactDomainRoutingTest,PerformanceAccountingTest -Dmdep.includeScope=test -Dmdep.outputFile=<codec-classpath> dependency:build-classpath verify
+python verification/performance/run_pipeline.py --classpath-file <codec-classpath> --output <new-run-directory> --workload W03 --exact-domains --workers 1 --threads 1 --partitions 4 --expiries 3 --strikes 12 --bucket-width 400 --skew 50 --vix-every 97 --duplicate-every 53 --rate 150 --warm 4 --steady 20 --drain 38 --audit-state --observation-codec json
+python verification/performance/summarize_data_plane.py <json-run-directory> <smile-run-directory>
+```
+
+Repeat the launch with `--observation-codec smile` and then at 1,000/s for both codecs. The Smile recovery diagnostic used the same layout at 55/s with `--prepare-replicas --workload W04 --warm 5 --steady 90 --drain 40 --restart-after 7 --runtime-recovery --correction-every 211`. The launcher creates distinct loopback Kafka topics, groups and state directories. It never applies the codec to a serving profile.
+
+The practical 31-instrument pair used `--workload W01 --partitions 2 --expiries 2 --strikes 3 --rate 55 --warm 4 --steady 26 --drain 30`, retaining one worker and thread and exact domains. It ran without the optional state audit. Keep generator misses, eligible offer coverage, drain coverage and projection eligibility separate.
+
+For the 31-instrument hard-restart check, keep that layout and enable `--prepare-replicas --workload W04 --warm 5 --steady 90 --drain 40 --restart-after 7 --runtime-recovery --correction-every 211 --observation-codec smile --jdbc <disposable-loopback-qfae_chain_test-url>`. Record eligible coverage during offer and after restored readiness separately. Compare each settled SQL prefix head to market and knowledge cut order within its committed Kafka prefix, including a child that arrives late and closes an otherwise newer prefix.
+
+For the timeline probes, use the same QFAE test classpath and a Flink test classpath built offline from the pinned MBDC `flink-datalake/pom.xml` via Maven `dependency:build-classpath` with `-Dmdep.includeScope=test`. The runner exports canonical input objects and Java reference query results, then executes the Rust and Flink probes.
+
+```text
+python verification/performance/run_timeline_probes.py --qfae-classpath <codec-classpath> --flink-classpath <flink-test-classpath> --output <new-probe-directory>
+```
+
+Keep the generated canonical corpus and process logs local. Publish aggregate results, provenance and tested assertions. Flink operator state restoration and Rust file replay are component checks with a different durability boundary from the Kafka pipeline.
+
 ## 10.2B.2B.2B distributed verification
 
 Use `verification/performance/run_pipeline.py` with the isolated classpath and `--prepare-replicas`. Add `--exact-domains` to select the new private route shape. Keep the same source partitions, threads, cohort, rate, skew, seed and drain when changing worker count. The prepared profile checks disjoint real Kafka task assignments and commits zero positions only for stopped empty inputs. Both setup and worker processes use the production topology and runtime. Keep benchmark ports, scratch files and process logs local.

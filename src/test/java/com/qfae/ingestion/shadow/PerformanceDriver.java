@@ -682,20 +682,47 @@ final class PerformanceDriver {
         if (!chains.keySet().containsAll(sqlChains.keySet()) || !contracts.keySet().containsAll(sqlContracts.keySet())) {
             throw new IllegalStateException("Unexpected immutable SQL observation");
         }
+        Map<UUID, List<Seen<ContractCutObservation>>> byContract = new HashMap<>();
+        for (var seen : contracts.values()) {
+            byContract.computeIfAbsent(seen.event().contractId(), ignored -> new ArrayList<>()).add(seen);
+        }
+        var cutOrder = Comparator.comparing(ContractCutObservation::marketCut)
+                .thenComparing(ContractCutObservation::knowledgeCut);
         long prefixes = 0;
+        long olderArrivals = 0;
         for (var seen : contracts.values()) {
             var contract = seen.event();
             var chain = chains.get(contract.chainEventId());
             if (!contract.eligibleForPointInTime() || pendingChildren.contains(contract.eventId())
                     || pendingChain.contains(contract.chainEventId())) continue;
+            // The prefix query returns the latest cut within the prefix. A delayed older child may close it.
+            var withinPrefix = byContract.get(contract.contractId()).stream()
+                    .filter(child -> child.partition() == seen.partition() && child.offset() <= seen.offset()
+                            && child.event().calculationConfigHash().equals(contract.calculationConfigHash())).toList();
+            if (withinPrefix.stream().anyMatch(child -> pendingChildren.contains(child.event().eventId())
+                    || pendingChain.contains(child.event().chainEventId()))) continue;
+            var superseded = new HashSet<UUID>();
+            for (var child : withinPrefix) {
+                UUID predecessor = chains.get(child.event().chainEventId()).event().supersedesEventId();
+                if (predecessor != null) superseded.add(predecessor);
+            }
+            var ordered = withinPrefix.stream().map(Seen::event)
+                    .filter(child -> !superseded.contains(child.chainEventId())
+                            && chains.get(child.chainEventId()).key().equals(chain.key()))
+                    .sorted(cutOrder.reversed().thenComparing(child -> child.eventId().toString())).limit(2).toList();
+            Set<UUID> expected = new HashSet<>();
+            for (var head : ordered) {
+                if (cutOrder.compare(head, ordered.getFirst()) == 0) expected.add(head.eventId());
+            }
             var ids = jdbc.queryForList("SELECT event_id FROM shadow_contract_at_observed_prefix(?, ?, ?, ?, ?, ?)",
                     UUID.class, run.cuts().observations() + "|" + chain.key(), run.cuts().contracts(), seen.partition(),
                     seen.offset() + 1, contract.contractId(), contract.calculationConfigHash());
-            if (!ids.contains(contract.eventId())) throw new IllegalStateException("Observed-prefix mismatch at committed child");
+            if (!expected.equals(Set.copyOf(ids))) throw new IllegalStateException("Observed-prefix head differs from Kafka cut order");
+            if (!expected.contains(contract.eventId())) olderArrivals++;
             prefixes++;
         }
-        System.out.printf("B1_SQL_CHECK prefixes=%d remaining_chain=%d remaining_contract=%d%n",
-                prefixes, pendingChain.size(), pendingChildren.size());
+        System.out.printf("B1_SQL_CHECK prefixes=%d child_not_head=%d remaining_chain=%d remaining_contract=%d%n",
+                prefixes, olderArrivals, pendingChain.size(), pendingChildren.size());
     }
 
     private static void pace(long due) {

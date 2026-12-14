@@ -1,5 +1,32 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.2C equivalent-work experiments
+
+- [x] Verify clean local and GitHub main baselines. QFAE `ee554d00dd0dbd2643a679745c26c36b8b2fdb7b` and MBDC `4a492f0cfed4696dbb6f82ff4a271639339df5b0`.
+- [x] Recover the distributed 153-instrument trials and the prior allocation, processor and changelog profiles. Preserve the unqualified L1 disposition.
+- [x] Implement an isolated full-schema Smile candidate for private observations. Seven focused Maven checks passed, including an identical eligible fixed-cut output and contract revision comparison.
+- [x] Complete the 153-instrument matched W03 trials at 150/s and L1 and the 55/s Smile hard-worker restart trial. The binary codec reduced core value amplification by about 16%. No W03 case reached eligible offer-window completion. The restart verified route and candle-correction reconciliation with zero eligible quote coverage.
+- [x] Execute the shared full-schema timeline feasibility checks. Rust file replay and Flink keyed operator snapshot restoration matched all 459 reference queries. Neither candidate implemented equivalent Kafka or analytical publication.
+- [x] Compare all three independent numerical oracles against the accepted outputs.
+- [x] Complete the practical 31-instrument W01 pair. All 1,384 quote obligations in each trial were eligible by drain. Offer-window coverage was 1,257 for JSON and 1,283 for Smile.
+- [x] Complete 32 focused tests and the application build under the default profile. The optional codec profile passed seven separate fixed-cut and accounting checks.
+- [x] Reproduce the small-cohort SQL observer mismatch. All 24 late older children returned a newer head within their committed observed prefix. The benchmark now checks the expected cut and revision from the Kafka ledger. Serving SQL is unchanged.
+- [x] Complete the corrected small-cohort Smile recovery with the isolated PostgreSQL observer. Restore readiness took 45.14 s, both correction successors persisted, all 4,717 quote obligations were covered and all 318 checked SQL prefix heads matched Kafka.
+- [x] Record the measured comparison, reproduction commands and technology boundaries. The external evidence ZIP records the published revisions, logs and archive integrity.
+
+No serving profile selects an experimental mapper. MBDC is pinned. Final technology selection and any revised analytical eligibility contract remain outside this increment.
+
+L1 eligible throughput, long-running multi-host distribution, identical-cut replay across worker counts, MBDC gateway takeover and live subscription coverage, and production authority transition remain open. Prior partial remediation gates remain as recorded below. [Candidate matrix](../architecture/TECHNOLOGY_DECISIONS.md#102b2b2c-equivalent-work-boundary) · [Measurements](../architecture/PERFORMANCE_ARCHITECTURE.md#102b2b2c-equivalent-work-measurements)
+
+| Work package | Disposition | Verified boundary |
+| --- | --- | --- |
+| 1. Attribution | Partial | Paired Kafka value bytes, timers, queue/backlog, CPU, memory, GC and partition counts. Physical I/O, full EOS commit cost and state read amplification remain unisolated. |
+| 2. Decomposition | Source verified | Instrument preparation, paired legs, shared reference/context dependencies and coherent expiry publication are mapped. No independent eligible contract authority. |
+| 3. Candidates | Partial | A and B ran the Java/Kafka pipeline. C and D matched bounded timeline processing and restoration on the same corpus. E relies on existing native feasibility evidence. F has a source-verified split boundary. |
+| 4. Verification | Partial | Fixed-cut Java records matched. Matched practical and L1 trials established offer and drain behavior. Small-cohort Smile recovery passed with Kafka and PostgreSQL. Sustained L1 and cross-technology durable financial equivalence remain open. |
+| 5. Requirements | Preserved | Serving configuration, exact ownership, correction authority, historical separation and MBDC compatibility were retained. Existing operational gates remain open. |
+| 6. Handover | Comparison recorded | Matrix and reproduction are maintained in the linked documents. Technology selection remains 10.2B.2B.3. |
+
 ## Prompt 10.2B.2B.2B horizontal scaling
 
 - [x] Recover the previous worktree, verify both starting GitHub revisions and validate the 2A evidence archive. Starting QFAE `0d70fd74db4eba22ffb6f34eee9bf3ebaf47f955` and MBDC `785257ec08adb97628bc7aacd681244799f97bad`.

@@ -116,12 +116,24 @@ class ExactDomainRoutingTest {
         assertThat(frozenPublications(exact)).isEqualTo(frozenPublications(legacy));
     }
 
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = "bench.smile-test", matches = "true")
+    void frozenCutKeepsIdenticalFinancialOutputsAcrossPrivateCodecs() throws Exception {
+        var exact = new RoutingPlan("test", 1, BigDecimal.TEN, Map.of(early, 0));
+        assertThat(frozenPublications(exact, ShadowPerformance.observationWire("smile")))
+                .isEqualTo(frozenPublications(exact, JSON));
+    }
+
     private record Publications(ObjectNode chain, List<ContractCutObservation> contracts) {}
 
     private Publications frozenPublications(RoutingPlan layout) throws Exception {
+        return frozenPublications(layout, JSON);
+    }
+
+    private Publications frozenPublications(RoutingPlan layout, com.fasterxml.jackson.databind.ObjectMapper wire) throws Exception {
         var topics = ShadowTopology.Topics.from("qfae-shadow-domain-test", plan.epoch());
         var cuts = ShadowTopology.CutTopics.from("qfae-shadow-domain-test", plan.epoch());
-        try (var driver = driver(layout, topics, cuts)) {
+        try (var driver = driver(layout, topics, cuts, wire)) {
             var keys = Serdes.String();
             var bytes = Serdes.ByteArray();
             var input = driver.createInputTopic(cuts.certified(), keys.serializer(), bytes.serializer());
@@ -143,8 +155,14 @@ class ExactDomainRoutingTest {
     }
 
     private TopologyTestDriver driver(RoutingPlan layout, ShadowTopology.Topics topics, ShadowTopology.CutTopics cuts) {
+        return driver(layout, topics, cuts, JSON);
+    }
+
+    private TopologyTestDriver driver(RoutingPlan layout, ShadowTopology.Topics topics, ShadowTopology.CutTopics cuts,
+                                      com.fasterxml.jackson.databind.ObjectMapper wire) {
         var runtime = new ShadowTopology(JSON, cutReferences(EARLY), layout, topics,
-                Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry(), "domain-fixture", 8, Duration.ofMinutes(1));
+                Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry(), "domain-fixture",
+                8, Duration.ofMinutes(1), false, wire);
         var coordinator = new ChainCutCoordinator(new AlignedOptionValuation(
                 new BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5)));
         var topology = runtime.buildCuts(cuts, coordinator, List.of(), List.of(), true, TICKS);

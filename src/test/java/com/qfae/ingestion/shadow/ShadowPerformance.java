@@ -3,6 +3,8 @@ package com.qfae.ingestion.shadow;
 import static com.qfae.ingestion.shadow.ShadowFoundationTest.*;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qfae.pricing.iv.BrentImpliedVolatilitySolver;
 import com.qfae.pricing.service.AlignedOptionValuation;
 import com.zaxxer.hikari.HikariConfig;
@@ -183,12 +185,27 @@ public final class ShadowPerformance {
 
     private static Topology topology(Run run, PerformanceMarket market, ShadowConfiguration.Settings settings,
                                      SimpleMeterRegistry metrics, boolean audit) {
+        String codec = System.getProperty("bench.observation-codec", "json");
+        String fingerprint = CutIdentity.hash("performance-benchmark-v1", market.manifest, market.plan.epoch(), run.partitions());
+        if (!"json".equals(codec)) fingerprint = CutIdentity.hash(fingerprint, codec);
         return new ShadowTopology(JSON, market.reference, market.plan, run.topics(), Clock.systemUTC(), metrics,
-                CutIdentity.hash("performance-benchmark-v1", market.manifest, market.plan.epoch(), run.partitions()),
-                settings.quoteHistory(), settings.dedupRetention(), audit).buildCuts(run.cuts(),
+                fingerprint, settings.quoteHistory(), settings.dedupRetention(), audit, observationWire(codec)).buildCuts(run.cuts(),
                         new ChainCutCoordinator(new AlignedOptionValuation(
                                 new BrentImpliedVolatilitySolver(100, 1e-6, .0001, 5))),
                         market.cuts, market.volatility, true, false, INPUTS.toArray(String[]::new));
+    }
+
+    static ObjectMapper observationWire(String codec) {
+        if ("json".equals(codec)) return JSON;
+        if (!"smile".equals(codec)) throw new IllegalArgumentException("Unknown private observation codec");
+        try {
+            // Keep the codec dependency off the default test and serving classpaths.
+            var factory = (JsonFactory) Class.forName("com.fasterxml.jackson.dataformat.smile.SmileFactory")
+                    .getConstructor().newInstance();
+            return ShadowConfiguration.codec(new ObjectMapper(factory).findAndRegisterModules());
+        } catch (ReflectiveOperationException unavailable) {
+            throw new IllegalStateException("Build the test classpath with -Pequivalent-work-codecs", unavailable);
+        }
     }
 
     private static void prepareGroup(Run run, Admin admin) throws Exception {

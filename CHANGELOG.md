@@ -1,5 +1,12 @@
 # Changelog
 
+## Prompt 10.2B.2B.2C equivalent-work diagnostics
+
+- Compare JSON and a compact private observation encoding through the same isolated Kafka topology and fixed-cut validation.
+- Add full-schema timeline feasibility probes for Rust file replay and Flink keyed snapshot restoration.
+- Verify the PostgreSQL observer against the latest market and knowledge cuts in each committed Kafka prefix, including delayed children after recovery.
+- Record byte, eligible coverage and recovery results for technology selection. The serving mapper and authority stay on the existing contract.
+
 ## Prompt 10.2B.2B.2B exact-domain workers
 
 - Configure exact-expiry shard placements independently of logical analytical scope. Pin the epoch manifest in PostgreSQL.

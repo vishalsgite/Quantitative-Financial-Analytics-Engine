@@ -1,5 +1,43 @@
 # Technology decisions and ADRs
 
+## 10.2B.2B.2C equivalent-work boundary
+
+The experiment retains the 2B exact-domain manifest, Kafka EOS, reference binding and chain plus contract publication. The Smile variant changes the representation of full private journal, context and shard observation values, including routed quote timeline rows. Source payloads, progress, correction jobs, analytical commands and published output contracts stay in their existing formats. A distinct private epoch fingerprint prevents mixing codec state. The codec dependency is test-scoped and the serving factory uses JSON.
+
+| Candidate | Implemented boundary | Promotion evidence required |
+| --- | --- | --- |
+| A. Java and Kafka Streams | Reference topology and matched JSON trial at the same worker and broker limits. | Sustained eligible output and stable backlog at the declared rate. |
+| B. Compact Java data plane | Full-schema Smile in the existing broker topology. Uses the same owner state, history bounds and query implementation. | Repeat offer-window gains, qualify SQL and identical-cut restored replay, and account for codec CPU and physical broker/disk effects. An alternate internal wire version needs a separate shadow epoch. |
+| C. Rust data plane | Bounded quote timeline probe over canonical observations with a synced file and replay. | Kafka offset, transaction and state ownership, durable causal proofs, correction application, stable price and IV boundaries and eligible output remain required. |
+| D. Flink data plane | Keyed quote-history state and operator checkpoint/restore feasibility probe over the same canonical records. | Restore from a broker-backed task failure with input and output fencing, knowledge-time proofs, corrections and eligible financial outputs. Operator snapshots cover a smaller state boundary. |
+| E. Java and native kernels | Reuse the prior scalar and FFM measurements. The native prototypes have an unresolved narrow-time-value discrepancy. | Establish material end-to-end calculation cost first. Require stable boundary arithmetic and measure packing, copies and batched crossings. |
+| F. Instrument-local work and exact-expiry reducers | Preserve the existing instrument stores and expiry reducer. Internal preparation on eligible observations is a candidate for separate validation. | Bind prepared results to the final cut and dependency revisions. Independent publication would require an instrument attestation, withdrawal and serving contract. |
+
+Carry the compact Java candidate forward only for its measured byte benefit. The Rust and Flink probes narrow subsequent feasibility work. Language, framework and analytical authority decisions remain open for 10.2B.2B.3. [Measured limits](PERFORMANCE_ARCHITECTURE.md#102b2b2c-equivalent-work-measurements)
+
+Both timeline probes matched 459 Java reference selections over a common corpus of 1,838 full canonical observations across 153 instruments. The corpus has out-of-order quotes with separate market and knowledge clocks, a candle and a correction. Rust retained the full arbitrary-precision JSON values and repeated the selections after syncing and reopening its input log. The Flink 1.20.5 harness restored 1,025,823 bytes of keyed heap-backed operator state and checked the remaining selections. The Flink probe reused Java selection logic and preserved the original quote values in state. Neither probe processes authoritative corrections or publishes analytical results. The Rust file and Flink heap snapshot timings measure different work and do not rank either runtime.
+
+Maintenance estimates are low for the current reference implementation and low to medium for a qualified private codec on the same stack. A Rust owner is high effort until transactional recovery and independent numerical validation exist. A Flink data plane also adds cluster, checkpoint and connector operations. A hybrid adds ABI packaging and boundary validation to a measured hot kernel. An instrument/reducer split adds work lineage and cache coherence even with the same runtime, and adds contract and downstream migration work if publication semantics change. Keep A as the reference and B as an experimental transport candidate. C through F have no end-to-end performance ranking.
+
+### Analytical work and eligibility
+
+| Work | Required dependencies and usable separation |
+| --- | --- |
+| Quote shape, depth and local liquidity | One retained quote and its contract, price and quantity units, with freshness and usable depth. Basic shape calculations can run locally. Current contract publication inherits analytical chain eligibility. |
+| Instrument pricing, IV, Greeks and attribution | Exact contract and maturity, aligned spot or forward, rates, units, calculation policy, market and knowledge cuts and valuation history where needed. IV history policy and a corrected prior baseline can change later results. A locally prepared value remains internal under the existing contract. |
+| Paired CE/PE | Both legs at the same strike and exact maturity with compatible market context, carry, units and clock policy. Parity and paired forward require both legs. |
+| Exact expiry | Coherent membership, usable legs and coverage for PCR, Max Pain, strike aggregation, smile, skew and exposures. Preserve one reducer and atomic analytical children per parent revision. |
+| Underlying, cross expiry and shared context | Spot and futures maturity drive basis and carry. Term structure needs compatible eligible expiry constituents at the same cut and shared spot lineage. VIX retains its own identity. Calendar and rates retain their reference provenance. |
+
+The existing AlignedOptionValuation kernel accepts aligned per-instrument inputs, so calculation can be scheduled before the reducer when the inputs are already fixed. The reducer still decides completeness and revision authority and publishes parent and children atomically. Splitting calculation from publication supplies no additional eligible outputs under the existing contract. Match ChainCutAnalytics coverage, ChainCutCoordinator replay and ShadowChainProjection observed-prefix checks before measuring any further separation. [Numerical conventions](../quantitative-specification/MATHEMATICAL_SPECIFICATION.md)
+
+### Evidence required for selection
+
+1. Keep the exact-domain Java reference and replay one fixed source ledger across candidates. Verify source topic incarnation, retained inputs, reference revisions and exact eligibility, withdrawal and child relationships before comparing any rate. Hold the broker, database and total worker resources constant.
+2. Reproduce the upstream and capture wait evidence with processor diagnostics on and off. In the existing Java fixture, measure retained-history range visits and per-store reads under a frozen cut before proposing a timeline layout change. Use measured application work and independent broker/disk counters to separate payload reduction from service time.
+3. For a new stateful engine, start at the keyed state and durable progress boundary exercised by the probes. Require recovery at committed Kafka source positions and equivalent closed-prefix behavior on topic recreation, retained-record loss, ownership transfer and calendar, rate and candle corrections. Run both candidates through the same committed output and PostgreSQL observer at the practical rate before L1.
+4. Advance a split reducer or native batch only if frozen-cut work demonstrates material calculation cost. Prepared values must carry the exact dependency and policy identities of their eventual parent revision. A native batch must pass the narrow-time-value cases and all numerical oracles before application-level measurement.
+
 ## 10.2B.2B.2B exact-domain worker implementation
 
 Retain Kafka Streams EOS task ownership and the existing numerical kernels for this increment. Exact-expiry cohorts use configured shard placement, a fleet-wide PostgreSQL epoch fingerprint and scope-specific shard barriers. Full upstream barriers remain necessary under the current journal and shared-context routing contract. Compare runtime eligible completions and recovery before taking on a different processing framework. [Implemented ownership](LIVE_DOMAIN_SCALING.md#102b2b2b-implemented-ownership)

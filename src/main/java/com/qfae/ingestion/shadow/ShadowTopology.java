@@ -85,6 +85,7 @@ final class ShadowTopology {
     }
 
     private final ObjectMapper json;
+    private final ObjectMapper observationWire;
     private final MbdcObservationDecoder decoder;
     private final RoutingPlan plan;
     private final Topics topics;
@@ -114,7 +115,15 @@ final class ShadowTopology {
     ShadowTopology(ObjectMapper json, ReferenceSnapshot references, RoutingPlan plan, Topics topics,
                    Clock clock, MeterRegistry metrics, String fingerprint, int history, Duration dedupRetention,
                    boolean diagnosticTiming) {
+        this(json, references, plan, topics, clock, metrics, fingerprint, history, dedupRetention, diagnosticTiming, json);
+    }
+
+    // The serving factory uses the JSON constructor. The isolated benchmark supplies its own private wire mapper.
+    ShadowTopology(ObjectMapper json, ReferenceSnapshot references, RoutingPlan plan, Topics topics,
+                   Clock clock, MeterRegistry metrics, String fingerprint, int history, Duration dedupRetention,
+                   boolean diagnosticTiming, ObjectMapper observationWire) {
         this.json = json;
+        this.observationWire = observationWire;
         this.references = references;
         this.decoder = new MbdcObservationDecoder(json, references);
         this.plan = plan;
@@ -332,7 +341,8 @@ final class ShadowTopology {
         }
 
         void send(String sink, String key, Object value, long timestamp) {
-            context().forward(new Record<>(key, encode(value), timestamp), sink);
+            var mapper = value instanceof JournalEntry ? observationWire : json;
+            context().forward(new Record<>(key, encode(mapper, value), timestamp), sink);
         }
 
         void progress(String route, Coordinate upstream, Coordinate source, UUID observationId,
@@ -346,7 +356,7 @@ final class ShadowTopology {
         void route(List<RoutingPlan.Shard> shards, CanonicalObservation observation, Coordinate contextVersion, long ts) {
             if (shards.isEmpty()) return;
             var routed = new Routed(1, fingerprint, observation, contextVersion, coordinate());
-            byte[] payload = routeEncode.record(() -> encode(routed));
+            byte[] payload = routeEncode.record(() -> encode(observationWire, routed));
             for (var shard : shards) {
                 context().forward(new Record<>(plan.route(shard), payload, ts), stage + "-shards-v1");
             }
@@ -535,7 +545,7 @@ final class ShadowTopology {
                 prefixes.put("shard-input", coordinate().offset() + 1);
                 return;
             }
-            Routed routed = read(record.value(), Routed.class);
+            Routed routed = read(observationWire, record.value(), Routed.class);
             if (routed.version() != 1 || !fingerprint.equals(routed.planFingerprint())
                     || partition(topics.shards(), record.key(), record.value(), plan.partitions()) != coordinate().partition()) {
                 throw new IllegalStateException("Wrong shadow route epoch or partition");
@@ -1243,7 +1253,7 @@ final class ShadowTopology {
             var selected = new java.util.ArrayList<CanonicalObservation>();
             var baselines = new java.util.ArrayList<CanonicalObservation>();
             for (Binding binding : local) {
-                var selection = ShardQuoteStore.select(quotes, record.key() + "/" + binding.canonicalId(), json, binding,
+                var selection = ShardQuoteStore.select(quotes, record.key() + "/" + binding.canonicalId(), observationWire, binding,
                         cut.marketCut(), cut.knowledgeCut(), Duration.ofSeconds(5), Duration.ofMinutes(5));
                 var current = selection.current();
                 if (current == null) continue;
@@ -1280,7 +1290,7 @@ final class ShadowTopology {
         }
 
         private CanonicalObservation select(ChainCut cut, String route, Binding binding, KeyValueStore<String, byte[]> quotes) {
-            return ShardQuoteStore.select(quotes, route + "/" + binding.canonicalId(), json, binding, cut.marketCut(),
+            return ShardQuoteStore.select(quotes, route + "/" + binding.canonicalId(), observationWire, binding, cut.marketCut(),
                     cut.knowledgeCut(), Duration.ofSeconds(5), Duration.ZERO).current();
         }
 
@@ -1304,7 +1314,7 @@ final class ShadowTopology {
     }
 
     private CanonicalObservation journalObservation(byte[] bytes) {
-        JournalEntry entry = read(bytes, JournalEntry.class);
+        JournalEntry entry = read(observationWire, bytes, JournalEntry.class);
         if (entry.version() != 1 || !fingerprint.equals(entry.planFingerprint())) {
             throw new IllegalStateException("Wrong shadow journal epoch");
         }
@@ -1319,16 +1329,24 @@ final class ShadowTopology {
     }
 
     private byte[] encode(Object value) {
+        return encode(json, value);
+    }
+
+    private static byte[] encode(ObjectMapper mapper, Object value) {
         try {
-            return json.writeValueAsBytes(value);
+            return mapper.writeValueAsBytes(value);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cannot encode shadow data", e);
         }
     }
 
     private <T> T read(byte[] data, Class<T> type) {
+        return read(json, data, type);
+    }
+
+    private static <T> T read(ObjectMapper mapper, byte[] data, Class<T> type) {
         try {
-            return json.readValue(data, type);
+            return mapper.readValue(data, type);
         } catch (java.io.IOException e) {
             throw new IllegalStateException("Cannot restore or decode shadow data", e);
         }
