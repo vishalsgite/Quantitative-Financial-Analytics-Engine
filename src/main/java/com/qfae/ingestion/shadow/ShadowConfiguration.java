@@ -122,7 +122,7 @@ class ShadowConfiguration {
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (refreshEnabled) {
             if (!cutsEnabled || !causalEnabled) throw new IllegalArgumentException("Reference refresh requires causal cuts");
-            fingerprint = CutIdentity.hash(fingerprint, "managed-reference-v1", rateSeries);
+            fingerprint = CutIdentity.hash(fingerprint, "managed-reference-v2", rateSeries);
             if (routing.exactDomains()) {
                 fingerprint = CutIdentity.hash(fingerprint, "managed-reference-freshness", rateMaxAge, referenceLease);
             }

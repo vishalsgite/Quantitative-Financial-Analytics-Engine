@@ -951,12 +951,8 @@ final class ShadowTopology {
         private void enqueueDaily(String key, CanonicalObservation observation, VolatilityCutWork.Policy policy,
                                   Candle end, boolean correction) {
             var binding = observation.instrument();
-            String segment = switch (binding.segment()) {
-                case "NFO", "FNO", "NSE_FNO" -> "NSE_FNO";
-                case "EQ", "NSE_EQUITY" -> "NSE_EQUITY";
-                default -> null;
-            };
-            if (!"NSE".equals(binding.exchange()) || segment == null) return;
+            String segment = ExchangeSessionCalendar.forDailyWindow(binding);
+            if (segment == null) return;
             var suffix = candleKey("/" + binding.canonicalId(), binding, "ONE_DAY");
             var route = key.substring(0, key.length() - suffix.length());
             var ends = new java.util.ArrayList<Candle>();
@@ -967,7 +963,7 @@ final class ShadowTopology {
             } else ends.add(end);
             for (var last : ends) {
                 Instant known = clock.instant();
-                var date = last.bucketStartTime().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate();
+                var date = last.bucketStartTime().atZone(ExchangeSessionCalendar.MARKET_ZONE).toLocalDate();
                 var daily = new CandleEvidenceControl.DailyRequest(binding.canonicalId(), binding.provider(), segment, date,
                         last.bucketEndTime(), policy.bars(), known);
                 var job = new CandleEvidenceControl.Job(route, coordinate().partition(), fingerprint, null, daily);

@@ -10,7 +10,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -43,7 +42,7 @@ import org.springframework.web.client.RestClient;
 @ConditionalOnProperty(prefix = "qfae.shadow", name = {"enabled", "chain-cuts-enabled", "chain-causal-enabled",
         "reference-refresh-enabled"}, havingValue = "true")
 final class ShadowReferenceRefresh implements AutoCloseable {
-    private static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Kolkata");
+    private static final ZoneId MARKET_ZONE = ExchangeSessionCalendar.MARKET_ZONE;
     private final Clock clock = Clock.systemUTC();
     private final ShadowRuntime runtime;
     private final RestClient http;
@@ -376,17 +375,13 @@ final class ShadowReferenceRefresh implements AutoCloseable {
         }
         rate.continuous(boundary, rateSeries, maxRateAge);
         var expiryDate = scope.expiry().atZone(MARKET_ZONE).toLocalDate();
-        if (!"NSE".equals(scope.exchange()) || !List.of("NFO", "FNO", "NSE_FNO").contains(scope.segment())) {
+        var segment = ExchangeSessionCalendar.nseDerivatives(scope.exchange(), scope.segment());
+        if (segment == null) {
             throw new IllegalArgumentException("No supported reference calendar for configured scope");
         }
-        var expirySession = get("/api/v1/calendar/schedule/NSE_FNO?date={date}", expiryDate);
-        if (!expiryDate.toString().equals(expirySession.path("date").asText())
-                || !"NSE_FNO".equals(expirySession.path("segment").asText())
-                || !expirySession.path("isTradingDay").asBoolean()
-                || !scope.expiry().equals(expiryDate.atTime(LocalTime.parse(expirySession.path("tradingEnd").asText()))
-                        .atZone(MARKET_ZONE).toInstant())) {
-            throw new IllegalArgumentException("Reference calendar no longer supports the pinned expiry");
-        }
+        var calendar = get("/api/v1/calendar/evidence/{segment}/sessions?endDate={date}&knownBy={at}&count=1",
+                segment, expiryDate, boundary);
+        var expirySession = requireExpirySession(calendar, segment, scope.expiry(), boundary, indexScope(scope, boundary));
         var expected = deployment.references().entries().stream()
                 .filter(entry -> entry.binding().product() == CanonicalObservation.Product.OPTION)
                 .filter(entry -> scope.underlying().equals(entry.binding().underlyingId())
@@ -419,6 +414,46 @@ final class ShadowReferenceRefresh implements AutoCloseable {
             checkSpecification(specs.get(b.canonicalId()), b, boundary);
         }
         return new Evidence(rate, List.copyOf(specs.values()), expirySession, scope.carry());
+    }
+
+    private boolean indexScope(ChainCut.Automatic scope, Instant boundary) {
+        var live = deployment.liveScope();
+        if (live != null && live.deploymentPolicy() == ScopedLiveUniverse.DeploymentPolicy.SINGLE_UNDERLYING) return true;
+        return deployment.references().entries().stream().anyMatch(entry -> {
+            var binding = entry.binding();
+            return scope.underlying().equals(binding.canonicalId()) && binding.product() == CanonicalObservation.Product.SPOT
+                    && "NSE".equals(binding.exchange()) && "INDICES".equals(binding.segment())
+                    && !entry.knownAt().isAfter(boundary) && !entry.effectiveFrom().isAfter(boundary)
+                    && (entry.effectiveTo() == null || boundary.isBefore(entry.effectiveTo()));
+        });
+    }
+
+    static JsonNode requireExpirySession(JsonNode calendar, String segment, Instant expiry, Instant boundary,
+                                         boolean indexScope) {
+        var date = expiry.atZone(MARKET_ZONE).toLocalDate();
+        var sessions = calendar.path("sessions");
+        if (!"COMPLETE".equals(calendar.path("status").asText()) || !segment.equals(calendar.path("segment").asText())
+                || !date.toString().equals(calendar.path("endDate").asText()) || !sessions.isArray() || sessions.size() != 1) {
+            throw new IllegalArgumentException("No recorded session for the configured expiry");
+        }
+        // Retain the immutable session record. The request envelope's knownBy advances on each poll.
+        var day = sessions.path(0);
+        UUID.fromString(day.path("evidenceId").asText());
+        var start = Instant.parse(day.path("start").asText());
+        var end = Instant.parse(day.path("end").asText());
+        var recorded = Instant.parse(day.path("recordedAt").asText());
+        var published = day.path("publishedAt");
+        var cutoff = indexScope ? day.path("expiringIndexContractsEnd") : day.path("end");
+        if (!date.toString().equals(day.path("date").asText()) || !date.equals(start.atZone(MARKET_ZONE).toLocalDate())
+                || !List.of("REGULAR", "SPECIAL").contains(day.path("type").asText())
+                || day.path("sourceReference").asText().isBlank() || recorded.isAfter(boundary)
+                || (!published.isMissingNode() && !published.isNull() && Instant.parse(published.asText()).isAfter(recorded))
+                || !date.equals(end.minusNanos(1).atZone(MARKET_ZONE).toLocalDate())
+                || !start.isBefore(expiry) || expiry.isAfter(end) || !cutoff.isTextual()
+                || !expiry.equals(Instant.parse(cutoff.asText()))) {
+            throw new IllegalArgumentException("Recorded session does not support the pinned expiry");
+        }
+        return day;
     }
 
     private Rate exactRate(LocalDate date, Instant boundary) throws IOException {

@@ -78,8 +78,9 @@ class CandleEvidenceTopologyTest {
         }
     }
 
-    @Test
-    void automaticDailyWindowUsesFridayCloseAcrossVerifiedWeekendAndRevisesIt() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"NSE,NFO", "NFO,NFO-OPT"})
+    void automaticDailyWindowUsesFridayCloseAcrossVerifiedWeekendAndRevisesIt(String exchange, String segment) throws Exception {
         var dates = List.of(LocalDate.parse("2026-12-03"), LocalDate.parse("2026-12-04"), LocalDate.parse("2026-12-07"));
         var replacementDate = dates.getFirst().minusDays(1);
         var start = replacementDate.atTime(3, 45).toInstant(ZoneOffset.UTC);
@@ -87,15 +88,15 @@ class CandleEvidenceTopologyTest {
                 "CONTROLLED", CanonicalObservation.Product.SPOT, null, null, null, null, null, "fixture"),
                 start.minusSeconds(60), null, start.minusSeconds(60), null);
         var entries = List.of(spot, new ReferenceSnapshot.Entry(new CanonicalObservation.Binding(CALL, SPOT, "kite", 201,
-                "NSE", "NFO", "CONTROLLED", CanonicalObservation.Product.OPTION, EXPIRY, BigDecimal.valueOf(100),
+                exchange, segment, "CONTROLLED", CanonicalObservation.Product.OPTION, EXPIRY, BigDecimal.valueOf(100),
                 CanonicalObservation.Side.CE, new BigDecimal("0.05"), 1, "fixture"),
                 start.minusSeconds(60), null, start.minusSeconds(60), NOW.plus(Duration.ofDays(19))));
         var sessions = dates.stream().map(date -> {
             var open = date.atTime(3, 45).toInstant(ZoneOffset.UTC);
             long seconds = date.equals(dates.getLast()) ? 3600 : 22500;
-            return new ReferenceSnapshot.Session("NSE", "NFO", open, open.plusSeconds(seconds), start.minusSeconds(60));
+            return new ReferenceSnapshot.Session(exchange, segment, open, open.plusSeconds(seconds), start.minusSeconds(60));
         }).toList();
-        var replacementSession = new ReferenceSnapshot.Session("NSE", "NFO", start, start.plusSeconds(22500),
+        var replacementSession = new ReferenceSnapshot.Session(exchange, segment, start, start.plusSeconds(22500),
                 start.minusSeconds(60));
         var admittedSessions = new ArrayList<>(sessions);
         admittedSessions.addFirst(replacementSession);
@@ -118,6 +119,7 @@ class CandleEvidenceTopologyTest {
             assertThat(requests.getQueueSize()).isEqualTo(4);
             var job = JSON.readValue(requests.readValuesToList().getLast(), CandleEvidenceControl.Job.class);
             assertThat(job.daily().endDate()).isEqualTo(dates.getLast());
+            assertThat(job.daily().segment()).isEqualTo("NSE_FNO");
             evidence(responses, job, "UNAVAILABLE", null);
             assertThat(realized.isEmpty()).isTrue();
 

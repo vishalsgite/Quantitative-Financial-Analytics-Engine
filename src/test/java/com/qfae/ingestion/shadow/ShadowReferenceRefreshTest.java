@@ -67,6 +67,55 @@ class ShadowReferenceRefreshTest {
     }
 
     @Test
+    void expiryRequiresTheRecordedDayAndRejectsAnOperationalScheduleOrClosedDay() {
+        var marketZone = ExchangeSessionCalendar.MARKET_ZONE;
+        var date = CUT.atZone(marketZone).toLocalDate().plusDays(1);
+        var expiry = date.atTime(15, 30).atZone(marketZone).toInstant();
+        var json = ShadowFoundationTest.JSON;
+        var schedule = json.createObjectNode().put("segment", "NSE_FNO").put("date", date.toString())
+                .put("isTradingDay", true).put("tradingEnd", "15:30");
+        assertThatThrownBy(() -> ShadowReferenceRefresh.requireExpirySession(schedule, "NSE_FNO", expiry, CUT, false))
+                .isInstanceOf(IllegalArgumentException.class);
+        var evidence = recordedSession(date, expiry, CUT.minusSeconds(1));
+        assertThat(ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", expiry, CUT, false))
+                .isEqualTo(evidence.path("sessions").path(0));
+        assertThatThrownBy(() -> ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", expiry.plusSeconds(60), CUT, false))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", expiry, CUT.minusSeconds(2), false))
+                .isInstanceOf(IllegalArgumentException.class);
+        evidence.put("status", "UNAVAILABLE").putArray("sessions");
+        assertThatThrownBy(() -> ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", expiry, CUT, false))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void indexContractCutoffIsIndependentOfTheSegmentClose() {
+        var date = CUT.atZone(ExchangeSessionCalendar.MARKET_ZONE).toLocalDate().plusDays(1);
+        var cutoff = date.atTime(15, 30).atZone(ExchangeSessionCalendar.MARKET_ZONE).toInstant();
+        var close = cutoff.plusSeconds(900);
+        var evidence = recordedSession(date, close, CUT.minusSeconds(1));
+        assertThatThrownBy(() -> ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", close, CUT, true))
+                .isInstanceOf(IllegalArgumentException.class);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) evidence.path("sessions").path(0))
+                .put("expiringIndexContractsEnd", cutoff.toString());
+        assertThat(ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", cutoff, CUT, true)).isNotNull();
+        assertThat(ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", close, CUT, false)).isNotNull();
+        assertThatThrownBy(() -> ShadowReferenceRefresh.requireExpirySession(evidence, "NSE_FNO", close, CUT, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static com.fasterxml.jackson.databind.node.ObjectNode recordedSession(java.time.LocalDate date,
+                                                                                  Instant expiry, Instant recorded) {
+        var result = ShadowFoundationTest.JSON.createObjectNode().put("segment", "NSE_FNO")
+                .put("status", "COMPLETE").put("endDate", date.toString());
+        result.putArray("sessions").addObject().put("evidenceId", new UUID(0, 7).toString())
+                .put("date", date.toString()).put("type", "REGULAR").put("sourceReference", "fixture:recorded-session")
+                .put("start", date.atTime(9, 15).atZone(ExchangeSessionCalendar.MARKET_ZONE).toInstant().toString())
+                .put("end", expiry.toString()).put("recordedAt", recorded.toString());
+        return result;
+    }
+
+    @Test
     @EnabledIfSystemProperty(named = "qfae.chain.projection-test", matches = "true")
     void authenticatedReferenceRefreshPersistsAuthorityAndSchedulesScope() throws Exception {
         String url = System.getProperty("qfae.chain.jdbc-url", "");
@@ -88,13 +137,13 @@ class ShadowReferenceRefreshTest {
         Instant now = Instant.now();
         var date = now.atZone(marketZone).toLocalDate().plusDays(1);
         Instant expiry = date.atTime(15, 30).atZone(marketZone).toInstant();
-        var binding = new CanonicalObservation.Binding(option, underlying, "kite", 201, "NSE", "NFO",
+        var binding = new CanonicalObservation.Binding(option, underlying, "kite", 201, "NFO", "NFO-OPT",
                 "FIXTURE", CanonicalObservation.Product.OPTION, date, BigDecimal.TEN,
                 CanonicalObservation.Side.CE, new BigDecimal("0.05"), 25, "fixture");
         var manifest = new ReferenceSnapshot.Manifest("test", List.of(new ReferenceSnapshot.Entry(
                 binding, now.minusSeconds(3600), null, now.minusSeconds(3600), expiry)), List.of());
         var assumption = new ChainCut.Carry(0, 0, "unused", "fixture-yield", now.minusSeconds(3600), expiry, now.minusSeconds(3600));
-        var scope = new ChainCut.Automatic(underlying, "NSE", "NFO", expiry, assumption, null, 2);
+        var scope = new ChainCut.Automatic(underlying, "NFO", "NFO-OPT", expiry, assumption, null, 2);
         var deployment = new ShadowConfiguration.Deployment("reference", 1, BigDecimal.ONE, List.of(), manifest,
                 Map.of(), List.of(scope), List.of(), null, null);
         Path manifestFile = directory.resolve("deployment.json");
@@ -120,8 +169,8 @@ class ShadowReferenceRefreshTest {
                         .put("retrievalTimestamp", now.minusSeconds(900).toString())
                         .put("observationDate", selectedDate).put("effectiveDate", selectedDate);
                 response.put("availabilityStatus", "AVAILABLE").set("observation", reading);
-            } else if (path.contains("/calendar/")) {
-                response.put("date", date.toString()).put("segment", "NSE_FNO").put("isTradingDay", true).put("tradingEnd", "15:30");
+            } else if (path.equals("/api/v1/calendar/evidence/NSE_FNO/sessions")) {
+                response = recordedSession(date, expiry, now.minusSeconds(60));
             } else {
                 response.put("canonicalInstrumentId", option.toString()).put("provider", "KITE")
                         .put("providerInstrumentId", "201").put("tradingStatus", "ACTIVE").put("lotSize", 25)

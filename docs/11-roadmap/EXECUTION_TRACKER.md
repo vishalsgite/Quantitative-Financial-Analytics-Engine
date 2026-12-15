@@ -1,5 +1,26 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.3FR blocker verification
+
+Starting GitHub revisions match MBDC `5ac58a226857549302fb6d41baedafe3b036fefc` and QFAE `43d28e0bb16f1d7adf38115089125693fe3171f3`.
+The compatible MBDC release is `d70e6d48a941dd537be5a0ab41e6e4fc4d17a4c8`.
+
+| Finding | Disposition and evidence |
+| --- | --- |
+| FR-01 cold master | Confirmed. The cold parser activated the master but the existing annotation listener made zero registration calls. Cold sync now uses the same startup notification queue as warm load. The packaged cold fixture persisted 16 valid mappings and observed derivative specifications. Warm reload retained all 16 mappings. |
+| FR-02 provider venue | Confirmed. Kite returns NFO/NFO-OPT and NFO/NFO-FUT. An NFO-shaped managed test previously produced no admission. QFAE resolves these identities to the NSE_FNO calendar while preserving the original exact routing domains. The managed integration and calendar regressions now exercise this shape. |
+| FR-03 calendar path | Confirmed for derivatives and provider-shaped cash indices in daily dispatch. Managed reference had also accepted operational schedules with no verified knowledge boundary. It now requires recorded expiry evidence. MBDC V46 records the expiring-index cutoff separately from segment close. Daily cutoffs and correction processing continue to use recorded session windows. A daily bar truncated by a contract expiry remains a separate qualification case. |
+| Provider sentinel follow-up | Confirmed using the public 14 December master. Both benchmark rows had zero lot and tick, and all three NIFTY futures had zero strike. MBDC V47 permits zero for non-tradable canonical indices, and the CSV parser treats zero futures strike as absent. Tradable quantities remain strictly positive. |
+| 3F current SQL view | Two causes established from the retained SQL database. Reference acquisition was disabled and there were no heads or evidence. Independently, both logical scopes still belonged to the first epoch in the shared namespace. All 222 later eligible immutable chains failed the current scope gate. Registering a new epoch intentionally leaves the incumbent unchanged. Use a fresh private namespace or a separately approved transition. |
+
+QFAE UTC verification found 220 tests with 202 passed and 18 skipped. MBDC passed 47 focused regressions, including disposable PostgreSQL calendar and mapping tests. All three Decimal oracles matched the prior results. The 3F full MBDC suite and real Kafka recovery tests remain baseline evidence for unchanged paths.
+
+The fresh 15 December broker-free rehearsal used the packaged MBDC and QFAE apps, authenticated MBDC reference endpoints, isolated Kafka, PostgreSQL and a private namespace. The independent read-committed projection group ran in the QFAE JVM. Initially SQL showed two managed heads with active leases, two matching current chains and 12 eligible current contracts. Recorded closures withdrew both current chains and returned 12 explicit reference-unavailable contracts while immutable observations remained readable. Corrected session records restored both leases, both current chains and all 12 current contracts using two new evidence IDs. The drained run reconciled 19 complete, three partial and ten invalidated chain records and 192 child records, with no missing or mismatched parent revision. Kafka carried 816 normalized fixture ticks. An earlier interrupted fixture failed broker startup validation after resuming overnight and was left intact. The successful run used a new isolated broker and namespace. Independent projector interruption and a temporary Kafka outage remain P1, alongside the previous capacity, restart and broader financial-family gates.
+
+The session-date public Kite master responded without credentials on 15 December. It listed both benchmarks, three NIFTY futures and 118 paired strikes at each of the 15 and 22 December expiries. This inventories provider listings. The intended deployment still needs its selected contracts and canonical mappings in its own database, actual topic/changelog identities, approved continuous INR rate and yield, and recorded official session and expiry evidence. Do not open the feed with fixture evidence or an incumbent scope mismatch. The [controlled NIFTY runbook](../09-operations/CONFIGURATION_REFERENCE.md#controlled-nifty-market-data-test) defines the checks and manual authentication sequence.
+
+**Verdict: NOT READY — SPECIFIC BLOCKERS REMAIN.** The managed integration P0 passed on isolated infrastructure. The intended live manifest and approved reference inputs remain P0. Actual FULL-mode delivery and live coverage remain LIVE-ONLY.
+
 ## Prompt 10.2B.2B.3F dress rehearsal
 
 - Starting GitHub main matched both clean local trees. MBDC `8501bda6604c5778d736a47c53272d876911a2a6` and QFAE `8e3f86e450999e027003a7b524c2c8034a4c0e97`. The compatible MBDC release is `5ac58a226857549302fb6d41baedafe3b036fefc`.
