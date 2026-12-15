@@ -1,5 +1,51 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.3L-F.2 realized-volatility source certification
+
+The starting local and GitHub revisions matched MBDC `05da5cbde3919a0207252d92d24b6dc7b800e3f8` and QFAE `1c4bae25041c3f49ef3423399f3e42a43b2798d6`. MBDC remains the candle authority and requires no change for the broker-visible proof. The original QFAE shard selected valid inputs and the volatility worker calculated them, but the worker fixed eligibility to false and accepted no independent proof. The quote-only causal worker had no volatility entry point. SQL projection and publication authority were downstream of the eligibility decision. Three baseline intraday correction cases passed before the change.
+
+The new opt-in certifier independently reads the raw committed MBDC candle partitions and verifies pinned identities, zero-start retention, each exact source coordinate, and every sequence and before image of the selected candle windows. It also checks policy, canonical binding, provider, session, and exact cuts. Its certificate travels through a restricted private topic. The certifier commits the certificate or the unavailable disposition with its consumed offset. The worker retains the market cutoff, preserves the original observation boundary inside the calculation request, and makes the eligible successor available at its actual later certification boundary. The external authority stays with the existing legacy path. [Event contract](../architecture/DATA_AND_EVENT_CONTRACTS.md#realized-volatility-source-certification) · [Configuration](../09-operations/CONFIGURATION_REFERENCE.md#prompt-9-causal-control-and-live-volatility)
+
+### Retained evidence reconciliation
+
+| Replay population | Numerically complete | Missing coverage | Source certified and eligible |
+| --- | ---: | ---: | ---: |
+| Retained topology replay | 432 of 441 | 9 | 0 |
+| Separate retained Kafka-envelope replay | 434 of 443 | 9 | 0 |
+
+With certification configured, the bounded policy replays reproduced each population separately. All prior linked successors matched a predecessor. The 1m, 5m and 15m complete counts were 352, 65 and 15 in the first population and 354, 65 and 15 in the second. Each had three missing-coverage outcomes per timeframe. The local evidence archive records each outcome. The original two captures lack a contemporaneous source certificate across the original and reconstructed replay boundaries, so their historical eligibility stayed withheld. The original broker, databases, manifests and dispositions remained intact.
+
+### Prospective qualification and regression
+
+- The final isolated Kafka fixture yielded seven eligible records among 26 analytical revisions. Three were initial windows across 1m, 5m and 15m and four were corrected successors. A missing intermediate sequence withheld a previously eligible window and the completed chain restored eligibility. Restart retained the certifier's offsets and analytical lineage. An aborted source payload, open transaction, wrong topic identity, ordinary-work certificate, stale certificate and truncated source prefix all failed closed in the tested paths.
+- The prospective fixture independently checked the configured close-to-close, Parkinson, Garman–Klass and Rogers–Satchell annual variances and intraday realized variance. Yang–Zhang remains a daily-session estimator. The Batch 2, 3 and 4 Decimal oracle outputs matched the previous evidence.
+- The full QFAE UTC Maven run exercised 227 tests, including four existing Kafka runtime cases, two PostgreSQL projection tests and six managed-reference checks. It recorded 213 passes, 13 opt-out skips and one quote-proof fixture timeout on its broker timing budget. All eight quote-proof cases passed on focused retry. The completed coverage ledger totals 214 passes and 13 opt-out skips. Two earlier volatility fixture attempts stopped at the Kafka group restart timeout and at a certificate-injection assertion issued after stopping the listener. The final targeted Maven verify passed.
+- The read-only profile over 468 messages on the preserved disposable F.1 broker measured a 2.59 s cold sample, approximately 1.25 s calling-thread CPU and approximately 1.49 MB additional used JVM heap after GC. Five cached samples took 110–197 ms apiece, used 0–15.7 ms calling-thread CPU at the OS counter's resolution, and fetched no duplicate source records. Six samples made 45 broker calls, including the initial record polls. The final end-to-end regression measured six proof attempts, zero retries, 46 sampled broker calls, 27 source records read across the restart, a maximum 734 ms broker sample, a maximum 1.29 s from observation cut to certified worker output, and zero work offset lag at drain. These measurements cover small isolated fixtures. Matched concurrent quote-load and sustained live-capacity qualification remain open.
+
+### Acceptance dispositions
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| F2-AC01 | PASS | Baseline correction fixture and hard-coded descriptive output confirmed the blocker. |
+| F2-AC02 | PASS | Shared pinned broker metadata, deadline and transactional poll handling are reused. Candle lineage is independently checked. |
+| F2-AC03 | PASS | Fresh, read-committed raw source-prefix verification produced private certificates. |
+| F2-AC04 | PASS | Complete synthetic windows qualified at all three intraday timeframes. |
+| F2-AC05 | PASS | Invalid, stale, incomplete and conflicting inputs failed closed within the tested scope. |
+| F2-AC06 | PASS | Linked eligibility and correction successors preserved market cutoff and distinct later knowledge. |
+| F2-AC07 | PASS | Candle replacements recalculated linked analytical successors. |
+| F2-AC08 | PASS | An out-of-order sequence withheld the window and recovered upon receiving its predecessor. Redeliveries left logical lineage intact. |
+| F2-AC09 | PASS | The independent intraday estimator checks and all three Decimal output comparisons matched. |
+| F2-AC10 | PASS | The 441 and 443 historical obligations were reconciled in their respective replay populations. Each remains ineligible. |
+| F2-AC11 | NOT APPLICABLE to volatility SQL | The private volatility contract is Kafka-only. Existing chain and contract Kafka/SQL projection regressions passed. |
+| F2-AC12 | PASS | Same-epoch restart preserved committed work and revision linkage in the isolated broker fixture. |
+| F2-AC13 | PASS | Quote-proof retry, quote-derived numerical, chain and managed-reference regressions passed. |
+| F2-AC14 | PARTIAL | The bounded overhead, queue and latency measurements are available. No matched concurrent quote-load test was run. |
+| F2-AC15 | PASS | Certificates and results remain private, with shadow authority and controlled topic writes. |
+| F2-AC16 | PASS | Incumbent infrastructure and evidence were preserved. The candidate duplicate population was excluded. |
+| F2-AC17 | PASS | Source, regression evidence, documentation revision and sanitized reproducibility package accompany the published work. |
+
+Resume from the final GitHub revision and aggregate evidence package. Use the opt-in Kafka test and current runbook to reproduce the bounded prospective mechanism. Daily certification, production point-in-time volatility projection, live deployment and capacity, incumbent broker migration, archive materialization and Service 3 serving authority retain their separate release dispositions.
+
 ## Prompt 10.2B.2B.3L-F.1 persisted candle reconstruction
 
 The [qualification report](NIFTY_CANDLE_RECONSTRUCTION_QUALIFICATION.md) records the before-and-after comparison, acceptance matrix and test scope. On the isolated clone, all 4,800 closed candles matched the independent reconstruction from 300,628 accepted observations. MBDC published the implementation at `05da5cbde3919a0207252d92d24b6dc7b800e3f8`. The isolated broker delivered 436 linked corrections and 32 recovered closes. QFAE retained the original market cut on its linked volatility revisions and withheld feature eligibility. The retained dataset, broker and previous application state were preserved.

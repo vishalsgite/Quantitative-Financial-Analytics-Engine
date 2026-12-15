@@ -212,7 +212,7 @@ class ScopedLiveUniverseTest {
         assertThatThrownBy(() -> new ShadowConfiguration().shadowMarketState(settings, json,
                 new SimpleMeterRegistry(), new BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5), sql,
                 new MarketDataInstrumentClient(builder.build()), true, GENERIC, true, true, false,
-                "", Duration.ofDays(7), Duration.ofMinutes(2), false))
+                "", Duration.ofDays(7), Duration.ofMinutes(2), false, false))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("same restricted live manifest");
         verifyNoInteractions(sql);
         server.verify();

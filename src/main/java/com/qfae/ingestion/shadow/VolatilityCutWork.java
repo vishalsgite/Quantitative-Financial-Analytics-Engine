@@ -9,9 +9,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.List;
 import java.util.UUID;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.streams.processor.api.ContextualProcessor;
 import org.apache.kafka.streams.processor.api.ProcessorContext;
 import org.apache.kafka.streams.processor.api.Record;
@@ -20,6 +22,8 @@ import org.apache.kafka.streams.state.WindowStore;
 /** Existing volatility kernels run outside shard admission on immutable selected candle inputs. */
 final class VolatilityCutWork extends ContextualProcessor<String, byte[], String, byte[]> {
     static final String REVISIONS = "live-volatility-revisions-v2";
+    static final int WORK_LIMIT = 192 * 1024;
+    private static final int CERTIFIED_WORK_LIMIT = WORK_LIMIT + 32 * 1024;
     static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Kolkata");
     record Policy(UUID instrument, String timeFrame, int bars, double periodsPerYear) {
         Policy {
@@ -59,24 +63,28 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
     record Evidence(int sequence, String digest, boolean conflicting) {}
     record Head(Instant knownAt, UUID eventId, UUID revisionId, Map<String, Evidence> evidence, Instant calendarRecordedAt,
                 Instant calendarKnownBy, List<UUID> calendarEvidence, List<PointInTimeVolatility.Slot> dailySlots,
-                boolean calendarUnavailable) {}
+                boolean calendarUnavailable, boolean eligible, Instant publishedKnowledge) {}
     record Envelope(int schemaVersion, String eventType, String authority, String logicalKey, UUID eventId,
                     UUID revisionId, UUID supersedesEventId, Instant cutoffAt, Instant knowledgeCut,
                     Instant calculatedAt, Instant durablyAvailableAt, boolean eligibleForPointInTime,
                     String referenceSnapshotId, String formulaVersion, String calculationConfigHash,
                     String topologyEpoch, List<ChainCutAnalytics.Input> inputs, PointInTimeVolatility.Result payload,
-                    PointInTimeVolatility.Coverage coverage, List<UUID> calendarEvidence) {}
+                    PointInTimeVolatility.Coverage coverage, List<UUID> calendarEvidence,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    VolatilitySourceAttestor.Prefix sourcePrefix) {}
 
     private final ObjectMapper json;
     private final Clock clock;
     private final MeterRegistry metrics;
+    private final String certifiedTopic;
     private final PointInTimeVolatility calculation = new PointInTimeVolatility();
     private WindowStore<String, byte[]> revisions;
 
-    VolatilityCutWork(ObjectMapper json, Clock clock, MeterRegistry metrics) {
+    VolatilityCutWork(ObjectMapper json, Clock clock, MeterRegistry metrics, String certifiedTopic) {
         this.json = json;
         this.clock = clock;
         this.metrics = metrics;
+        this.certifiedTopic = certifiedTopic;
     }
 
     @Override
@@ -91,46 +99,100 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
     }
 
     private void apply(Record<String, byte[]> record) {
-        Intent work;
+        var source = context().recordMetadata().orElseThrow();
+        boolean certifiedInput = source.topic().equals(certifiedTopic);
+        Intent work = null;
+        VolatilitySourceAttestor.Prefix prefix = null;
         try {
-            work = record.value() == null || record.value().length > 192 * 1024 ? null
-                    : json.readValue(record.value(), Intent.class);
-        } catch (IOException | IllegalArgumentException invalid) {
+            if (record.value() != null && record.value().length <= (certifiedInput ? CERTIFIED_WORK_LIMIT : WORK_LIMIT)) {
+                if (certifiedInput) {
+                    var certified = json.readValue(record.value(), VolatilitySourceAttestor.CertifiedWork.class);
+                    work = certified.work();
+                    prefix = certified.sourcePrefix();
+                } else work = json.readValue(record.value(), Intent.class);
+            }
+        } catch (IOException | RuntimeException invalid) {
             work = null;
         }
         var proof = work == null || work.request() == null ? null : evidence(work);
-        if (proof == null || !work.key().equals(record.key())) {
-            var source = context().recordMetadata().orElseThrow();
+        if (proof == null || !work.key().equals(record.key()) || certifiedInput && !validPrefix(work, proof, prefix)) {
             var position = new ShadowTopology.Coordinate(source.topic(), source.partition(), source.offset());
             String id = CutIdentity.id("rejected-volatility-work", position).toString();
             context().forward(new Record<>(id, encode(new ShadowTopology.CutLifecycle(id, "volatility", "REJECTED",
                     "INVALID_WORK", position)), record.timestamp()), "volatility-lifecycle-v1");
             return;
         }
-        var request = work.request();
-        long window = request.marketCut().toEpochMilli();
+        long window = work.request().marketCut().toEpochMilli();
         var existing = revisions.fetch(record.key(), window);
         var past = existing == null ? null : read(existing);
         if (work.incompleteCalendar() && (past == null || !contradicts(work, past))) return;
-        if (past != null && !advances(past, work, proof)) return;
+        if (past == null || advances(past, work, proof)) {
+            past = publish(record, work, proof, past, null);
+        }
+        if (prefix != null && !past.eligible() && past.evidence().equals(proof)
+                && !past.knownAt().isAfter(work.request().knowledgeCut())) {
+            publish(record, work, proof, past, prefix);
+        }
+    }
+
+    private boolean validPrefix(Intent work, Map<String, Evidence> evidence, VolatilitySourceAttestor.Prefix prefix) {
+        var request = work.request();
+        if (prefix == null || prefix.sampledAt() == null || prefix.certifiedAt() == null
+                || prefix.sampledAt().isBefore(request.knowledgeCut()) || prefix.certifiedAt().isBefore(prefix.sampledAt())
+                || prefix.certifiedAt().isAfter(clock.instant())
+                || prefix.certifiedAt().isAfter(request.knowledgeCut().plus(VolatilityCertificationControl.WORK_AGE))
+                || prefix.revisionChainDigest() == null || !prefix.revisionChainDigest().matches("[0-9a-f]{64}")
+                || request.basis() != PointInTimeVolatility.Basis.ADJACENT_INTRADAY
+                || request.expected().size() < 3 || request.expected().size() != evidence.size() || !work.disputes().isEmpty()
+                || prefix.fences().size() > BrokerCutAttestor.MAX_PROOF_PARTITIONS) return false;
+        var partitions = new HashSet<TopicPartition>();
+        boolean corrections = false;
+        for (var fence : prefix.fences()) {
+            if (fence.topic() == null || fence.partition() < 0 || fence.topicId() == null || fence.topicId().isBlank()
+                    || fence.retainedStart() != 0 || fence.stableEndExclusive() < 0
+                    || !partitions.add(fence.coordinate())) return false;
+            corrections |= fence.topic().equals(VolatilitySourceAttestor.CORRECTIONS);
+        }
+        return corrections && work.candles().stream().allMatch(observation -> {
+            var source = observation.source();
+            return source.offset() >= 0 && prefix.fences().stream().anyMatch(fence -> fence.topic().equals(source.topic())
+                    && fence.partition() == source.partition() && source.offset() < fence.stableEndExclusive());
+        });
+    }
+
+    private Head publish(Record<String, byte[]> record, Intent work, Map<String, Evidence> proof, Head past,
+                         VolatilitySourceAttestor.Prefix prefix) {
+        var request = work.request();
         boolean disputed = proof.values().stream().anyMatch(Evidence::conflicting);
         var result = disputed ? PointInTimeVolatility.conflicting(request) : calculation.calculate(request, work.candles());
+        if (prefix != null && result.status() != PointInTimeVolatility.Status.COMPLETE) return past;
         var inputs = work.candles().stream().map(ChainCutAnalytics.Input::of).toList();
         String config = work.policy();
         UUID revision = work.calendarEvidence().isEmpty() ? CutIdentity.id("realized-revision-v2", config, result, proof)
                 : CutIdentity.id("realized-daily-revision-v1", config, result, proof, work.calendarEvidence());
-        if (past != null && past.revisionId().equals(revision)) return;
+        if (prefix != null) revision = CutIdentity.id("realized-certified-revision-v1", revision, prefix.revisionChainDigest());
+        if (past != null && past.revisionId().equals(revision)) return past;
         UUID event = CutIdentity.id("realized-shadow-v1", work.epoch(), revision);
+        Instant knowledge = prefix == null ? request.knowledgeCut() : prefix.certifiedAt();
+        if (past != null && past.publishedKnowledge() != null && past.publishedKnowledge().isAfter(knowledge)) {
+            knowledge = past.publishedKnowledge();
+        }
         var envelope = new Envelope(2, "REALIZED_VOLATILITY", "SHADOW", record.key(), event, revision,
-                past == null ? null : past.eventId(), request.marketCut(), request.knowledgeCut(), clock.instant(),
-                null, false, request.referenceGeneration(), result.formulaVersion(), config, work.epoch(), inputs,
-                result, result.coverage(), work.calendarEvidence().isEmpty() ? null : work.calendarEvidence());
+                past == null ? null : past.eventId(), request.marketCut(), knowledge, clock.instant(),
+                null, prefix != null, request.referenceGeneration(), result.formulaVersion(), config, work.epoch(), inputs,
+                result, result.coverage(), work.calendarEvidence().isEmpty() ? null : work.calendarEvidence(), prefix);
         context().forward(new Record<>(record.key(), encode(envelope), record.timestamp()), "volatility-shadow-v2");
         var dailySlots = work.incompleteCalendar() ? past.dailySlots()
                 : work.calendarRecordedAt() == null ? null : request.expected();
-        revisions.put(record.key(), encode(new Head(request.knowledgeCut(), event, revision,
+        var head = new Head(request.knowledgeCut(), event, revision,
                 work.incompleteCalendar() ? past.evidence() : proof, work.calendarRecordedAt(),
-                work.calendarKnownBy(), work.calendarEvidence(), dailySlots, work.incompleteCalendar())), window);
+                work.calendarKnownBy(), work.calendarEvidence(), dailySlots, work.incompleteCalendar(), prefix != null, knowledge);
+        revisions.put(record.key(), encode(head), request.marketCut().toEpochMilli());
+        if (prefix != null) {
+            metrics.counter("qfae.shadow.volatility.certified.outputs").increment();
+            metrics.timer("qfae.shadow.volatility.certified.output.delay").record(Duration.between(request.knowledgeCut(), clock.instant()));
+        }
+        return head;
     }
 
     private boolean contradicts(Intent work, Head past) {
@@ -179,7 +241,7 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
         return true;
     }
 
-    private static Map<String, Evidence> evidence(Intent work) {
+    static Map<String, Evidence> evidence(Intent work) {
         var request = work.request();
         if (request.basis() == PointInTimeVolatility.Basis.SUCCESSIVE_TRADING_SESSIONS
                 && (work.calendarEvidence().size() < request.expected().size() || work.calendarEvidence().size() > 64

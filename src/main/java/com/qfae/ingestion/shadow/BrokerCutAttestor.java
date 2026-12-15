@@ -31,6 +31,15 @@ final class BrokerCutAttestor {
     private final MeterRegistry metrics;
     record ProgressHint(String topic, int partition, String topicId, long committedNext) {}
 
+    static final class TopicEvidenceUnavailable extends IllegalStateException {
+        final String disposition;
+
+        TopicEvidenceUnavailable(String disposition, String message) {
+            super(message);
+            this.disposition = disposition;
+        }
+    }
+
     static final class PrefixPending extends IllegalStateException {
         final ProgressHint hint;
 
@@ -376,13 +385,15 @@ final class BrokerCutAttestor {
         return new PrefixPending("Application group has unapplied visible input", hint);
     }
 
-    private List<TopicPartition> partitions(Admin admin, List<String> names, Budget budget) throws Exception {
+    List<TopicPartition> partitions(Admin admin, List<String> names, Budget budget) throws Exception {
         var descriptions = timed("topic_metadata", () -> budget.await(admin.describeTopics(names).allTopicNames()));
-        if (!descriptions.keySet().equals(Set.copyOf(names))) throw new IllegalStateException("Incomplete topic metadata");
+        if (!descriptions.keySet().equals(Set.copyOf(names))) {
+            throw new TopicEvidenceUnavailable("INCOMPLETE_TOPIC_METADATA", "Incomplete topic metadata");
+        }
         var partitions = new ArrayList<TopicPartition>();
         for (var entry : descriptions.entrySet()) {
             if (!entry.getValue().topicId().toString().equals(topicIds.get(entry.getKey()))) {
-                throw new IllegalStateException("Topic identity changed before prefix attestation");
+                throw new TopicEvidenceUnavailable("SOURCE_TOPIC_ID_CHANGED", "Topic identity changed before prefix attestation");
             }
             for (var partition : entry.getValue().partitions()) {
                 partitions.add(new TopicPartition(entry.getKey(), partition.partition()));

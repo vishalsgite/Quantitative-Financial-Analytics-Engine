@@ -64,6 +64,7 @@ final class ShadowTopology {
         }
         List<String> all() { return List.of(requests, work, lifecycle, admissions, certified, volatilityWork, volatility, contracts, observations); }
         String candleEvidence() { return volatilityWork.replaceFirst("volatility-work$", "candle-evidence"); }
+        String volatilityCertified() { return volatilityWork.replaceFirst("volatility-work$", "volatility-certified"); }
     }
     record CutLifecycle(String requestId, String stage, String disposition, String reason, Coordinate position) {}
     record Progress(int version, String stage, String epoch, Coordinate position, Coordinate upstream,
@@ -100,6 +101,7 @@ final class ShadowTopology {
     private final ReferenceSnapshot references;
     private CutTopics cutTopics;
     private boolean candleEvidence;
+    private boolean volatilityCertification;
     private boolean dailyWindows;
     private List<ChainCut.Automatic> autoCuts = List.of();
     private Map<UUID, List<Integer>> autoByUnderlying = Map.of();
@@ -152,8 +154,15 @@ final class ShadowTopology {
 
     Topology buildCuts(CutTopics additions, ChainCutCoordinator coordinator, List<ChainCut.Automatic> schedules,
                        List<VolatilityCutWork.Policy> volatility, boolean causal, boolean candleEvidence, String... sources) {
+        return buildCuts(additions, coordinator, schedules, volatility, causal, candleEvidence, false, sources);
+    }
+
+    Topology buildCuts(CutTopics additions, ChainCutCoordinator coordinator, List<ChainCut.Automatic> schedules,
+                       List<VolatilityCutWork.Policy> volatility, boolean causal, boolean candleEvidence,
+                       boolean volatilityCertification, String... sources) {
         cutTopics = additions;
         this.candleEvidence = candleEvidence;
+        this.volatilityCertification = volatilityCertification;
         dailyWindows = volatility.stream().anyMatch(policy -> "ONE_DAY".equals(policy.timeFrame()));
         if (dailyWindows && !candleEvidence) throw new IllegalArgumentException("Daily windows require verified calendar evidence");
         autoCuts = List.copyOf(schedules);
@@ -187,11 +196,15 @@ final class ShadowTopology {
                 .addStateStore(Stores.keyValueStoreBuilder(Stores.persistentKeyValueStore(DAILY_CALENDAR),
                         Serdes.String(), Serdes.ByteArray()), "shard-owner-v1");
         if (!volatilityPolicies.isEmpty()) {
+            String[] volatilityInputs = volatilityCertification
+                    ? new String[]{additions.volatilityWork(), additions.volatilityCertified()}
+                    : new String[]{additions.volatilityWork()};
             topology.addSink("volatility-work-v1", additions.volatilityWork(), Serdes.String().serializer(),
                             Serdes.ByteArray().serializer(), "shard-owner-v1")
                     .addSource("volatility-source-v1", Serdes.String().deserializer(), Serdes.ByteArray().deserializer(),
-                            additions.volatilityWork())
-                    .addProcessor("realized-volatility-v1", () -> new VolatilityCutWork(json, clock, metrics), "volatility-source-v1")
+                            volatilityInputs)
+                    .addProcessor("realized-volatility-v1", () -> new VolatilityCutWork(json, clock, metrics,
+                            volatilityCertification ? additions.volatilityCertified() : null), "volatility-source-v1")
                     .addStateStore(Stores.windowStoreBuilder(Stores.persistentWindowStore(VolatilityCutWork.REVISIONS,
                                     VolatilityCutWork.revisionRetention(), Duration.ofMillis(1), false),
                             Serdes.String(), Serdes.ByteArray()), "realized-volatility-v1")
@@ -691,6 +704,10 @@ final class ShadowTopology {
                 var deferred = deferCorrection(bucketKey, bucket, observation);
                 if (candleEvidence && deferred == Reason.DEFERRED_CORRECTION) {
                     requestMissing(bucketKey, bucket, route, observation, correction);
+                } else if (volatilityCertification && deferred == Reason.DEFERRED_CORRECTION
+                        && volatilityPolicies.containsKey(observation.instrument().canonicalId())
+                        && ownsVolatilityWindow(route, observation)) {
+                    enqueueVolatility(bucketKey, null, observation, true);
                 }
                 return deferred;
             }
@@ -852,7 +869,7 @@ final class ShadowTopology {
                 }
             }
             bars(bucketKey).put(key, pending.isEmpty() ? null : encode(new PendingCorrections(pending)), bucket);
-            if (candleEvidence && pending.isEmpty()) {
+            if ((candleEvidence || volatilityCertification) && pending.isEmpty()) {
                 var latest = bars(bucketKey).fetch(bucketKey, bucket);
                 var stored = latest == null ? null : read(latest, StoredBar.class);
                 if (stored != null && stored.latest() != null && ownsVolatilityWindow(route, stored.latest())) {
@@ -886,14 +903,15 @@ final class ShadowTopology {
                 return Reason.DEFERRED_CORRECTION;
             }
             if (correction != null && !VolatilityCutWork.sameCandle(previous.current(), next.original())) {
-                if (consistentLateTick(correction) || committedTickReconstruction(correction)) {
+                if (consistentLateTick(correction) || committedTickReconstruction(correction)
+                        || volatilityCertification && retained != null) {
                     return dispute(bucketKey, bucket, route, observation, previous, retained != null);
                 }
                 return Reason.UNVERIFIED_CORRECTION_PREDECESSOR;
             }
             bars(bucketKey).put(bucketKey, encode(next), bucket);
             if (retained != null && ownsVolatilityWindow(route, observation)
-                    && (!candleEvidence || bars(bucketKey).fetch(bucketKey + "/pending", bucket) == null)) {
+                    && (!(candleEvidence || volatilityCertification) || bars(bucketKey).fetch(bucketKey + "/pending", bucket) == null)) {
                 enqueueVolatility(bucketKey, next, observation, correction != null);
             }
             return Reason.ACCEPTED;
@@ -1120,7 +1138,8 @@ final class ShadowTopology {
                 long bucket = slot.start().toEpochMilli();
                 var raw = bars(bucketKey).fetch(bucketKey, bucket);
                 var row = raw == null ? null : read(raw, StoredBar.class);
-                boolean pending = candleEvidence && bars(bucketKey).fetch(bucketKey + "/pending", bucket) != null;
+                boolean pending = (candleEvidence || volatilityCertification)
+                        && bars(bucketKey).fetch(bucketKey + "/pending", bucket) != null;
                 if (pending || row != null && row.conflicting()) disputes.put(slot.start(), row == null ? -1 : row.sequence());
                 else if (row != null && row.latest() != null && row.current().bucketEndTime().equals(slot.end())
                         && !row.latest().clocks().knownAt().isAfter(known)) inputs.add(row.latest());
