@@ -64,6 +64,22 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
                 carry, scenarios, quantityEvidence, evidence, revisionAuthority);
     }
 
+    /** Rechecking a live managed lease must preserve the original bound cut and identity. */
+    boolean retainsBindingAfter(ChainCut refreshed) {
+        if (equals(refreshed)) return true;
+        if (refreshed == null || !carry.rateRef().startsWith("mbdc:")) return false;
+
+        Carry renewal = refreshed.carry();
+        if (renewal.effectiveTo().isBefore(carry.effectiveTo())
+                || !renewal.effectiveFrom().equals(carry.effectiveFrom())) return false;
+        Carry originallyBound = new Carry(renewal.rate(), renewal.yield(), renewal.rateRef(), renewal.yieldRef(),
+                renewal.effectiveFrom(), carry.effectiveTo(), renewal.knownAt(), renewal.ivHistoryReference());
+        return equals(new ChainCut(refreshed.epoch(), refreshed.underlying(), refreshed.exchange(), refreshed.segment(),
+                refreshed.expiry(), refreshed.marketCut(), refreshed.knowledgeCut(), refreshed.deadline(),
+                refreshed.generation(), originallyBound, refreshed.scenarios(), refreshed.quantityEvidence(),
+                refreshed.prefix(), refreshed.revisionAuthority()));
+    }
+
     record Automatic(UUID underlying, String exchange, String segment, Instant expiry, Carry carry,
                      QuantityEvidence quantityEvidence, int cadenceSeconds) {
         Automatic {

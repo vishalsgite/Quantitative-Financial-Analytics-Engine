@@ -284,7 +284,7 @@ class CausalCutControl {
                     metrics.counter("qfae.shadow.cut.attestation", "result", "unavailable").increment();
                     continue;
                 }
-                if (referenceRefresh != null && !cut.equals(referenceRefresh.bind(request.original()))) {
+                if (referenceRefresh != null && !cut.retainsBindingAfter(referenceRefresh.bind(request.original()))) {
                     lifecycle(request, outcomes, "UNAVAILABLE", "REFERENCE_CHANGED_DURING_ATTESTATION");
                     metrics.counter("qfae.shadow.cut.attestation", "result", "unavailable").increment();
                     continue;

@@ -217,8 +217,13 @@ class ShadowReferenceRefreshTest {
                 assertThat(authenticated.get()).isEqualTo(priorRequests);
                 assertThat(bindingOnly.bind(first)).isEqualTo(refresh.bind(first)).isNotNull();
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM shadow_reference_evidence", Integer.class)).isEqualTo(1);
+                var beforeRenewal = refresh.bind(first);
                 refresh.refresh();
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM shadow_reference_evidence", Integer.class)).isEqualTo(1);
+                var renewed = refresh.bind(first);
+                assertThat(renewed.carry().effectiveTo()).isAfter(beforeRenewal.carry().effectiveTo());
+                assertThat(renewed.carry().rateRef()).isEqualTo(beforeRenewal.carry().rateRef());
+                assertThat(beforeRenewal.retainsBindingAfter(renewed)).isTrue();
                 revision.set(2);
                 refresh.refresh();
                 var replacement = json.readValue(reader.poll(Duration.ofSeconds(6)).iterator().next().value(), ChainCut.class);

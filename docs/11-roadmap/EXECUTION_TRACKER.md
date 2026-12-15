@@ -1,5 +1,11 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.3L-F release remediation
+
+The [joint NIFTY qualification report](NIFTY_SERVICE_1_2_FINAL_QUALIFICATION_REPORT.md) records independently reproduced defects, published fixes and preserved release gates. Same-evidence reference lease renewal no longer invalidates a bound cut during proof. Managed changes and unavailable evidence still withhold certification. The MBDC changes preserve changed FULL snapshots, sort active candles by observed event order and provide a Kafka overlay verified with disposable volume recreation and restore.
+
+Persisted late-candle repair, corrected rollups, proof-bound realized-volatility eligibility, incumbent broker migration and sustained eligible capacity remain open. The isolated 3L runtime and previous qualification evidence were preserved. Service 3 publication authority is pending.
+
 ## Prompt 10.2B.2B.3L live qualification
 
 - Start from MBDC `d70e6d48a941dd537be5a0ab41e6e4fc4d17a4c8` and QFAE `e247b11a94843c212a0b870454826433d527c3cd`, verified against GitHub main. Use the isolated `nifty-3l-20261215` local deployment so the stopped legacy projects and the separate Feature Engineering project keep their state. Existing volume, broker offset and session data do not enter the new deployment.
