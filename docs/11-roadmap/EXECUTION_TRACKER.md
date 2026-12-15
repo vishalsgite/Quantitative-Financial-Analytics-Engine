@@ -1,5 +1,11 @@
 # Execution tracker
 
+## Prompt 10.2B.2B.3L-F.1 persisted candle reconstruction
+
+The [qualification report](NIFTY_CANDLE_RECONSTRUCTION_QUALIFICATION.md) records the before-and-after comparison, acceptance matrix and test scope. On the isolated clone, all 4,800 closed candles matched the independent reconstruction from 300,628 accepted observations. MBDC published the implementation at `05da5cbde3919a0207252d92d24b6dc7b800e3f8`. The isolated broker delivered 436 linked corrections and 32 recovered closes. QFAE retained the original market cut on its linked volatility revisions and withheld feature eligibility. The retained dataset, broker and previous application state were preserved.
+
+MBDC recorded 920 passes and one skip across the recovered, resumed and final focused regression results. QFAE had 213 passes and 13 skips in UTC Maven verify. The three independent Decimal comparisons matched prior output. Separate re-admission of historically rejected snapshots, independent volatility source-prefix proof, live activation and Service 3 handover remain open.
+
 ## Prompt 10.2B.2B.3L-F release remediation
 
 The [joint NIFTY qualification report](NIFTY_SERVICE_1_2_FINAL_QUALIFICATION_REPORT.md) records independently reproduced defects, published fixes and preserved release gates. Same-evidence reference lease renewal no longer invalidates a bound cut during proof. Managed changes and unavailable evidence still withhold certification. The MBDC changes preserve changed FULL snapshots, sort active candles by observed event order and provide a Kafka overlay verified with disposable volume recreation and restore.

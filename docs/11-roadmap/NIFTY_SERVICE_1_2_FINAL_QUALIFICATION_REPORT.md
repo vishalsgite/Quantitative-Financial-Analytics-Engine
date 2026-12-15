@@ -1,5 +1,7 @@
 # NIFTY Service 1 and Service 2 final qualification
 
+The [3L-F.1 candle qualification](NIFTY_CANDLE_RECONSTRUCTION_QUALIFICATION.md) supersedes the persisted-candle findings below for the accepted retained capture. This report preserves the original 3L-F results and broader release gates.
+
 ## Verdict
 
 **Initial release and Service 3 handover remain blocked.** This increment fixes live snapshot deduplication, open-candle ordering, same-evidence reference lease renewal, and durable Kafka configuration for a new deployment. Persisted late-candle repair and corrected rollups still fail. A complete realized-volatility result still lacks the required source-prefix certificate. The retained broker has not been migrated. Keep legacy publication authority and private shadow boundaries.

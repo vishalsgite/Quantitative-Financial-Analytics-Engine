@@ -886,7 +886,7 @@ final class ShadowTopology {
                 return Reason.DEFERRED_CORRECTION;
             }
             if (correction != null && !VolatilityCutWork.sameCandle(previous.current(), next.original())) {
-                if (consistentLateTick(correction)) {
+                if (consistentLateTick(correction) || committedTickReconstruction(correction)) {
                     return dispute(bucketKey, bucket, route, observation, previous, retained != null);
                 }
                 return Reason.UNVERIFIED_CORRECTION_PREDECESSOR;
@@ -917,6 +917,14 @@ final class ShadowTopology {
                     && original.open().compareTo(revised.open()) == 0 && original.close().compareTo(revised.close()) == 0
                     && original.volume() == revised.volume() && revised.tickCount() == (long) original.tickCount() + 1
                     && revised.high().compareTo(original.high()) >= 0 && revised.low().compareTo(original.low()) <= 0;
+        }
+
+        private boolean committedTickReconstruction(Correction correction) {
+            var original = correction.originalCandle();
+            var revised = correction.correctedCandle();
+            return "COMMITTED_TICK_RECONSTRUCTION".equals(correction.reason())
+                    && original.isClosed() && revised.isClosed() && !original.isSynthetic() && !revised.isSynthetic()
+                    && revised.tickCount() >= original.tickCount();
         }
 
         private boolean ownsVolatilityWindow(String route, CanonicalObservation observation) {

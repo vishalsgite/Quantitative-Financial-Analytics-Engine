@@ -90,6 +90,10 @@ public class CandleCorrectionDeserializer {
 
             CandleBarPayload original = originalOutcome.payload();
             CandleBarPayload corrected = correctedOutcome.payload();
+            var revision = payloadNode.get("correctionSequence");
+            if (revision != null && (!revision.isIntegralNumber() || !revision.canConvertToInt() || revision.intValue() < 1)) {
+                return CandleCorrectionDeserializationOutcome.invalid("Invalid candle correction sequence");
+            }
 
             CandleCorrectionPayload correction = new CandleCorrectionPayload(
                     correctionId,
@@ -99,7 +103,8 @@ public class CandleCorrectionDeserializer {
                     original,
                     corrected,
                     reason != null ? reason : "UNSPECIFIED",
-                    appliedAt
+                    appliedAt,
+                    revision == null ? 0 : revision.intValue()
             );
 
             return CandleCorrectionDeserializationOutcome.ok(correction);

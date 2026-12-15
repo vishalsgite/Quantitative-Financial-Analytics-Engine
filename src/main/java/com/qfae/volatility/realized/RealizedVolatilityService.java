@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RealizedVolatilityService {
 
     private record SeriesKey(String underlyingSymbol, String timeframeCode) {}
+    private record VersionedBar(OhlcBarObservation bar, int correctionSequence) {}
 
     private final LogReturnCalculator logReturnCalculator;
     private final MarketDataHistoricalCandleClient historicalCandleClient;
@@ -46,7 +47,7 @@ public class RealizedVolatilityService {
     private final int maxRetainedBarsPerSeries;
 
     // Stores chronological non-synthetic bars keyed by bucketStartTime
-    private final ConcurrentHashMap<SeriesKey, NavigableMap<Instant, OhlcBarObservation>> barStore = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<SeriesKey, NavigableMap<Instant, VersionedBar>> barStore = new ConcurrentHashMap<>();
 
     public RealizedVolatilityService(
             LogReturnCalculator logReturnCalculator,
@@ -81,6 +82,10 @@ public class RealizedVolatilityService {
      * Strictly ignores synthetic or unclosed bars.
      */
     public boolean recordCandleBar(String underlyingSymbol, OhlcBarObservation bar) {
+        return recordCandleBar(underlyingSymbol, bar, 0);
+    }
+
+    public boolean recordCandleBar(String underlyingSymbol, OhlcBarObservation bar, int correctionSequence) {
         if (underlyingSymbol == null || bar == null || !bar.isValidRealTradedBar()) {
             return false;
         }
@@ -88,12 +93,15 @@ public class RealizedVolatilityService {
         String normTf = bar.timeframeCode().trim().toLowerCase();
         SeriesKey key = new SeriesKey(normSymbol, normTf);
 
-        NavigableMap<Instant, OhlcBarObservation> timeline = barStore.computeIfAbsent(
+        NavigableMap<Instant, VersionedBar> timeline = barStore.computeIfAbsent(
                 key, k -> Collections.synchronizedNavigableMap(new TreeMap<>())
         );
 
         synchronized (timeline) {
-            timeline.put(bar.bucketStartTime(), bar);
+            var previous = timeline.get(bar.bucketStartTime());
+            if (previous != null && previous.correctionSequence() > 0
+                    && previous.correctionSequence() >= correctionSequence) return false;
+            timeline.put(bar.bucketStartTime(), new VersionedBar(bar, correctionSequence));
             while (timeline.size() > maxRetainedBarsPerSeries) {
                 timeline.pollFirstEntry();
             }
@@ -154,7 +162,7 @@ public class RealizedVolatilityService {
         String normTf = (timeframeCode == null || timeframeCode.isBlank()) ? "1m" : timeframeCode.trim().toLowerCase();
         SeriesKey key = new SeriesKey(normSymbol, normTf);
 
-        NavigableMap<Instant, OhlcBarObservation> timeline = barStore.get(key);
+        NavigableMap<Instant, VersionedBar> timeline = barStore.get(key);
         if (windowPeriods < 1) throw new IllegalArgumentException("Expected a positive lookback");
         int neededBars = (int) Math.min(maxRetainedBarsPerSeries, Math.max(2L, (long) windowPeriods + 1));
         List<OhlcBarObservation> rawSnapshot;
@@ -164,7 +172,7 @@ public class RealizedVolatilityService {
             synchronized (timeline) {
                 rawSnapshot = new ArrayList<>(neededBars);
                 var bars = timeline.descendingMap().values().iterator();
-                while (bars.hasNext() && rawSnapshot.size() < neededBars) rawSnapshot.add(bars.next());
+                while (bars.hasNext() && rawSnapshot.size() < neededBars) rawSnapshot.add(bars.next().bar());
                 Collections.reverse(rawSnapshot);
             }
         }
@@ -252,7 +260,7 @@ public class RealizedVolatilityService {
             return Optional.empty();
         }
         String normSymbol = InstrumentMasterSnapshotClient.normalizeUnderlyingSymbol(underlyingSymbol);
-        NavigableMap<Instant, OhlcBarObservation> timeline = barStore.get(new SeriesKey(normSymbol, "1m"));
+        NavigableMap<Instant, VersionedBar> timeline = barStore.get(new SeriesKey(normSymbol, "1m"));
         if (timeline == null) {
             return Optional.empty();
         }
@@ -261,7 +269,7 @@ public class RealizedVolatilityService {
         synchronized (timeline) {
             if (timeline.size() <= horizonMinutes) return Optional.empty();
             var bars = timeline.descendingMap().values().iterator();
-            latest = bars.next();
+            latest = bars.next().bar();
             prior = latest;
             for (int i = 0; i <= horizonMinutes; i++) {
                 if (!prior.bucketStartTime().plus(1, ChronoUnit.MINUTES).equals(prior.bucketEndTime())
@@ -269,7 +277,7 @@ public class RealizedVolatilityService {
                     return Optional.empty();
                 }
                 if (i < horizonMinutes) {
-                    var previous = bars.next();
+                    var previous = bars.next().bar();
                     if (!previous.bucketEndTime().equals(prior.bucketStartTime())) return Optional.empty();
                     prior = previous;
                 }

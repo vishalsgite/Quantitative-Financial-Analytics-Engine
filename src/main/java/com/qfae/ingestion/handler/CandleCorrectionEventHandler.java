@@ -100,7 +100,10 @@ public class CandleCorrectionEventHandler {
                         corrected.isClosed(),
                         corrected.isSynthetic()
                 );
-                boolean applied = realizedVolatilityService.recordCandleBar(underlying.underlyingSymbol(), correctedBarObs);
+                boolean applied = correction.correctionSequence() > 0
+                        ? realizedVolatilityService.recordCandleBar(underlying.underlyingSymbol(), correctedBarObs,
+                                correction.correctionSequence())
+                        : realizedVolatilityService.recordCandleBar(underlying.underlyingSymbol(), correctedBarObs);
                 log.info("Reconciled realized-volatility timeline for candle correction {} (token={}, tf={}, bucket={}, "
                                 + "oldClose={}, newClose={}, reason={}, appliedToTimeline={})",
                         correction.correctionId(), correction.instrumentToken(), correction.timeFrameCode(),

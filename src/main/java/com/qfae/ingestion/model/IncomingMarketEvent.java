@@ -203,14 +203,23 @@ public record IncomingMarketEvent(
             CandleBarPayload originalCandle,
             CandleBarPayload correctedCandle,
             String reason,
-            Instant appliedAt
+            Instant appliedAt,
+            int correctionSequence
     ) implements Serializable {
+        public CandleCorrectionPayload(UUID correctionId, long instrumentToken, Instant bucketStartTime,
+                                       String timeFrameCode, CandleBarPayload originalCandle,
+                                       CandleBarPayload correctedCandle, String reason, Instant appliedAt) {
+            this(correctionId, instrumentToken, bucketStartTime, timeFrameCode, originalCandle, correctedCandle,
+                    reason, appliedAt, 0);
+        }
+
         public CandleCorrectionPayload {
             Objects.requireNonNull(correctionId, "correctionId cannot be null");
             Objects.requireNonNull(bucketStartTime, "bucketStartTime cannot be null");
             Objects.requireNonNull(timeFrameCode, "timeFrameCode cannot be null");
             Objects.requireNonNull(originalCandle, "originalCandle cannot be null");
             Objects.requireNonNull(correctedCandle, "correctedCandle cannot be null");
+            if (correctionSequence < 0) throw new IllegalArgumentException("Negative candle correction sequence");
         }
     }
 

@@ -65,6 +65,18 @@ class RealizedVolatilityCalculatorsTest {
     }
 
     @Test
+    void laterBaseAndOlderCorrectionCannotReplaceAVersionedBar() {
+        var service = new RealizedVolatilityService(new LogReturnCalculator(), null, null, null, null, null, null,
+                List.of(5), 252, 375, 200);
+        var first = bar("1m", LocalDate.of(2026, 1, 5), "100", "100", "100", "100");
+        service.recordCandleBar("NIFTY", first);
+        assertTrue(service.recordCandleBar("NIFTY", minuteAfter(first, 1, "104"), 2));
+        assertEquals(false, service.recordCandleBar("NIFTY", minuteAfter(first, 1, "102"), 1));
+        assertEquals(false, service.recordCandleBar("NIFTY", minuteAfter(first, 1, "101")));
+        assertEquals(Math.log(1.04), service.computeHorizonLogReturn("NIFTY", 1).orElseThrow(), 1e-16);
+    }
+
+    @Test
     void dailyCloseReturnsRequireVerifiedSessionPredecessors() {
         var friday = LocalDate.of(2026, 1, 9);
         var monday = friday.plusDays(3);

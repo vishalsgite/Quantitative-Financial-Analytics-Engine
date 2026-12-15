@@ -494,6 +494,96 @@ class ShadowFoundationTest {
         }
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "1m, ONE_MINUTE, 60",
+            "5m, FIVE_MINUTE, 300",
+            "15m, FIFTEEN_MINUTE, 900"
+    })
+    void committedTickCorrectionRevisesTheWindowAndRequiresItsExactBeforeImage(
+            String sourceFrame, String frame, long seconds) throws IOException {
+        String source = "marketdata.candles." + sourceFrame;
+        var plan = routing(1);
+        var topics = ShadowTopology.Topics.from("qfae-shadow-committed-candles", plan.epoch());
+        var cutTopics = ShadowTopology.CutTopics.from("qfae-shadow-committed-candles", plan.epoch());
+        var coordinator = new ChainCutCoordinator(new com.qfae.pricing.service.AlignedOptionValuation(
+                new com.qfae.pricing.iv.BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5)));
+        Instant captured = START.plusSeconds(3 * seconds + 1);
+        Instant corrected = captured.plusSeconds(2);
+        var now = new java.util.concurrent.atomic.AtomicReference<>(captured);
+        var clock = new Clock() {
+            public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+            public Clock withZone(java.time.ZoneId zone) { return this; }
+            public Instant instant() { return now.get(); }
+        };
+        var manifest = new ReferenceSnapshot.Manifest("test", List.of(
+                entry(binding(SPOT, "kite", 101, Product.SPOT, null), START, null, START),
+                entry(binding(CALL, "kite", 201, Product.OPTION, Side.CE), START, null, START)),
+                List.of(new ReferenceSnapshot.Session("NSE", "TEST", START, corrected.plusSeconds(60),
+                        START.minusSeconds(10))));
+        var topology = new ShadowTopology(JSON, new ReferenceSnapshot(manifest), plan, topics, clock,
+                new SimpleMeterRegistry(), "committed-candle-fixture", 8, Duration.ofMinutes(1)).buildCuts(
+                cutTopics, coordinator, List.of(), List.of(new VolatilityCutWork.Policy(CALL, frame, 3, 94500)),
+                false, source, CORRECTED);
+        var settings = new Properties();
+        settings.put(StreamsConfig.APPLICATION_ID_CONFIG, "committed-candle-fixture");
+        settings.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "unused:9092");
+        settings.put(StreamsConfig.STATE_DIR_CONFIG, state.toString());
+        try (var driver = new TopologyTestDriver(topology, settings, captured)) {
+            var keys = Serdes.String();
+            var bytes = Serdes.ByteArray();
+            var candles = driver.createInputTopic(source, keys.serializer(), bytes.serializer());
+            var corrections = driver.createInputTopic(CORRECTED, keys.serializer(), bytes.serializer());
+            var output = driver.createOutputTopic(cutTopics.volatility(), keys.deserializer(), bytes.deserializer());
+            ObjectNode middle = null;
+            for (int slot = 0; slot < 3; slot++) {
+                var bar = fixture("frozen-candle.json");
+                bar.put("bucketStartTime", START.plusSeconds(seconds * slot).toString());
+                bar.put("bucketEndTime", START.plusSeconds(seconds * (slot + 1)).toString());
+                bar.put("generatedAt", captured.toString()).put("timeFrame", frame);
+                if (slot == 1) middle = bar.deepCopy();
+                var base = (ObjectNode) JSON.readTree(envelope("CANDLE_" + frame, bar, bar, 0, null));
+                ((ObjectNode) base.path("metadata")).put("timestamp", captured.toString());
+                candles.pipeInput(CALL.toString(), JSON.writeValueAsBytes(base), captured);
+            }
+            var original = JSON.readTree(output.readValue());
+            assertThat(original.path("coverage").path("matchedBars").asInt()).isEqualTo(3);
+            now.set(corrected);
+            var revised = middle.deepCopy().put("close", 102).put("high", 104)
+                    .put("volume", middle.path("volume").asLong() + 5)
+                    .put("tickCount", middle.path("tickCount").asInt() + 1).put("generatedAt", corrected.toString());
+            var command = committedCorrection(frame, corrected, middle, revised, 1);
+            corrections.pipeInput(CALL.toString(), command, corrected);
+            var after = JSON.readTree(output.readValue());
+            assertThat(after.path("supersedesEventId").asText()).isEqualTo(original.path("eventId").asText());
+            assertThat(after.path("cutoffAt").asText()).isEqualTo(original.path("cutoffAt").asText())
+                    .isEqualTo(START.plusSeconds(3 * seconds).toString());
+            assertThat(after.path("knowledgeCut").asText()).isEqualTo(corrected.toString());
+            double adjusted = Math.log(102.0 / middle.path("close").asDouble());
+            assertThat(after.path("payload").path("intradayRealizedVariance").asDouble())
+                    .isCloseTo(2 * adjusted * adjusted, org.assertj.core.data.Offset.offset(1e-14));
+            corrections.pipeInput(CALL.toString(), command, corrected);
+            assertThat(output.isEmpty()).isTrue();
+            var conflicting = revised.deepCopy().put("volume", 999);
+            corrections.pipeInput(CALL.toString(), committedCorrection(frame, corrected, conflicting,
+                    revised.deepCopy().put("close", 103), 2), corrected);
+            var withheld = JSON.readTree(output.readValue());
+            assertThat(withheld.path("supersedesEventId").asText()).isEqualTo(after.path("eventId").asText());
+            assertThat(withheld.path("payload").path("status").asText()).isEqualTo("CONFLICTING_REVISIONS");
+            assertThat(withheld.path("payload").path("intradayRealizedVariance").isNull()).isTrue();
+        }
+    }
+
+    private static byte[] committedCorrection(String frame, Instant known, ObjectNode before, ObjectNode after,
+                                              int sequence) throws IOException {
+        var root = (ObjectNode) JSON.readTree(envelope("CANDLE_CORRECTED", before, after, sequence, UUID.randomUUID()));
+        ((ObjectNode) root.path("metadata")).put("timestamp", known.toString());
+        ((ObjectNode) root.path("payload")).put("timeFrame", frame).put("appliedAt", known.toString())
+                .put("bucketStartTime", before.path("bucketStartTime").asText())
+                .put("reason", "COMMITTED_TICK_RECONSTRUCTION");
+        return JSON.writeValueAsBytes(root);
+    }
+
     @Test
     void configuredQuoteScopeDispatchesAnAutomaticCutWithoutOperatorRequest() throws IOException {
         var plan = routing(1);
