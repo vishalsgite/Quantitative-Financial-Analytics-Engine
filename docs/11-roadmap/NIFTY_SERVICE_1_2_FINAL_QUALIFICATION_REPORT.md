@@ -1,5 +1,15 @@
 # NIFTY Service 1 and Service 2 final qualification
 
+## F.4R decision on the December 16 run
+
+The partial live session proves the upstream mathematical and closed-candle paths for the recorded population. It does not authorize production release. Service 3 can begin separately authorized offline feature development against pinned inputs, with immutable market/knowledge clocks and explicit missingness. New production consumption of the QFAE private topics remains blocked.
+
+The real power outage exposed Kafka tail loss despite durable mounted storage. Recovered Kafka and PostgreSQL disagree on 44 tick identities, three chain identities and 50 contract identities. The interrupted read-committed observer provides pre-crash corroboration of 16 tick, three chain and 42 contract identities. SQL retained all identified records. Kafka startup reported corrupted unflushed tails and truncation on the single-replica broker. An affected JDBC group and the contract SQL watermark are ahead of their recovered topics. Preserve this epoch for audit and do not automatically reset or reuse it.
+
+A separate MBDC reconnect issue was reproduced before power loss. A read-only profile SocketException was wrapped as an authentication exception and invalidated a date-valid session. The asynchronous reconnect was acknowledged without establishing a replacement socket. A durable recovery policy and a scoped reconnect disposition are owner decisions before any live release. The archive job's startup was verified with all partitions assigned after a savepoint restore. Its surviving checkpoint and 2,106 Iceberg rows cover a prefix of the 2,138 committed outbox/Kafka identities.
+
+This section applies to F.4R. The following historical report retains the earlier phase's scope and conclusions. [Execution tracker](EXECUTION_TRACKER.md)
+
 The [3L-F.1 candle qualification](NIFTY_CANDLE_RECONSTRUCTION_QUALIFICATION.md) supersedes the persisted-candle findings below for the accepted retained capture. This report preserves the original 3L-F results and broader release gates.
 
 ## Verdict

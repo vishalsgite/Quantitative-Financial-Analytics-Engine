@@ -67,3 +67,6 @@ logs/
 /exports/
 /benchmark-output/
 /.qfae-streams/
+
+# Retained local qualification evidence can contain licensed data.
+/qualification-evidence/

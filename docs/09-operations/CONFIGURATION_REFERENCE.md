@@ -44,7 +44,14 @@ A valid manifest declares eligible membership. Fresh wire evidence and the full 
 
 ## Controlled NIFTY market-data test
 
+For the frozen 16 December audit, recover only the named evidence, read-only storage and pinned source boundaries. Keep application writers stopped pending an explicit decision. A Kafka consumer or projection position above its recovered topic end requires identity repair and review before reuse. Never treat recovered archive availability or SQL commit time as historical Kafka visibility. [F.4R qualification](../11-roadmap/NIFTY_SERVICE_1_2_FINAL_QUALIFICATION_REPORT.md#f4r-decision-on-the-december-16-run)
+
+
 Use this procedure for an owner-authorized market-data session. The selected topology is one restricted MBDC gateway, one QFAE shadow worker, Kafka and PostgreSQL, with separate read-committed projector groups in the worker JVM. The [15 December 2026 qualification](../11-roadmap/EXECUTION_TRACKER.md#prompt-102b2b3l-live-qualification) records the observed output, candle correction gaps and broker storage finding. Broker operations are limited to manual authentication and read-only market data.
+
+For F.4, stage a new labelled Compose project with separate Kafka, SQL, Redis, Flink, Garage, spool and Streams volumes. Preserve the earlier evidence before initializing a new project. The normalized and candle source topics, private outputs and changelogs need fresh pins. Verify the new mounted broker directory with the broker API and confirm the fresh archive returns zero market rows. An initialized catalogue and empty snapshot are valid new metadata. Build the two application images from exact source revisions and confirm their checksums and effective profile before opening the broker login.
+
+Wait for all 32 canonical mappings to materialize from the new instrument master. Cold mapping can be slower than instrument master activation. Do not reopen an old manifest or session during that interval. Verify the managed lease for both expiry scopes and verify that application session storage is empty. Use the registered loopback callback and notify the owner to establish the Kite session manually. The qualification harness performs market-data operations only.
 
 ### Before opening the feed
 
