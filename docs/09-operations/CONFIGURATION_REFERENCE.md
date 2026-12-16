@@ -140,6 +140,8 @@ Enable qfae.shadow.chain-causal-enabled and submit the cut shape to cut-admit. T
 
 Manifest autoCuts entries specify underlying, exchange, segment, exact expiry, effective carry, optional quantity evidence and cadenceSeconds from 2 to 30. Eligible quote updates coalesce as optional owner-local dirty slots. volatilityWindows entries specify instrument, intraday timeFrame, 3 to 32 bars and nominal periodsPerYear. Accepted finalized/corrected candles queue bounded affected same-session windows. Apply V7 and V8 before starting the chain projection. Check cut-lifecycle for rejection, capacity, expiry and incomplete evidence.
 
+For a combined infrastructure recovery drill, verify the retained topic IDs and SQL checkpoint before resuming the same epoch. Record the read-committed certificate and fresh eligible volatility emitted after recovery separately from chain SQL readiness. Reconcile chain and contract identities after projection drain. If the shared Docker engine is unavailable, preserve the captured restore boundary and follow the owner-authorized infrastructure procedure. [Consolidated verification limits](../11-roadmap/EXECUTION_TRACKER.md#consolidated-f3-and-f3a-acceptance-review)
+
 ## Batch 4 shadow chain operations
 
 Enable `qfae.shadow.chain-cuts-enabled` alongside the existing shadow switch only in an authorized shadow epoch. Pre-create the epoch-scoped `cut-requests`, `cut-work` and `v2-chain` topics with the routing partition count and finite delete retention. Use a fresh epoch for the changed topology. The existing topic budget includes these topics. Pin all data topic IDs in the deployment manifest's `topicIds` map, and retain changelog IDs for audited resume where available.
