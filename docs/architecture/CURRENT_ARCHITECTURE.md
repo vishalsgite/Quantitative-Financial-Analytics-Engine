@@ -2,6 +2,8 @@
 
 ## Service topology and release boundary
 
+F.4/F.4R exercised the pinned private NIFTY deployment and exposed real committed loss under sudden power failure. Recovered SQL rows do not restore lost source coordinates. Keep this epoch outside authoritative live use. The established production authority remains in place. See the [qualification and power-loss evidence](../11-roadmap/NIFTY_F4_F4R_QUALIFICATION.md) and [Service 3 upstream inventory](SERVICE_3_UPSTREAM_CONTRACTS.md) before using the frozen interfaces.
+
 The platform plan puts quantitative analytics after MBDC and before Feature Engineering. Prediction, strategy and risk remain downstream responsibilities. The deployed engine selects canonical instruments through configuration. The [single-underlying deployment policy](TECHNOLOGY_DECISIONS.md#single-underlying-deployment-policy) selects one primary and India VIX context. NIFTY is the only active development and qualification scope. The initial shape uses one MBDC gateway, one QFAE shadow worker and opt-in SQL projection with its own Kafka groups and database transactions. Historical backfill and research stay on separate MBDC roles. A revision-pinned QFAE historical runner is still future work. Additional workers share a compatible Kafka Streams application and immutable routing epoch once distributed qualification passes.
 
 ```mermaid

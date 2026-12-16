@@ -1,5 +1,7 @@
 # AI onboarding
 
+For the December 16 deployment, read the [published F.4/F.4R evidence and acceptance ledger](../11-roadmap/NIFTY_F4_F4R_QUALIFICATION.md) and the [Service 3 upstream inventory](../architecture/SERVICE_3_UPSTREAM_CONTRACTS.md). Use those public documents when the retained machine is unavailable. The audit does not authorize restarting writers, opening the damaged Kafka epoch or changing application code.
+
 For NIFTY qualification, resume from the [joint Service 1 and 2 qualification report](../11-roadmap/NIFTY_SERVICE_1_2_FINAL_QUALIFICATION_REPORT.md) and use the [controlled live runbook](../09-operations/CONFIGURATION_REFERENCE.md#controlled-nifty-market-data-test). Both services retain the generic NIFTY and BANKNIFTY implementation. The initial live scope and downstream Service 3 work focus on NIFTY. Preserve the private shadow and existing serving authority.
 
 For durability or long-running certification, start with the latest F.3 [tracker entry](../11-roadmap/EXECUTION_TRACKER.md). Verify the active broker's actual log path and the checkpoint's signed source boundary before attempting recovery. Use the saved isolated results to distinguish checkpoint recovery from release qualification.

@@ -2,6 +2,8 @@
 
 ## Prompts 10.2B.2B.3L-F.4 and F.4R
 
+Public review artifacts are complete. Start with the [full qualification and both acceptance ledgers](NIFTY_F4_F4R_QUALIFICATION.md), [sanitized aggregate evidence](evidence/nifty-f4-f4r-20261216.json) and [Service 3 upstream contract inventory](../architecture/SERVICE_3_UPSTREAM_CONTRACTS.md). The original owner-local evidence remains preserved. Its full replay requires entitlement to the licensed capture.
+
 **Development freeze. Offline Service 3 handover is ready. Authoritative live use remains blocked.** The 16 December 2026 NIFTY qualification ran on MBDC 33bbd4493dadce7a086b0ba0f434ddaa2f1fbb2a and QFAE a7da50b966617ca1348260f058b0a0fe3d34793d. The new run nifty-f4-20261216-01 used an isolated durable Kafka cluster and private epoch live-f4-20261216-01. Prior evidence was checksummed before preflight. The user manually authenticated. The first accepted gateway observation was at 13:19:47.844 IST. The last retained gateway receipt was at 14:26:13.893 IST. The power failure interrupted the partial regular session and end-of-session drain.
 
 | Gate | Disposition | Evidence |

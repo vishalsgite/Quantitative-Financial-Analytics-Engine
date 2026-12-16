@@ -5,6 +5,8 @@
 
 ## NIFTY live pilot latency acceptance
 
+The [public verification and performance tables](../11-roadmap/NIFTY_F4_F4R_QUALIFICATION.md#comparison-and-performance) preserve the observation denominator, resource samples and failed pilot. Restricting both boundaries to before the observer interruption still gives 49.047 s p99 for 121,559 healthy-scope quote obligations against 7 s. The [evidence JSON](../11-roadmap/evidence/nifty-f4-f4r-20261216.json) includes the measured hop distributions, missing timing boundaries, rank populations and histogram summaries.
+
 On 16 December 2026 the interrupted live epoch measured 0.174 s p99 for receipt to independent read-committed normalized Kafka visibility (132,571 pairs). The full quote obligation path was 48.780 s p99 (128,389 contemporaneously timed healthy obligations) against the 7 s pilot. Selected contributing inputs to eligible Kafka chain p99 was 5.960 s (35,799 pairs), and eligible market-cut age p99 was 4.401 s (2,343 visible chains). Those populations use separate anchors. Keep both the configured intentional cut cadence and genuine availability delays visible. Kafka-observer to SQL commit p99 was 53.2 ms for eligible chains, using a signed observation boundary. Probe-clock gaps and post-crash reads do not establish market-time visibility. The one 15-minute certified sample does not establish a stable percentile. [F.4R qualification](../11-roadmap/EXECUTION_TRACKER.md#prompts-102b2b3l-f4-and-f4r)
 
 

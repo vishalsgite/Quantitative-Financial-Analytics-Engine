@@ -44,6 +44,8 @@ A valid manifest declares eligible membership. Fresh wire evidence and the full 
 
 ## Controlled NIFTY market-data test
 
+Review the [published F.4R shutdown audit](../11-roadmap/NIFTY_F4_F4R_QUALIFICATION.md#unexpected-power-shutdown) for the hold and recovery conditions. A read-only recovery audit pins broker/topic identities, stable offsets and PostgreSQL commits before comparing the archive checkpoint. Surface positions ahead of the log and keep a damaged epoch frozen. No credentials or licensed payloads are needed to review the aggregate findings.
+
 For the frozen 16 December audit, recover only the named evidence, read-only storage and pinned source boundaries. Keep application writers stopped pending an explicit decision. A Kafka consumer or projection position above its recovered topic end requires identity repair and review before reuse. Never treat recovered archive availability or SQL commit time as historical Kafka visibility. [F.4R qualification](../11-roadmap/NIFTY_SERVICE_1_2_FINAL_QUALIFICATION_REPORT.md#f4r-decision-on-the-december-16-run)
 
 

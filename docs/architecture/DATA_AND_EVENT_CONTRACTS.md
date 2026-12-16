@@ -2,6 +2,8 @@
 
 ## Frozen F.4R upstream handover boundary
 
+The [Service 3 upstream inventory](SERVICE_3_UPSTREAM_CONTRACTS.md) documents the field, identity, scope, cut, availability and authority distinctions for each interface, with review cases and links to the observed evidence.
+
 For offline Service 3 development, use the established MBDC accepted normalized, finalized and corrected candle contracts with pinned Kafka topic identities and exact immutable coordinates. Use private QFAE v2-chain, v2-contract and v2-realized only in an explicitly private fixture or research scope. SQL presence, a current view and a numerically complete result cannot by themselves establish availability at a prior forecast time.
 
 Record original market cutoff, actual knowledge and durable visibility clocks, revision, policy version and the source prefix. When a dependency is missing, stale or withdrawn, preserve its unavailable disposition. After abrupt source truncation, a SQL row with an original missing Kafka coordinate cannot re-create its original source proof. Keep the affected epoch unavailable for production handover. Internal features remain independent of external intelligence. [F.4R upstream readiness](../11-roadmap/NIFTY_SERVICE_1_2_FINAL_QUALIFICATION_REPORT.md#f4r-decision-on-the-december-16-run)

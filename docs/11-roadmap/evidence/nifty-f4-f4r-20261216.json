@@ -1,0 +1,2302 @@
+{
+  "archive": {
+    "archiveTiming": {
+      "archivePublishingTimingCoverage": 1978,
+      "outboxCreationToKafkaObservationSeconds": {
+        "p100": 15.834245,
+        "p50": 6.993332,
+        "p90": 14.145698,
+        "p95": 14.585982,
+        "p99": 15.005752
+      }
+    },
+    "currentAndPreviousMetadataReadHttpStatus": [
+      200,
+      200
+    ],
+    "deadLetterRecords": 0,
+    "icebergDuplicateRecords": 0,
+    "icebergMatchedIdentities": 2106,
+    "initialPartitionsAssigned": 1,
+    "kafkaCommittedIdentities": 2138,
+    "kafkaDuplicateRecords": 0,
+    "latestCompletedCheckpoint": 105,
+    "missingBeforeCheckpoint": 0,
+    "partitionCountAfterSameBuildSavepointRestore": 8,
+    "pendingAfterCheckpoint": 32,
+    "sqlOutboxIdentities": 2138,
+    "verifiedMidrunCheckpoint": 65,
+    "verifiedMidrunRows": 826
+  },
+  "evidenceSchema": 1,
+  "market": {
+    "candleVerification": {
+      "cohorts": {
+        "15m": {
+          "closedSqlRows": 96,
+          "exactFieldAndLineageMatch": 96
+        },
+        "1m": {
+          "closedSqlRows": 2116,
+          "exactFieldAndLineageMatch": 2116
+        },
+        "5m": {
+          "closedSqlRows": 416,
+          "exactFieldAndLineageMatch": 416
+        }
+      },
+      "discrepancies": 0,
+      "linkedCorrectionCounts": {
+        "15m": 0,
+        "1m": 22,
+        "5m": 0
+      },
+      "reconstructedMinuteBuckets": 2148,
+      "run": "nifty-f4-20261216-01"
+    },
+    "marketFieldCountsByClass": {
+      "CE": {
+        "asks:levels": 303650,
+        "averagePrice:present": 60730,
+        "bids:levels": 303650,
+        "clock:EXCHANGE_WIRE": 60730,
+        "exchangeTimestamp:present": 60730,
+        "lastPrice:present": 60730,
+        "lastTradedQuantity:present": 60730,
+        "lastTradedTimestamp:present": 60730,
+        "marketDepth:present": 60730,
+        "observed": 60730,
+        "oiDayHigh:present": 60730,
+        "oiDayLow:present": 60730,
+        "openInterest:present": 60730,
+        "systemIngressTimestamp:present": 60730,
+        "totalBuyQuantity:present": 60730,
+        "totalSellQuantity:present": 60730,
+        "totalVolume:present": 60730
+      },
+      "FUT": {
+        "asks:levels": 29525,
+        "averagePrice:present": 5905,
+        "bids:levels": 29525,
+        "clock:EXCHANGE_WIRE": 5905,
+        "exchangeTimestamp:present": 5905,
+        "lastPrice:present": 5905,
+        "lastTradedQuantity:present": 5905,
+        "lastTradedTimestamp:present": 5905,
+        "marketDepth:present": 5905,
+        "observed": 5905,
+        "oiDayHigh:present": 5905,
+        "oiDayLow:present": 5905,
+        "openInterest:present": 5905,
+        "systemIngressTimestamp:present": 5905,
+        "totalBuyQuantity:present": 5905,
+        "totalSellQuantity:present": 5905,
+        "totalVolume:present": 5905
+      },
+      "INDIA VIX": {
+        "averagePrice:unsupported_index_field": 3990,
+        "clock:EXCHANGE_WIRE": 3990,
+        "exchangeTimestamp:present": 3990,
+        "lastPrice:present": 3990,
+        "lastTradedQuantity:unsupported_index_field": 3990,
+        "lastTradedTimestamp:unsupported_index_field": 3990,
+        "marketDepth:unsupported_index_field": 3990,
+        "observed": 3990,
+        "oiDayHigh:unsupported_index_field": 3990,
+        "oiDayLow:unsupported_index_field": 3990,
+        "openInterest:unsupported_index_field": 3990,
+        "systemIngressTimestamp:present": 3990,
+        "totalBuyQuantity:unsupported_index_field": 3990,
+        "totalSellQuantity:unsupported_index_field": 3990,
+        "totalVolume:unsupported_index_field": 3990
+      },
+      "NIFTY 50": {
+        "averagePrice:unsupported_index_field": 14723,
+        "clock:EXCHANGE_WIRE": 14723,
+        "exchangeTimestamp:present": 14723,
+        "lastPrice:present": 14723,
+        "lastTradedQuantity:unsupported_index_field": 14723,
+        "lastTradedTimestamp:unsupported_index_field": 14723,
+        "marketDepth:unsupported_index_field": 14723,
+        "observed": 14723,
+        "oiDayHigh:unsupported_index_field": 14723,
+        "oiDayLow:unsupported_index_field": 14723,
+        "openInterest:unsupported_index_field": 14723,
+        "systemIngressTimestamp:present": 14723,
+        "totalBuyQuantity:unsupported_index_field": 14723,
+        "totalSellQuantity:unsupported_index_field": 14723,
+        "totalVolume:unsupported_index_field": 14723
+      },
+      "PE": {
+        "asks:levels": 274790,
+        "averagePrice:present": 54958,
+        "bids:levels": 274790,
+        "clock:EXCHANGE_WIRE": 54958,
+        "exchangeTimestamp:present": 54958,
+        "lastPrice:present": 54958,
+        "lastTradedQuantity:present": 54958,
+        "lastTradedTimestamp:present": 54958,
+        "marketDepth:present": 54958,
+        "observed": 54958,
+        "oiDayHigh:present": 54958,
+        "oiDayLow:present": 54958,
+        "openInterest:present": 54958,
+        "systemIngressTimestamp:present": 54958,
+        "totalBuyQuantity:present": 54958,
+        "totalSellQuantity:present": 54958,
+        "totalVolume:present": 54958
+      }
+    },
+    "oldSignatureCounterexamples": {
+      "counts": {
+        "acceptedAdjacentPairs": 140274,
+        "fieldDistinctAcceptedLegacyCollisions": 597,
+        "lastTradedQuantity": 334,
+        "marketDepth": 263,
+        "totalBuyQuantity": 249,
+        "totalSellQuantity": 251
+      },
+      "qualification": "Valid accepted adjacent pairs per Kafka partition and instrument, exact equality under the pre-fix price, cumulative volume, OI and millisecond clock tuple. Does not infer outcomes from unavailable raw ingress.",
+      "run": "nifty-f4-20261216-01"
+    },
+    "resourceCounterAtLastGatewayScrape": {
+      "atUtc": "2026-12-16T08:56:10.002856Z",
+      "corruptPackets": 0,
+      "decodedQuotePackets": 148974,
+      "ingressQueueOverflow": 0
+    },
+    "retainedKafkaThroughput": {
+      "all": {
+        "meanPerSecond": 35.19087032856785,
+        "measuredSpanSeconds": 3987,
+        "observations": 140306,
+        "peak1SecondCount": 160,
+        "peak5SecondCount": 296,
+        "peak60SecondCount": 2367
+      },
+      "cohorts": {
+        "CE": {
+          "meanPerSecond": 15.232004013042388,
+          "measuredSpanSeconds": 3987,
+          "observations": 60730,
+          "peak1SecondCount": 68,
+          "peak5SecondCount": 133,
+          "peak60SecondCount": 1068
+        },
+        "CE 2026-12-22": {
+          "meanPerSecond": 9.477050413844996,
+          "measuredSpanSeconds": 3987,
+          "observations": 37785,
+          "peak1SecondCount": 47,
+          "peak5SecondCount": 84,
+          "peak60SecondCount": 623
+        },
+        "CE 2026-12-29": {
+          "meanPerSecond": 5.754953599197392,
+          "measuredSpanSeconds": 3987,
+          "observations": 22945,
+          "peak1SecondCount": 23,
+          "peak5SecondCount": 58,
+          "peak60SecondCount": 461
+        },
+        "FUT": {
+          "meanPerSecond": 1.4810634562327565,
+          "measuredSpanSeconds": 3987,
+          "observations": 5905,
+          "peak1SecondCount": 7,
+          "peak5SecondCount": 14,
+          "peak60SecondCount": 108
+        },
+        "FUT 2026-12-29": {
+          "meanPerSecond": 0.8234261349385503,
+          "measuredSpanSeconds": 3987,
+          "observations": 3283,
+          "peak1SecondCount": 4,
+          "peak5SecondCount": 9,
+          "peak60SecondCount": 67
+        },
+        "FUT 2027-01-25": {
+          "meanPerSecond": 0.6576373212942062,
+          "measuredSpanSeconds": 3987,
+          "observations": 2622,
+          "peak1SecondCount": 4,
+          "peak5SecondCount": 8,
+          "peak60SecondCount": 49
+        },
+        "INDIA VIX": {
+          "meanPerSecond": 1.000752445447705,
+          "measuredSpanSeconds": 3987,
+          "observations": 3990,
+          "peak1SecondCount": 5,
+          "peak5SecondCount": 9,
+          "peak60SecondCount": 64
+        },
+        "NIFTY 50": {
+          "meanPerSecond": 3.692751442187108,
+          "measuredSpanSeconds": 3987,
+          "observations": 14723,
+          "peak1SecondCount": 17,
+          "peak5SecondCount": 32,
+          "peak60SecondCount": 243
+        },
+        "PE": {
+          "meanPerSecond": 13.784298971657888,
+          "measuredSpanSeconds": 3987,
+          "observations": 54958,
+          "peak1SecondCount": 66,
+          "peak5SecondCount": 124,
+          "peak60SecondCount": 942
+        },
+        "PE 2026-12-22": {
+          "meanPerSecond": 8.38525206922498,
+          "measuredSpanSeconds": 3987,
+          "observations": 33432,
+          "peak1SecondCount": 42,
+          "peak5SecondCount": 74,
+          "peak60SecondCount": 555
+        },
+        "PE 2026-12-29": {
+          "meanPerSecond": 5.399046902432907,
+          "measuredSpanSeconds": 3987,
+          "observations": 21526,
+          "peak1SecondCount": 24,
+          "peak5SecondCount": 52,
+          "peak60SecondCount": 432
+        }
+      },
+      "firstReceiptUtc": "2026-12-16T07:49:47+00:00",
+      "lastReceiptUtc": "2026-12-16T08:56:13+00:00",
+      "observed": 32,
+      "subscribedTarget": 32
+    },
+    "rootDispositionEvidence": {
+      "applicableQuoteObligations": {
+        "applicable": 136316,
+        "kafkaQualified": 136110,
+        "kafkaQualifiedWithoutContemporaneousMeasurement": 209,
+        "sqlQualified": 136110,
+        "withoutApplicableEligibleQuote": 206
+      },
+      "canonicalJournalEvidence": 140282,
+      "journalQuality": {
+        "ACCEPTED": 140282
+      },
+      "qualityQuarantines": {
+        "DUPLICATE_TICK_PAYLOAD": 8772
+      },
+      "quoteObligationsBySessionPhase": {
+        "regular_while_cash_continuous": {
+          "applicable": 136316,
+          "kafkaQualified": 136110,
+          "noEligibleQuoteInObservedPrefix": 206
+        }
+      },
+      "routeEvidence": 140282,
+      "routeTerminalAccounting": {
+        "contextCoverageDiscrepancy": 1,
+        "exactShardIdentityCoverage": 140274,
+        "missingIngress": 24,
+        "missingOrAmbiguousRouter": 24,
+        "router:ACCEPTED": 140282,
+        "shard:ACCEPTED": 1280,
+        "shard:RETAINED_WITH_EVICTION": 196868,
+        "shardIdentityCoverageDiscrepancy": 8
+      }
+    },
+    "tickIdentityReconciliation": {
+      "committedKafka": 140306,
+      "kafkaOnly": 0,
+      "kafkaRepeatedLogicalIdentities": 0,
+      "persistedSQL": 140350,
+      "sqlDuplicateRows": 0,
+      "sqlOnly": 44
+    }
+  },
+  "numerical": {
+    "historicalOracleOutputs": {
+      "batch2": {
+        "result": "exact match",
+        "retainedOutputSha256": "eca830f0ef617a1e5b644aea79ca789c5a9c04956b323049883374f611cf60c5"
+      },
+      "batch3": {
+        "result": "exact match",
+        "retainedOutputSha256": "855b67782c308a82d3b82e1131b78eae0e48667792ce48cb6dae5cbe4ef6ea59"
+      },
+      "batch4": {
+        "result": "exact match",
+        "retainedOutputSha256": "1d6d1af5044bd5ac193bb8d5c9bab9aee988e6d271e55b13af79a9d6e4120ce5"
+      }
+    },
+    "quoteSample": {
+      "eligibleSqlChainSample": 192,
+      "metrics": {
+        "attributionExactRepricing": {
+          "failures": 0,
+          "maxAbs": 1.1226575225009583e-11,
+          "maxRelative": 3.0,
+          "samples": 382
+        },
+        "attributionResidual": {
+          "failures": 0,
+          "maxAbs": 1.1226575225009583e-11,
+          "maxRelative": 16.405248703082087,
+          "samples": 382
+        },
+        "charm": {
+          "failures": 0,
+          "maxAbs": 1.637534552401121e-11,
+          "maxRelative": 2.44858566178083e-12,
+          "samples": 8064
+        },
+        "comparableVolumePcr": {
+          "failures": 0,
+          "maxAbs": 0.0,
+          "maxRelative": 0.0,
+          "samples": 3
+        },
+        "cutLookahead": {
+          "failures": 0,
+          "maxAbs": 0.0,
+          "maxRelative": 0.0,
+          "samples": 2688
+        },
+        "delta": {
+          "failures": 0,
+          "maxAbs": 2.5213164889237305e-13,
+          "maxRelative": 1.1303468211253413e-12,
+          "samples": 8064
+        },
+        "forwardLower": {
+          "failures": 0,
+          "maxAbs": 3.637978807091713e-12,
+          "maxRelative": 1.4160690547232523e-16,
+          "samples": 1344
+        },
+        "forwardMid": {
+          "failures": 0,
+          "maxAbs": 3.637978807091713e-12,
+          "maxRelative": 1.416106281129018e-16,
+          "samples": 1344
+        },
+        "forwardUpper": {
+          "failures": 0,
+          "maxAbs": 3.637978807091713e-12,
+          "maxRelative": 1.416080071805639e-16,
+          "samples": 1344
+        },
+        "futuresBasis": {
+          "failures": 0,
+          "maxAbs": 0.0,
+          "maxRelative": 0.0,
+          "samples": 65
+        },
+        "futuresSpotInput": {
+          "failures": 0,
+          "maxAbs": 0.0,
+          "maxRelative": 0.0,
+          "samples": 65
+        },
+        "gamma": {
+          "failures": 0,
+          "maxAbs": 8.348356728138384e-16,
+          "maxRelative": 9.023183265758963e-13,
+          "samples": 8064
+        },
+        "impliedVolRepricing": {
+          "failures": 0,
+          "maxAbs": 9.988194733523414e-07,
+          "maxRelative": 1.280088838175345e-08,
+          "samples": 8064
+        },
+        "independentVolWellConditioned": {
+          "failures": 0,
+          "maxAbs": 1.0929687432881252e-09,
+          "maxRelative": 8.885009295671645e-09,
+          "samples": 8064
+        },
+        "observedOiPcr": {
+          "failures": 0,
+          "maxAbs": 0.0,
+          "maxRelative": 0.0,
+          "samples": 192
+        },
+        "rho": {
+          "failures": 0,
+          "maxAbs": 5.519495971384458e-10,
+          "maxRelative": 2.9893430349861694e-12,
+          "samples": 8064
+        },
+        "theta": {
+          "failures": 0,
+          "maxAbs": 4.988578439224511e-09,
+          "maxRelative": 1.0127706574441167e-12,
+          "samples": 8064
+        },
+        "vanna": {
+          "failures": 0,
+          "maxAbs": 1.1461942506230116e-12,
+          "maxRelative": 6.244137645599653e-12,
+          "samples": 8064
+        },
+        "vega": {
+          "failures": 0,
+          "maxAbs": 1.5688783605583012e-09,
+          "maxRelative": 1.751018372252455e-12,
+          "samples": 8064
+        },
+        "volga": {
+          "failures": 0,
+          "maxAbs": 2.7380337996874005e-09,
+          "maxRelative": 9.389958519519296e-12,
+          "samples": 8064
+        }
+      },
+      "withheldOrUnchecked": {}
+    },
+    "volatility": {
+      "closedSourceCoordinates": 2650,
+      "dispositions": {
+        "FIFTEEN_MINUTE|COMPLETE": 2,
+        "FIFTEEN_MINUTE|MISSING_COVERAGE": 2,
+        "FIFTEEN_MINUTE|eligible": 1,
+        "FIFTEEN_MINUTE|linked_certification_successors": 1,
+        "FIVE_MINUTE|COMPLETE": 22,
+        "FIVE_MINUTE|MISSING_COVERAGE": 2,
+        "FIVE_MINUTE|eligible": 11,
+        "FIVE_MINUTE|linked_certification_successors": 11,
+        "ONE_MINUTE|COMPLETE": 133,
+        "ONE_MINUTE|MISSING_COVERAGE": 2,
+        "ONE_MINUTE|eligible": 66,
+        "ONE_MINUTE|eligible_with_candle_correction_input": 6,
+        "ONE_MINUTE|linked_certification_successors": 66
+      },
+      "measurements": {
+        "FIFTEEN_MINUTE|certifiedToKafkaObserverSeconds": {
+          "maximum": 0.104778,
+          "n": 1,
+          "p50": 0.104778,
+          "p90": 0.104778,
+          "p95": 0.104778,
+          "p99": 0.104778
+        },
+        "FIFTEEN_MINUTE|closeToCloseAnnualVariance": {
+          "maximum": 2.015976887496955e-16,
+          "n": 1,
+          "p50": 2.015976887496955e-16,
+          "p90": 2.015976887496955e-16,
+          "p95": 2.015976887496955e-16,
+          "p99": 2.015976887496955e-16
+        },
+        "FIFTEEN_MINUTE|closeToCloseAnnualVolatility": {
+          "maximum": 4.77138623431975e-15,
+          "n": 1,
+          "p50": 4.77138623431975e-15,
+          "p90": 4.77138623431975e-15,
+          "p95": 4.77138623431975e-15,
+          "p99": 4.77138623431975e-15
+        },
+        "FIFTEEN_MINUTE|garmanKlassAnnualVariance": {
+          "maximum": 1.3593437178368e-16,
+          "n": 1,
+          "p50": 1.3593437178368e-16,
+          "p90": 1.3593437178368e-16,
+          "p95": 1.3593437178368e-16,
+          "p99": 1.3593437178368e-16
+        },
+        "FIFTEEN_MINUTE|garmanKlassAnnualVolatility": {
+          "maximum": 1.07738180723122e-15,
+          "n": 1,
+          "p50": 1.07738180723122e-15,
+          "p90": 1.07738180723122e-15,
+          "p95": 1.07738180723122e-15,
+          "p99": 1.07738180723122e-15
+        },
+        "FIFTEEN_MINUTE|intradayRealizedVariance": {
+          "maximum": 1.79788702767605e-19,
+          "n": 1,
+          "p50": 1.79788702767605e-19,
+          "p90": 1.79788702767605e-19,
+          "p95": 1.79788702767605e-19,
+          "p99": 1.79788702767605e-19
+        },
+        "FIFTEEN_MINUTE|parkinsonAnnualVariance": {
+          "maximum": 5.139224085589e-18,
+          "n": 1,
+          "p50": 5.139224085589e-18,
+          "p90": 5.139224085589e-18,
+          "p95": 5.139224085589e-18,
+          "p99": 5.139224085589e-18
+        },
+        "FIFTEEN_MINUTE|parkinsonAnnualVolatility": {
+          "maximum": 5.151548278641e-17,
+          "n": 1,
+          "p50": 5.151548278641e-17,
+          "p90": 5.151548278641e-17,
+          "p95": 5.151548278641e-17,
+          "p99": 5.151548278641e-17
+        },
+        "FIFTEEN_MINUTE|rogersSatchellAnnualVariance": {
+          "maximum": 8.7933564956227e-17,
+          "n": 1,
+          "p50": 8.7933564956227e-17,
+          "p90": 8.7933564956227e-17,
+          "p95": 8.7933564956227e-17,
+          "p99": 8.7933564956227e-17
+        },
+        "FIFTEEN_MINUTE|rogersSatchellAnnualVolatility": {
+          "maximum": 6.7226298787353e-16,
+          "n": 1,
+          "p50": 6.7226298787353e-16,
+          "p90": 6.7226298787353e-16,
+          "p95": 6.7226298787353e-16,
+          "p99": 6.7226298787353e-16
+        },
+        "FIVE_MINUTE|certifiedToKafkaObserverSeconds": {
+          "maximum": 0.168354,
+          "n": 10,
+          "p50": 0.10063,
+          "p90": 0.151631,
+          "p95": 0.168354,
+          "p99": 0.168354
+        },
+        "FIVE_MINUTE|closeToCloseAnnualVariance": {
+          "maximum": 2.18958862911998e-15,
+          "n": 11,
+          "p50": 7.0953383694442e-16,
+          "p90": 1.51385004185355e-15,
+          "p95": 2.18958862911998e-15,
+          "p99": 2.18958862911998e-15
+        },
+        "FIVE_MINUTE|closeToCloseAnnualVolatility": {
+          "maximum": 1.651550826800437e-14,
+          "n": 11,
+          "p50": 8.25841493085148e-15,
+          "p90": 1.378192687767359e-14,
+          "p95": 1.651550826800437e-14,
+          "p99": 1.651550826800437e-14
+        },
+        "FIVE_MINUTE|garmanKlassAnnualVariance": {
+          "maximum": 8.98039018481339e-16,
+          "n": 11,
+          "p50": 3.80820574269471e-16,
+          "p90": 8.37241025003303e-16,
+          "p95": 8.98039018481339e-16,
+          "p99": 8.98039018481339e-16
+        },
+        "FIVE_MINUTE|garmanKlassAnnualVolatility": {
+          "maximum": 8.28568199947283e-15,
+          "n": 11,
+          "p50": 3.59617288892764e-15,
+          "p90": 6.45295312706877e-15,
+          "p95": 8.28568199947283e-15,
+          "p99": 8.28568199947283e-15
+        },
+        "FIVE_MINUTE|intradayRealizedVariance": {
+          "maximum": 1.02881570595935e-19,
+          "n": 11,
+          "p50": 3.171914749698114e-20,
+          "p90": 7.91683585381782e-20,
+          "p95": 1.02881570595935e-19,
+          "p99": 1.02881570595935e-19
+        },
+        "FIVE_MINUTE|parkinsonAnnualVariance": {
+          "maximum": 5.58157228211617e-16,
+          "n": 11,
+          "p50": 2.83593987073729e-16,
+          "p90": 4.99784217256912e-16,
+          "p95": 5.58157228211617e-16,
+          "p99": 5.58157228211617e-16
+        },
+        "FIVE_MINUTE|parkinsonAnnualVolatility": {
+          "maximum": 5.16293417420829e-15,
+          "n": 11,
+          "p50": 2.36918219431865e-15,
+          "p90": 3.89231717245874e-15,
+          "p95": 5.16293417420829e-15,
+          "p99": 5.16293417420829e-15
+        },
+        "FIVE_MINUTE|rogersSatchellAnnualVariance": {
+          "maximum": 9.2489207996905e-16,
+          "n": 11,
+          "p50": 3.6968053737288e-16,
+          "p90": 6.95665529004903e-16,
+          "p95": 9.2489207996905e-16,
+          "p99": 9.2489207996905e-16
+        },
+        "FIVE_MINUTE|rogersSatchellAnnualVolatility": {
+          "maximum": 7.46262151516674e-15,
+          "n": 11,
+          "p50": 3.18437763534333e-15,
+          "p90": 5.25781232389684e-15,
+          "p95": 7.46262151516674e-15,
+          "p99": 7.46262151516674e-15
+        },
+        "ONE_MINUTE|certifiedToKafkaObserverSeconds": {
+          "maximum": 1.678989,
+          "n": 63,
+          "p50": 0.111941,
+          "p90": 0.328112,
+          "p95": 0.41931,
+          "p99": 1.678989
+        },
+        "ONE_MINUTE|closeToCloseAnnualVariance": {
+          "maximum": 7.409302472689479e-15,
+          "n": 66,
+          "p50": 8.01478638924482e-16,
+          "p90": 4.079750974434953e-15,
+          "p95": 6.24452613252257e-15,
+          "p99": 7.409302472689479e-15
+        },
+        "ONE_MINUTE|closeToCloseAnnualVolatility": {
+          "maximum": 4.9311302199868764e-14,
+          "n": 66,
+          "p50": 1.233063560786113e-14,
+          "p90": 3.689922833948447e-14,
+          "p95": 4.307286677542568e-14,
+          "p99": 4.9311302199868764e-14
+        },
+        "ONE_MINUTE|garmanKlassAnnualVariance": {
+          "maximum": 1.993600354761953e-15,
+          "n": 66,
+          "p50": 5.86428276455527e-16,
+          "p90": 1.34814784503669e-15,
+          "p95": 1.424111372585197e-15,
+          "p99": 1.993600354761953e-15
+        },
+        "ONE_MINUTE|garmanKlassAnnualVolatility": {
+          "maximum": 2.033559241178898e-14,
+          "n": 66,
+          "p50": 5.02966288405415e-15,
+          "p90": 1.289291969378443e-14,
+          "p95": 1.453475752083024e-14,
+          "p99": 2.033559241178898e-14
+        },
+        "ONE_MINUTE|intradayRealizedVariance": {
+          "maximum": 7.841235022155994e-20,
+          "n": 66,
+          "p50": 1.2795475714302e-20,
+          "p90": 3.33203512743416e-20,
+          "p95": 4.84544788808079e-20,
+          "p99": 7.841235022155994e-20
+        },
+        "ONE_MINUTE|parkinsonAnnualVariance": {
+          "maximum": 1.05327821390693e-15,
+          "n": 66,
+          "p50": 3.99249901624218e-16,
+          "p90": 8.17630246799623e-16,
+          "p95": 9.45428217027751e-16,
+          "p99": 1.05327821390693e-15
+        },
+        "ONE_MINUTE|parkinsonAnnualVolatility": {
+          "maximum": 1.351778439778741e-14,
+          "n": 66,
+          "p50": 3.58693944971883e-15,
+          "p90": 7.7300894426094e-15,
+          "p95": 9.39254041716768e-15,
+          "p99": 1.351778439778741e-14
+        },
+        "ONE_MINUTE|rogersSatchellAnnualVariance": {
+          "maximum": 2.56916034393893e-15,
+          "n": 66,
+          "p50": 7.63400036260071e-16,
+          "p90": 1.791842886265773e-15,
+          "p95": 2.124179044180777e-15,
+          "p99": 2.56916034393893e-15
+        },
+        "ONE_MINUTE|rogersSatchellAnnualVolatility": {
+          "maximum": 2.264623572459006e-14,
+          "n": 66,
+          "p50": 7.31538414244728e-15,
+          "p90": 1.6990249011306e-14,
+          "p95": 1.792541526756844e-14,
+          "p99": 2.264623572459006e-14
+        }
+      },
+      "proofErrors": 0
+    }
+  },
+  "performance": {
+    "activeLagPositionsByRole": {
+      "archive": {
+        "maxGroupAggregate": 32,
+        "maxSinglePartition": 8,
+        "peakAt": "2026-12-16T08:15:04.495440Z",
+        "samples": 1214
+      },
+      "chainProjector": {
+        "maxGroupAggregate": 4,
+        "maxSinglePartition": 4,
+        "peakAt": "2026-12-16T07:52:55.143447900Z",
+        "samples": 1243
+      },
+      "contractProjector": {
+        "maxGroupAggregate": 30,
+        "maxSinglePartition": 30,
+        "peakAt": "2026-12-16T07:52:55.143447900Z",
+        "samples": 1243
+      },
+      "qfaeStreams": {
+        "maxGroupAggregate": 485,
+        "maxSinglePartition": 262,
+        "peakAt": "2026-12-16T08:13:08.246987500Z",
+        "samples": 1243
+      },
+      "quoteAttestor": {
+        "maxGroupAggregate": 29,
+        "maxSinglePartition": 29,
+        "peakAt": "2026-12-16T07:50:29.531957800Z",
+        "samples": 1243
+      },
+      "tickPersistence": {
+        "maxGroupAggregate": 191,
+        "maxSinglePartition": 41,
+        "peakAt": "2026-12-16T08:13:04.962533400Z",
+        "samples": 1243
+      },
+      "volatilityAttestor": {
+        "maxGroupAggregate": 5,
+        "maxSinglePartition": 5,
+        "peakAt": "2026-12-16T08:30:03.186091100Z",
+        "samples": 1238
+      }
+    },
+    "beforeObserverGapSensitivity": {
+      "actual": {
+        "max": 315.04254,
+        "min": 0.685274,
+        "n": 121559,
+        "negative": 0,
+        "p50": 2.747542,
+        "p90": 5.149726,
+        "p95": 8.905813,
+        "p99": 49.046684
+      },
+      "boundary": "both normalized receipt and qualified Kafka read before first observer gap",
+      "status": "FAIL",
+      "thresholdSeconds": 7
+    },
+    "cutAndProofClockSummary": {
+      "coveredObservations": {
+        "cut-admit": 2627,
+        "cut-certified": 7761,
+        "cut-work": 2589,
+        "eligibleQuoteChains": 2343,
+        "volatilityProof": 74,
+        "volatilityWork": 81
+      },
+      "distributions": {
+        "FIFTEEN_MINUTE independentSourceProofDuration": {
+          "max": 0.6708669662475586,
+          "min": 0.6708669662475586,
+          "n": 1,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.6708669662475586,
+            "0.9": 0.6708669662475586,
+            "0.95": 0.6708669662475586,
+            "0.99": 0.6708669662475586
+          }
+        },
+        "FIFTEEN_MINUTE requestObservationToSourceSample": {
+          "max": 0.07658219337463379,
+          "min": 0.07658219337463379,
+          "n": 1,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.07658219337463379,
+            "0.9": 0.07658219337463379,
+            "0.95": 0.07658219337463379,
+            "0.99": 0.07658219337463379
+          }
+        },
+        "FIVE_MINUTE independentSourceProofDuration": {
+          "max": 0.6750149726867676,
+          "min": 0.0012650489807128906,
+          "n": 10,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.15174198150634766,
+            "0.9": 0.6281521320343018,
+            "0.95": 0.6750149726867676,
+            "0.99": 0.6750149726867676
+          }
+        },
+        "FIVE_MINUTE requestObservationToSourceSample": {
+          "max": 0.6859149932861328,
+          "min": 0.007750034332275391,
+          "n": 10,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.03416895866394043,
+            "0.9": 0.519791841506958,
+            "0.95": 0.6859149932861328,
+            "0.99": 0.6859149932861328
+          }
+        },
+        "ONE_MINUTE independentSourceProofDuration": {
+          "max": 1.205138921737671,
+          "min": 0.001995086669921875,
+          "n": 63,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.5167379379272461,
+            "0.9": 0.6967689990997314,
+            "0.95": 0.802332878112793,
+            "0.99": 1.205138921737671
+          }
+        },
+        "ONE_MINUTE requestObservationToSourceSample": {
+          "max": 0.7304060459136963,
+          "min": 0.006985902786254883,
+          "n": 63,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.02087092399597168,
+            "0.9": 0.0865030288696289,
+            "0.95": 0.41593098640441895,
+            "0.99": 0.7304060459136963
+          }
+        },
+        "attestedCutToRegisteredWorkObserver": {
+          "max": 5.025209188461304,
+          "min": 0.0,
+          "n": 2587,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.1075901985168457,
+            "0.9": 0.13845300674438477,
+            "0.95": 0.14839816093444824,
+            "0.99": 0.2844700813293457
+          }
+        },
+        "automaticAdmissionToCertifiedQuoteObserver": {
+          "max": 20.275940895080566,
+          "min": -0.5157840251922607,
+          "n": 2587,
+          "negative": 2,
+          "percentiles": {
+            "0.5": 0.6130340099334717,
+            "0.9": 0.8947410583496094,
+            "0.95": 1.3742988109588623,
+            "0.99": 7.100030183792114
+          }
+        },
+        "calculationStartToQuoteObserverUpperBoundOnReadyToKafka": {
+          "max": 6.866095066070557,
+          "min": 0.03128504753112793,
+          "n": 2343,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 0.08709502220153809,
+            "0.9": 0.23144912719726562,
+            "0.95": 0.3010578155517578,
+            "0.99": 0.6893899440765381
+          }
+        },
+        "observedScheduledCutSpacing 2026-12-22T10:00:00Z": {
+          "max": 204.0,
+          "min": 0.029306888580322266,
+          "n": 1298,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 3.0,
+            "0.9": 3.0,
+            "0.95": 3.0,
+            "0.99": 3.0
+          }
+        },
+        "observedScheduledCutSpacing 2026-12-29T10:00:00Z": {
+          "max": 204.0,
+          "min": 0.029306888580322266,
+          "n": 1297,
+          "negative": 0,
+          "percentiles": {
+            "0.5": 3.0,
+            "0.9": 3.0,
+            "0.95": 3.0,
+            "0.99": 3.0
+          }
+        },
+        "registeredWorkObserverToCalculationStart": {
+          "max": 1.353369951248169,
+          "min": -8.993799209594727,
+          "n": 2343,
+          "negative": 8,
+          "percentiles": {
+            "0.5": 0.14769291877746582,
+            "0.9": 0.2307147979736328,
+            "0.95": 0.2971200942993164,
+            "0.99": 0.4959540367126465
+          }
+        }
+      },
+      "note": "Kafka boundary times are independent read-committed observations. Differences between observer clocks are signed polling measurements. Calculation start yields an upper bound for result readiness to visibility.",
+      "run": "nifty-f4-20261216-01"
+    },
+    "meterHistogramSummary": {
+      "note": "Histogram bounds use deltas of the same cumulative bucket counters. A scrape that overlaps a fault is excluded from healthy aggregates. Timer maxima are observed rolling maxima.",
+      "observedMeters": {
+        "gatewayWireReceiptToKafkaAckCallback": {
+          "counterResets": 0,
+          "intervals": {
+            "faultWindowOrBoundary": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0.016777216,
+                  0.022369621
+                ],
+                "p90": [
+                  0.134217727,
+                  0.156587348
+                ],
+                "p95": [
+                  0.268435456,
+                  0.357913941
+                ],
+                "p99": [
+                  0.805306366,
+                  0.894784851
+                ]
+              },
+              "meanSeconds": 0.0684918591934085,
+              "rollingTimerMaximumObservedSeconds": 2.286309289,
+              "sampleCount": 6918.0
+            },
+            "healthy": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0.006990506,
+                  0.008388607
+                ],
+                "p90": [
+                  0.022369621,
+                  0.027962026
+                ],
+                "p95": [
+                  0.039146836,
+                  0.044739241
+                ],
+                "p99": [
+                  0.223696211,
+                  0.246065832
+                ]
+              },
+              "meanSeconds": 0.022228279568935836,
+              "rollingTimerMaximumObservedSeconds": 4.130979708,
+              "sampleCount": 132442.0
+            }
+          },
+          "scrapes": 67
+        },
+        "ingestionWorkerPerFrame": {
+          "counterResets": 0,
+          "intervals": {
+            "faultWindowOrBoundary": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0.001,
+                  0.001048576
+                ],
+                "p90": [
+                  0.003495251,
+                  0.003844776
+                ],
+                "p95": [
+                  0.006990506,
+                  0.008388607
+                ],
+                "p99": [
+                  0.039146836,
+                  0.044739241
+                ]
+              },
+              "meanSeconds": 0.0030100569306930696,
+              "rollingTimerMaximumObservedSeconds": 0.191375,
+              "sampleCount": 808.0
+            },
+            "healthy": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0,
+                  0.001
+                ],
+                "p90": [
+                  0.001048576,
+                  0.001398101
+                ],
+                "p95": [
+                  0.001398101,
+                  0.001747626
+                ],
+                "p99": [
+                  0.009786708,
+                  0.011184809
+                ]
+              },
+              "meanSeconds": 0.0011950949262500765,
+              "rollingTimerMaximumObservedSeconds": 1.083551,
+              "sampleCount": 16339.0
+            }
+          },
+          "scrapes": 67
+        },
+        "localPersistenceBatchWrite": {
+          "counterResets": 0,
+          "intervals": {
+            "faultWindowOrBoundary": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0.016777216,
+                  0.022369621
+                ],
+                "p90": [
+                  0.111848106,
+                  0.134217727
+                ],
+                "p95": [
+                  0.246065832,
+                  0.268435456
+                ],
+                "p99": [
+                  2.147483647,
+                  2.505397588
+                ]
+              },
+              "meanSeconds": 0.08432885279005524,
+              "rollingTimerMaximumObservedSeconds": 2.892591188,
+              "sampleCount": 181.0
+            },
+            "healthy": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0.003844776,
+                  0.004194304
+                ],
+                "p90": [
+                  0.015379112,
+                  0.016777216
+                ],
+                "p95": [
+                  0.022369621,
+                  0.027962026
+                ],
+                "p99": [
+                  0.111848106,
+                  0.134217727
+                ]
+              },
+              "meanSeconds": 0.013578059985013626,
+              "rollingTimerMaximumObservedSeconds": 3.843477812,
+              "sampleCount": 3670.0
+            }
+          },
+          "scrapes": 62
+        },
+        "normalizationCompute": {
+          "counterResets": 0,
+          "intervals": {
+            "faultWindowOrBoundary": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0,
+                  0.001
+                ],
+                "p90": [
+                  0,
+                  0.001
+                ],
+                "p95": [
+                  0,
+                  0.001
+                ],
+                "p99": [
+                  0.001048576,
+                  0.001398101
+                ]
+              },
+              "meanSeconds": 0.00012324935271582982,
+              "rollingTimerMaximumObservedSeconds": 0.140134695,
+              "sampleCount": 7309.0
+            },
+            "healthy": {
+              "histogramIntervalSeconds": {
+                "p50": [
+                  0,
+                  0.001
+                ],
+                "p90": [
+                  0,
+                  0.001
+                ],
+                "p95": [
+                  0,
+                  0.001
+                ],
+                "p99": [
+                  0,
+                  0.001
+                ]
+              },
+              "meanSeconds": 4.827908580727669e-05,
+              "rollingTimerMaximumObservedSeconds": 2.695414408,
+              "sampleCount": 139184.0
+            }
+          },
+          "scrapes": 62
+        }
+      },
+      "run": "nifty-f4-20261216-01"
+    },
+    "pairedLatenciesSeconds": {
+      "calculationStartToReadCommittedv2-chain": {
+        "max": 6.866095,
+        "min": 0.031285,
+        "n": 2343,
+        "negative": 0,
+        "p50": 0.087095,
+        "p90": 0.231449,
+        "p95": 0.301058,
+        "p99": 0.68939
+      },
+      "calculationStartToReadCommittedv2-contract": {
+        "max": 11.31408,
+        "min": 0.031285,
+        "n": 32802,
+        "negative": 0,
+        "p50": 0.087113,
+        "p90": 0.231499,
+        "p95": 0.301058,
+        "p99": 0.789596
+      },
+      "eligibleQuoteMarketCutAgeAtKafkaRead": {
+        "max": 9.156491,
+        "min": 0.563839,
+        "n": 2343,
+        "negative": 0,
+        "p50": 1.121185,
+        "p90": 1.563002,
+        "p95": 1.963181,
+        "p99": 4.400952
+      },
+      "eligibleQuoteMarketCutAgeAtSqlCommit": {
+        "max": 9.163925,
+        "min": 0.568356,
+        "n": 2452,
+        "negative": 0,
+        "p50": 1.144874,
+        "p90": 1.620407,
+        "p95": 2.107855,
+        "p99": 4.822475
+      },
+      "envelopePublicationClockToObservedKafka": {
+        "max": 6.842981,
+        "min": 0.00164,
+        "n": 132571,
+        "negative": 0,
+        "p50": 0.007754,
+        "p90": 0.020687,
+        "p95": 0.033844,
+        "p99": 0.172235
+      },
+      "exchangeWireTimestampToReceipt": {
+        "max": 4.950073,
+        "min": 0.123392,
+        "n": 140306,
+        "negative": 0,
+        "p50": 0.716875,
+        "p90": 1.144771,
+        "p95": 1.198829,
+        "p99": 1.563418
+      },
+      "independentKafkaObservationToSqlTickCommitSigned": {
+        "max": 5.01646,
+        "min": -6.820782,
+        "n": 132571,
+        "negative": 4330,
+        "p50": 0.005177,
+        "p90": 0.021509,
+        "p95": 0.038494,
+        "p99": 0.241928
+      },
+      "independentReadCommittedToSqlCommitSignedv2-chain": {
+        "max": 2.107696,
+        "min": -6.491202,
+        "n": 2343,
+        "negative": 282,
+        "p50": 0.006013,
+        "p90": 0.016196,
+        "p95": 0.023406,
+        "p99": 0.053172
+      },
+      "independentReadCommittedToSqlCommitSignedv2-contract": {
+        "max": 2.277215,
+        "min": -10.950245,
+        "n": 32802,
+        "negative": 1097,
+        "p50": 0.052473,
+        "p90": 0.131633,
+        "p95": 0.180525,
+        "p99": 0.358327
+      },
+      "marketReceiptToSqlTickCommit": {
+        "max": 5.302835,
+        "min": 0.00305,
+        "n": 140306,
+        "negative": 0,
+        "p50": 0.01356,
+        "p90": 0.048321,
+        "p95": 0.084147,
+        "p99": 0.589187
+      },
+      "mbdcReceiptToQfaeReceipt": {
+        "max": 8.878253,
+        "min": 0.001914,
+        "n": 140282,
+        "negative": 0,
+        "p50": 0.008482,
+        "p90": 0.072398,
+        "p95": 0.19299,
+        "p99": 1.72865
+      },
+      "qfaeDecodeAndCanonicalization": {
+        "max": 0.0,
+        "min": 0.0,
+        "n": 140282,
+        "negative": 0,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p95": 0.0,
+        "p99": 0.0
+      },
+      "receiptToIndependentReadCommittedKafka": {
+        "max": 6.843045,
+        "min": 0.00167,
+        "n": 132571,
+        "negative": 0,
+        "p50": 0.007819,
+        "p90": 0.020901,
+        "p95": 0.034237,
+        "p99": 0.173603
+      },
+      "selectedQuoteSourceReceiptToEligibleKafkaChain": {
+        "max": 10.632394,
+        "min": 0.708499,
+        "n": 35799,
+        "negative": 0,
+        "p50": 1.574792,
+        "p90": 2.505194,
+        "p95": 2.856766,
+        "p99": 5.960317
+      },
+      "selectedQuoteSourceReceiptToEligibleSqlChain": {
+        "max": 10.639828,
+        "min": 0.709554,
+        "n": 37465,
+        "negative": 0,
+        "p50": 1.59622,
+        "p90": 2.553985,
+        "p95": 2.988797,
+        "p99": 6.098952
+      },
+      "sourceReceiptToEligibleKafkaQuote:faultWindow": {
+        "max": 348.839874,
+        "min": 9.87169,
+        "n": 7512,
+        "negative": 0,
+        "p50": 116.414074,
+        "p90": 199.054793,
+        "p95": 208.979441,
+        "p99": 243.571322
+      },
+      "sourceReceiptToEligibleKafkaQuote:healthy": {
+        "max": 315.04254,
+        "min": 0.685274,
+        "n": 128389,
+        "negative": 0,
+        "p50": 2.784802,
+        "p90": 5.342073,
+        "p95": 8.834194,
+        "p99": 48.780407
+      },
+      "sourceReceiptToEligibleSqlQuote:faultWindow": {
+        "max": 157.469681,
+        "min": 1.077151,
+        "n": 7512,
+        "negative": 0,
+        "p50": 4.051548,
+        "p90": 14.056964,
+        "p95": 19.914237,
+        "p99": 40.666386
+      },
+      "sourceReceiptToEligibleSqlQuote:healthy": {
+        "max": 315.122096,
+        "min": 0.728697,
+        "n": 128598,
+        "negative": 0,
+        "p50": 2.869075,
+        "p90": 5.541746,
+        "p95": 8.970431,
+        "p99": 48.788794
+      }
+    },
+    "pilotMetrics": {
+      "actualAdmittedCalculation": {
+        "limitSeconds": 0.25,
+        "reason": "independent clock or eligible sample unavailable",
+        "status": "BLOCKED"
+      },
+      "closedBarCertificateToKafkaRead": {
+        "limitSeconds": 3,
+        "scope": [
+          {
+            "frame": "ONE_MINUTE",
+            "n": 63,
+            "p99": 1.678989,
+            "status": "PASS"
+          },
+          {
+            "frame": "FIVE_MINUTE",
+            "n": 10,
+            "p99": 0.168354,
+            "status": "PASS"
+          },
+          {
+            "frame": "FIFTEEN_MINUTE",
+            "n": 1,
+            "p99": 0.104778,
+            "status": "PASS"
+          }
+        ],
+        "status": "PASS"
+      },
+      "independentReadCommittedToSqlCommitSignedv2-chain": {
+        "actual": {
+          "max": 2.107696,
+          "min": -6.491202,
+          "n": 2343,
+          "negative": 282,
+          "p50": 0.006013,
+          "p90": 0.016196,
+          "p95": 0.023406,
+          "p99": 0.053172
+        },
+        "limitSeconds": 1.0,
+        "status": "PASS"
+      },
+      "receiptToIndependentReadCommittedKafka": {
+        "actual": {
+          "max": 6.843045,
+          "min": 0.00167,
+          "n": 132571,
+          "negative": 0,
+          "p50": 0.007819,
+          "p90": 0.020901,
+          "p95": 0.034237,
+          "p99": 0.173603
+        },
+        "limitSeconds": 1.0,
+        "status": "PASS"
+      },
+      "resultReadyToEligibleKafka": {
+        "limitSeconds": 1.0,
+        "reason": "independent clock or eligible sample unavailable",
+        "status": "BLOCKED"
+      },
+      "sourceReceiptToEligibleKafkaQuote:healthy": {
+        "actual": {
+          "max": 315.04254,
+          "min": 0.685274,
+          "n": 128389,
+          "negative": 0,
+          "p50": 2.784802,
+          "p90": 5.342073,
+          "p95": 8.834194,
+          "p99": 48.780407
+        },
+        "limitSeconds": 7.0,
+        "status": "FAIL"
+      }
+    },
+    "quoteCutAgeByHorizonSeconds": {
+      "1": {
+        "allowedMaximumSeconds": 0.25,
+        "observedP99": 4.400952,
+        "verdict": "FAIL"
+      },
+      "10": {
+        "allowedMaximumSeconds": 2.5,
+        "observedP99": 4.400952,
+        "verdict": "FAIL"
+      },
+      "30": {
+        "allowedMaximumSeconds": 7.5,
+        "observedP99": 4.400952,
+        "verdict": "PASS"
+      },
+      "300": {
+        "allowedMaximumSeconds": 10,
+        "observedP99": 4.400952,
+        "verdict": "PASS"
+      },
+      "5": {
+        "allowedMaximumSeconds": 1.25,
+        "observedP99": 4.400952,
+        "verdict": "FAIL"
+      },
+      "60": {
+        "allowedMaximumSeconds": 10,
+        "observedP99": 4.400952,
+        "verdict": "PASS"
+      },
+      "900": {
+        "allowedMaximumSeconds": 10,
+        "observedP99": 4.400952,
+        "verdict": "PASS"
+      }
+    },
+    "sampledResourceSummary": {
+      "note": "CPU, heap, connection pools and RSS are sampled. Counter resets at application restart require segmented deltas. Network and disk snapshots cover whole processes and mounted deployments.",
+      "run": "nifty-f4-20261216-01",
+      "series": {
+        "8080:jvm.gc.pause COUNT": {
+          "first": 17.0,
+          "last": 64.0,
+          "maximum": 64.0,
+          "minimum": 17.0,
+          "n": 327,
+          "p50": 40.0,
+          "p95": 62.0,
+          "p99": 63.0
+        },
+        "8080:jvm.gc.pause MAX": {
+          "first": 0.082,
+          "last": 0.032,
+          "maximum": 2.566,
+          "minimum": 0.011,
+          "n": 327,
+          "p50": 0.135,
+          "p95": 2.566,
+          "p99": 2.566
+        },
+        "8080:jvm.gc.pause TOTAL_TIME": {
+          "first": 2.095,
+          "last": 8.592,
+          "maximum": 8.592,
+          "minimum": 2.095,
+          "n": 327,
+          "p50": 4.28,
+          "p95": 8.548,
+          "p99": 8.58
+        },
+        "8082:jvm.gc.pause COUNT": {
+          "first": 18.0,
+          "last": 3051.0,
+          "maximum": 3051.0,
+          "minimum": 18.0,
+          "n": 327,
+          "p50": 1478.0,
+          "p95": 2880.0,
+          "p99": 3000.0
+        },
+        "8082:jvm.gc.pause MAX": {
+          "first": 0.015,
+          "last": 0.008,
+          "maximum": 2.731,
+          "minimum": 0.008,
+          "n": 327,
+          "p50": 0.058,
+          "p95": 2.731,
+          "p99": 2.731
+        },
+        "8082:jvm.gc.pause TOTAL_TIME": {
+          "first": 0.499,
+          "last": 26.593,
+          "maximum": 26.593,
+          "minimum": 0.499,
+          "n": 327,
+          "p50": 13.103000000000002,
+          "p95": 25.635,
+          "p99": 26.413
+        },
+        "8082:qfae.shadow.cut.calculate COUNT": {
+          "first": 35.0,
+          "last": 1818.0,
+          "maximum": 1818.0,
+          "minimum": 35.0,
+          "n": 327,
+          "p50": 921.0,
+          "p95": 1720.0,
+          "p99": 1790.0
+        },
+        "8082:qfae.shadow.cut.calculate MAX": {
+          "first": 0.006769086,
+          "last": 0.008104064,
+          "maximum": 0.147071584,
+          "minimum": 0.004250595,
+          "n": 327,
+          "p50": 0.013252833,
+          "p95": 0.147071584,
+          "p99": 0.147071584
+        },
+        "8082:qfae.shadow.cut.calculate TOTAL_TIME": {
+          "first": 0.298902427,
+          "last": 5.012865134,
+          "maximum": 5.012865134,
+          "minimum": 0.298902427,
+          "n": 327,
+          "p50": 3.282677815,
+          "p95": 4.866179257,
+          "p99": 4.968246289
+        },
+        "8082:qfae.shadow.cut.proof COUNT": {
+          "first": 35.0,
+          "last": 948.0,
+          "maximum": 948.0,
+          "minimum": 35.0,
+          "n": 327,
+          "p50": 489.0,
+          "p95": 898.0,
+          "p99": 934.0
+        },
+        "8082:qfae.shadow.cut.proof MAX": {
+          "first": 0.566387645,
+          "last": 0.820723479,
+          "maximum": 5.448436554,
+          "minimum": 0.566387645,
+          "n": 327,
+          "p50": 0.844155758,
+          "p95": 5.448436554,
+          "p99": 5.448436554
+        },
+        "8082:qfae.shadow.cut.proof TOTAL_TIME": {
+          "first": 20.680723116,
+          "last": 608.707918192,
+          "maximum": 608.707918192,
+          "minimum": 20.680723116,
+          "n": 327,
+          "p50": 320.815993173,
+          "p95": 580.193929028,
+          "p99": 600.9833241929999
+        },
+        "8082:qfae.shadow.volatility.prefix.sample COUNT": {
+          "first": 1.0,
+          "last": 52.0,
+          "maximum": 52.0,
+          "minimum": 1.0,
+          "n": 311,
+          "p50": 24.0,
+          "p95": 49.0,
+          "p99": 51.0
+        },
+        "8082:qfae.shadow.volatility.prefix.sample MAX": {
+          "first": 0.757944862,
+          "last": 0.518156941,
+          "maximum": 1.22526122,
+          "minimum": 0.518156941,
+          "n": 311,
+          "p50": 0.636943982,
+          "p95": 1.22526122,
+          "p99": 1.22526122
+        },
+        "8082:qfae.shadow.volatility.prefix.sample TOTAL_TIME": {
+          "first": 0.757944862,
+          "last": 27.604789655,
+          "maximum": 27.604789655,
+          "minimum": 0.757944862,
+          "n": 311,
+          "p50": 13.645156867,
+          "p95": 26.053576194,
+          "p99": 27.087045077
+        },
+        "app CPU Percent": {
+          "first": 184.65,
+          "last": 20.35,
+          "maximum": 190.4,
+          "minimum": 4.77,
+          "n": 67,
+          "p50": 11.73,
+          "p95": 79.06,
+          "p99": 190.4
+        },
+        "app NetworkReceiveBytes": {
+          "first": 97500000.0,
+          "last": 480000000.0,
+          "maximum": 480000000.0,
+          "minimum": 97500000.0,
+          "n": 67,
+          "p50": 342000000.0,
+          "p95": 467000000.0,
+          "p99": 480000000.0
+        },
+        "app NetworkTransmitBytes": {
+          "first": 37400000.0,
+          "last": 866000000.0,
+          "maximum": 866000000.0,
+          "minimum": 37400000.0,
+          "n": 67,
+          "p50": 498000000.0,
+          "p95": 834000000.0,
+          "p99": 866000000.0
+        },
+        "app cgroupMemoryBytes": {
+          "first": 920754585.6,
+          "last": 1038509670.4,
+          "maximum": 1058013184.0,
+          "minimum": 920754585.6,
+          "n": 67,
+          "p50": 1043647692.8,
+          "p95": 1055916032.0,
+          "p99": 1058013184.0
+        },
+        "db_disk_bytes": {
+          "first": 266820631.0,
+          "last": 475085847.0,
+          "maximum": 475085847.0,
+          "minimum": 266820631.0,
+          "n": 67,
+          "p50": 383925271.0,
+          "p95": 467401751.0,
+          "p99": 475085847.0
+        },
+        "flink-jobmanager CPU Percent": {
+          "first": 4.51,
+          "last": 3.68,
+          "maximum": 332.76,
+          "minimum": 0.8,
+          "n": 67,
+          "p50": 1.51,
+          "p95": 6.86,
+          "p99": 332.76
+        },
+        "flink-jobmanager NetworkReceiveBytes": {
+          "first": 177000000.0,
+          "last": 183000000.0,
+          "maximum": 183000000.0,
+          "minimum": 177000000.0,
+          "n": 67,
+          "p50": 180000000.0,
+          "p95": 183000000.0,
+          "p99": 183000000.0
+        },
+        "flink-jobmanager NetworkTransmitBytes": {
+          "first": 176000000.0,
+          "last": 352000000.0,
+          "maximum": 352000000.0,
+          "minimum": 176000000.0,
+          "n": 67,
+          "p50": 351000000.0,
+          "p95": 352000000.0,
+          "p99": 352000000.0
+        },
+        "flink-jobmanager cgroupMemoryBytes": {
+          "first": 538024345.6,
+          "last": 590138572.8,
+          "maximum": 974546534.4,
+          "minimum": 506252492.8,
+          "n": 67,
+          "p50": 597059174.4,
+          "p95": 748683264.0,
+          "p99": 974546534.4
+        },
+        "flink-taskmanager CPU Percent": {
+          "first": 8.0,
+          "last": 6.42,
+          "maximum": 87.69,
+          "minimum": 0.99,
+          "n": 67,
+          "p50": 2.08,
+          "p95": 16.93,
+          "p99": 87.69
+        },
+        "flink-taskmanager NetworkReceiveBytes": {
+          "first": 176000000.0,
+          "last": 363000000.0,
+          "maximum": 363000000.0,
+          "minimum": 176000000.0,
+          "n": 67,
+          "p50": 355000000.0,
+          "p95": 362000000.0,
+          "p99": 363000000.0
+        },
+        "flink-taskmanager NetworkTransmitBytes": {
+          "first": 3420000.0,
+          "last": 16399999.999999998,
+          "maximum": 16399999.999999998,
+          "minimum": 3420000.0,
+          "n": 67,
+          "p50": 9080000.0,
+          "p95": 15700000.0,
+          "p99": 16399999.999999998
+        },
+        "flink-taskmanager cgroupMemoryBytes": {
+          "first": 639107072.0,
+          "last": 829109043.2,
+          "maximum": 1002858086.4,
+          "minimum": 603455488.0,
+          "n": 67,
+          "p50": 824180736.0,
+          "p95": 979684556.8,
+          "p99": 1002858086.4
+        },
+        "garage CPU Percent": {
+          "first": 0.69,
+          "last": 0.89,
+          "maximum": 18.65,
+          "minimum": 0.01,
+          "n": 67,
+          "p50": 0.01,
+          "p95": 5.55,
+          "p99": 18.65
+        },
+        "garage NetworkReceiveBytes": {
+          "first": 86500.0,
+          "last": 6160000.0,
+          "maximum": 6160000.0,
+          "minimum": 86500.0,
+          "n": 67,
+          "p50": 2270000.0,
+          "p95": 5770000.0,
+          "p99": 6160000.0
+        },
+        "garage NetworkTransmitBytes": {
+          "first": 177000.0,
+          "last": 8450000.0,
+          "maximum": 8450000.0,
+          "minimum": 177000.0,
+          "n": 67,
+          "p50": 3360000.0,
+          "p95": 7900000.0,
+          "p99": 8450000.0
+        },
+        "garage cgroupMemoryBytes": {
+          "first": 13841203.2,
+          "last": 32778485.76,
+          "maximum": 33271316.48,
+          "minimum": 13505658.88,
+          "n": 67,
+          "p50": 30031216.64,
+          "p95": 32820428.8,
+          "p99": 33271316.48
+        },
+        "kafka CPU Percent": {
+          "first": 374.36,
+          "last": 42.32,
+          "maximum": 518.77,
+          "minimum": 4.83,
+          "n": 67,
+          "p50": 32.46,
+          "p95": 224.23,
+          "p99": 518.77
+        },
+        "kafka NetworkReceiveBytes": {
+          "first": 6570000.0,
+          "last": 6100000000.0,
+          "maximum": 6100000000.0,
+          "minimum": 6570000.0,
+          "n": 67,
+          "p50": 2810000000.0,
+          "p95": 5820000000.0,
+          "p99": 6100000000.0
+        },
+        "kafka NetworkTransmitBytes": {
+          "first": 7290000.0,
+          "last": 2450000000.0,
+          "maximum": 2450000000.0,
+          "minimum": 7290000.0,
+          "n": 67,
+          "p50": 1120000000.0,
+          "p95": 2290000000.0,
+          "p99": 2450000000.0
+        },
+        "kafka cgroupMemoryBytes": {
+          "first": 582693683.2,
+          "last": 1152124977.152,
+          "maximum": 2032593272.832,
+          "minimum": 502897049.6,
+          "n": 67,
+          "p50": 1090921693.184,
+          "p95": 1341103538.176,
+          "p99": 2032593272.832
+        },
+        "kafkaMountedBytes": {
+          "first": 4740736276.0,
+          "last": 7218929069.0,
+          "maximum": 7755383960.0,
+          "minimum": 4740736276.0,
+          "n": 67,
+          "p50": 6367877160.0,
+          "p95": 7516768892.0,
+          "p99": 7755383960.0
+        },
+        "mbdc Threads": {
+          "first": 101.0,
+          "last": 58.0,
+          "maximum": 104.0,
+          "minimum": 58.0,
+          "n": 62,
+          "p50": 101.0,
+          "p95": 103.0,
+          "p99": 104.0
+        },
+        "mbdc VmHWM": {
+          "first": 1038876.0,
+          "last": 1038876.0,
+          "maximum": 1038876.0,
+          "minimum": 1038876.0,
+          "n": 62,
+          "p50": 1038876.0,
+          "p95": 1038876.0,
+          "p99": 1038876.0
+        },
+        "mbdc VmRSS": {
+          "first": 1012604.0,
+          "last": 985064.0,
+          "maximum": 1013812.0,
+          "minimum": 982056.0,
+          "n": 62,
+          "p50": 1002432.0,
+          "p95": 1013528.0,
+          "p99": 1013812.0
+        },
+        "mbdc hikaricp.connections.active VALUE": {
+          "first": 0.0,
+          "last": 0.0,
+          "maximum": 2.0,
+          "minimum": 0.0,
+          "n": 62,
+          "p50": 0.0,
+          "p95": 1.0,
+          "p99": 2.0
+        },
+        "mbdc hikaricp.connections.max VALUE": {
+          "first": 25.0,
+          "last": 25.0,
+          "maximum": 25.0,
+          "minimum": 25.0,
+          "n": 62,
+          "p50": 25.0,
+          "p95": 25.0,
+          "p99": 25.0
+        },
+        "mbdc hikaricp.connections.pending VALUE": {
+          "first": 0.0,
+          "last": 0.0,
+          "maximum": 0.0,
+          "minimum": 0.0,
+          "n": 62,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "mbdc jvm.memory.used?tag=area:heap VALUE": {
+          "first": 576581232.0,
+          "last": 315585632.0,
+          "maximum": 586696032.0,
+          "minimum": 218959696.0,
+          "n": 62,
+          "p50": 397805992.0,
+          "p95": 577384640.0,
+          "p99": 586696032.0
+        },
+        "mbdc jvm.memory.used?tag=area:nonheap VALUE": {
+          "first": 171723408.0,
+          "last": 163881984.0,
+          "maximum": 175034896.0,
+          "minimum": 160585296.0,
+          "n": 62,
+          "p50": 162115776.0,
+          "p95": 173531304.0,
+          "p99": 175034896.0
+        },
+        "mbdc jvm.threads.live VALUE": {
+          "first": 87.0,
+          "last": 44.0,
+          "maximum": 90.0,
+          "minimum": 44.0,
+          "n": 62,
+          "p50": 87.0,
+          "p95": 89.0,
+          "p99": 90.0
+        },
+        "postgres CPU Percent": {
+          "first": 31.07,
+          "last": 17.99,
+          "maximum": 129.27,
+          "minimum": 1.38,
+          "n": 67,
+          "p50": 10.69,
+          "p95": 46.99,
+          "p99": 129.27
+        },
+        "postgres NetworkReceiveBytes": {
+          "first": 37500000.0,
+          "last": 1120000000.0,
+          "maximum": 1120000000.0,
+          "minimum": 37500000.0,
+          "n": 67,
+          "p50": 615000000.0,
+          "p95": 1080000000.0,
+          "p99": 1120000000.0
+        },
+        "postgres NetworkTransmitBytes": {
+          "first": 97500000.0,
+          "last": 336000000.0,
+          "maximum": 336000000.0,
+          "minimum": 97500000.0,
+          "n": 67,
+          "p50": 277000000.0,
+          "p95": 331000000.0,
+          "p99": 336000000.0
+        },
+        "postgres cgroupMemoryBytes": {
+          "first": 292238131.2,
+          "last": 874617241.6,
+          "maximum": 926102323.2,
+          "minimum": 292238131.2,
+          "n": 67,
+          "p50": 607754649.6,
+          "p95": 850499993.6,
+          "p99": 926102323.2
+        },
+        "qfae CPU Percent": {
+          "first": 11.88,
+          "last": 42.8,
+          "maximum": 156.69,
+          "minimum": 3.04,
+          "n": 67,
+          "p50": 20.35,
+          "p95": 114.13,
+          "p99": 156.69
+        },
+        "qfae NetworkReceiveBytes": {
+          "first": 1000000.0,
+          "last": 1380000000.0,
+          "maximum": 1380000000.0,
+          "minimum": 1000000.0,
+          "n": 67,
+          "p50": 628000000.0,
+          "p95": 1310000000.0,
+          "p99": 1380000000.0
+        },
+        "qfae NetworkTransmitBytes": {
+          "first": 2100000.0,
+          "last": 6480000000.0,
+          "maximum": 6480000000.0,
+          "minimum": 2100000.0,
+          "n": 67,
+          "p50": 2980000000.0,
+          "p95": 6180000000.0,
+          "p99": 6480000000.0
+        },
+        "qfae Threads": {
+          "first": 65.0,
+          "last": 65.0,
+          "maximum": 65.0,
+          "minimum": 64.0,
+          "n": 62,
+          "p50": 65.0,
+          "p95": 65.0,
+          "p99": 65.0
+        },
+        "qfae VmHWM": {
+          "first": 599656.0,
+          "last": 720080.0,
+          "maximum": 720080.0,
+          "minimum": 599656.0,
+          "n": 62,
+          "p50": 680880.0,
+          "p95": 720080.0,
+          "p99": 720080.0
+        },
+        "qfae VmRSS": {
+          "first": 599656.0,
+          "last": 715760.0,
+          "maximum": 715760.0,
+          "minimum": 599656.0,
+          "n": 62,
+          "p50": 680748.0,
+          "p95": 714248.0,
+          "p99": 715760.0
+        },
+        "qfae cgroupMemoryBytes": {
+          "first": 345191219.2,
+          "last": 758539878.4,
+          "maximum": 758539878.4,
+          "minimum": 345191219.2,
+          "n": 67,
+          "p50": 707474227.2,
+          "p95": 752772710.4,
+          "p99": 758539878.4
+        },
+        "qfae hikaricp.connections.active VALUE": {
+          "first": 0.0,
+          "last": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "n": 62,
+          "p50": 0.0,
+          "p95": 1.0,
+          "p99": 1.0
+        },
+        "qfae hikaricp.connections.max VALUE": {
+          "first": 10.0,
+          "last": 10.0,
+          "maximum": 10.0,
+          "minimum": 10.0,
+          "n": 62,
+          "p50": 10.0,
+          "p95": 10.0,
+          "p99": 10.0
+        },
+        "qfae hikaricp.connections.pending VALUE": {
+          "first": 0.0,
+          "last": 0.0,
+          "maximum": 0.0,
+          "minimum": 0.0,
+          "n": 62,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.0
+        },
+        "qfae jvm.memory.used?tag=area:heap VALUE": {
+          "first": 102136040.0,
+          "last": 68012520.0,
+          "maximum": 121377880.0,
+          "minimum": 50659024.0,
+          "n": 62,
+          "p50": 88358976.0,
+          "p95": 113310368.0,
+          "p99": 121377880.0
+        },
+        "qfae jvm.memory.used?tag=area:nonheap VALUE": {
+          "first": 177575664.0,
+          "last": 138092096.0,
+          "maximum": 177575664.0,
+          "minimum": 136675120.0,
+          "n": 62,
+          "p50": 139640184.0,
+          "p95": 168731240.0,
+          "p99": 177575664.0
+        },
+        "qfae jvm.threads.live VALUE": {
+          "first": 53.0,
+          "last": 53.0,
+          "maximum": 53.0,
+          "minimum": 52.0,
+          "n": 62,
+          "p50": 53.0,
+          "p95": 53.0,
+          "p99": 53.0
+        },
+        "qfae_disk_bytes": {
+          "first": 12065815.0,
+          "last": 398334999.0,
+          "maximum": 398334999.0,
+          "minimum": 12065815.0,
+          "n": 67,
+          "p50": 189299735.0,
+          "p95": 380115991.0,
+          "p99": 398334999.0
+        },
+        "redis CPU Percent": {
+          "first": 15.59,
+          "last": 2.02,
+          "maximum": 39.7,
+          "minimum": 0.49,
+          "n": 67,
+          "p50": 1.03,
+          "p95": 10.76,
+          "p99": 39.7
+        },
+        "redis NetworkReceiveBytes": {
+          "first": 4970.0,
+          "last": 125000000.0,
+          "maximum": 125000000.0,
+          "minimum": 4970.0,
+          "n": 67,
+          "p50": 57400000.0,
+          "p95": 120000000.0,
+          "p99": 125000000.0
+        },
+        "redis NetworkTransmitBytes": {
+          "first": 126.0,
+          "last": 8610000.0,
+          "maximum": 8610000.0,
+          "minimum": 126.0,
+          "n": 67,
+          "p50": 4099999.9999999995,
+          "p95": 8210000.000000001,
+          "p99": 8610000.0
+        },
+        "redis cgroupMemoryBytes": {
+          "first": 9404678.144,
+          "last": 18580766.72,
+          "maximum": 23666360.32,
+          "minimum": 9404678.144,
+          "n": 67,
+          "p50": 17699962.88,
+          "p95": 22974300.16,
+          "p99": 23666360.32
+        },
+        "redisUsedMemoryBytes": {
+          "first": 1061456.0,
+          "last": 1332120.0,
+          "maximum": 1348256.0,
+          "minimum": 1061456.0,
+          "n": 67,
+          "p50": 1317208.0,
+          "p95": 1335136.0,
+          "p99": 1348256.0
+        },
+        "rocksDbFilesBytes": {
+          "first": 519575.0,
+          "last": 14319200.0,
+          "maximum": 21710320.0,
+          "minimum": 519575.0,
+          "n": 67,
+          "p50": 12501020.0,
+          "p95": 18882165.0,
+          "p99": 21710320.0
+        }
+      }
+    }
+  },
+  "powerLoss": {
+    "afterCrashBrokerCoordinatesWithoutAuditCopy": 0,
+    "applicationWritersRestarted": false,
+    "auditedPartitions": 77,
+    "causeEvidenceBoundary": "Kafka recovery identified log corruption and truncation after unclean power loss. The exact host cache or persistence failure point was not instrumented.",
+    "identifiedPinnedTopics": 25,
+    "independentlyObservedReadCommittedBeforeCrash": {
+      "chains": 3,
+      "contracts": 42,
+      "normalizedTicks": 16
+    },
+    "inferredPowerBoundaryUtc": "2026-12-16T08:56:14Z",
+    "mountedLogAndKRaftDirectory": "/var/lib/kafka/data",
+    "positionsAheadOfRecoveredEnd": [
+      {
+        "recoveredEnd": 4322,
+        "role": "chainJdbcConsumer",
+        "savedPosition": 4326
+      },
+      {
+        "recoveredEnd": 40336,
+        "role": "contractSqlProjection",
+        "savedPosition": 40388
+      }
+    ],
+    "possibleExternalObservationLossDuringHostOutage": "unmeasured",
+    "sealedCoordinateOrTimestampMismatch": 0,
+    "singleReplicaBroker": true,
+    "sqlOnly": {
+      "chains": 3,
+      "contracts": 50,
+      "normalizedTicks": 44
+    },
+    "storageFindings": {
+      "kafkaStartupDiagnostic": "Corruption found in segment 0, truncating to offset \u2026",
+      "observedDefaultPeriodicFlush": false,
+      "pgWalRecoveryCompleted": true,
+      "redisKeysWithExpiryAtAudit": 64,
+      "redisRdbKeysAtAudit": 65,
+      "rocksDbCurrentFiles": 38,
+      "rocksDbSstFiles": 8,
+      "spoolFiles": 0,
+      "volatilityAuthenticatorBytes": 32,
+      "volatilityContinuationGeneration": 65
+    },
+    "unsealedGzipCompleteRecords": 1925,
+    "visibleAuditedCoordinates": 1105290
+  },
+  "projection": {
+    "v2-chain": {
+      "kafkaIdentities": 2771,
+      "kafkaOnly": 0,
+      "sqlDuplicateRows": 0,
+      "sqlIdentities": 2774,
+      "sqlOnly": 3
+    },
+    "v2-contract": {
+      "kafkaIdentities": 38786,
+      "kafkaOnly": 0,
+      "sqlDuplicateRows": 0,
+      "sqlIdentities": 38836,
+      "sqlOnly": 50
+    }
+  },
+  "provenance": {
+    "baselineChecks": {
+      "activeGatewayCount": 1,
+      "approvedMarkers": [
+        "committed tick persistence",
+        "committed candle reconstruction",
+        "gateway fencing",
+        "read-committed archive with post-commit outbox",
+        "managed reference leases",
+        "private volatility certification with authenticated continuation"
+      ],
+      "clockProbe": {
+        "databaseClockBestRoundTripSeconds": 0.00219464,
+        "ntpOffsetsSeconds": [
+          0.0177533,
+          0.0360534,
+          0.0362683
+        ],
+        "windowsTimeServiceReportsSynchronized": false
+      },
+      "emptyNewMarketState": true,
+      "finalMigrations": {
+        "mbdc": 48,
+        "qfae": 20
+      },
+      "isolatedFromPriorProjects": true,
+      "managedReferenceScopeCount": 2,
+      "priorComparisonBundleVerified": true,
+      "privatePrefeedProjection": {
+        "eligible": 0,
+        "newEpochMissingContracts": 98,
+        "newEpochUnavailableChains": 7
+      },
+      "wireTimeCaveat": "Windows time-service status flagged unsynchronized. Independent NTP and JDBC probes were recorded separately."
+    },
+    "instrumentScope": {
+      "allReceived": 32,
+      "indiaVix": 1,
+      "niftyFutures": 2,
+      "niftyOptions": 28,
+      "niftySpot": 1,
+      "providerMode": "FULL",
+      "selected": 32,
+      "twoManagedExpiryScopes": true
+    },
+    "readOnlyCompliance": {
+      "included": [
+        "manual approved login",
+        "profile verification",
+        "instrument master",
+        "WebSocket market data, subscriptions and mode selection"
+      ],
+      "operatorManualAuthentication": true,
+      "orderOperations": 0,
+      "postCrashProviderOperations": 0
+    },
+    "runLabel": "nifty-f4-20261216-01",
+    "sessionDate": "2026-12-16",
+    "testedArtifacts": {
+      "flink": {
+        "artifactSha256": "8eed6d74a0c3a5d5ce89c20279254e53775af5d024c0b341f70c6d0d2d0942f4",
+        "revision": "33bbd4493dadce7a086b0ba0f434ddaa2f1fbb2a"
+      },
+      "mbdc": {
+        "artifactSha256": "2eeb693bb435a1e81b7da82aba39334bc7ada5fef51bf04a0803638ed2864f29",
+        "revision": "33bbd4493dadce7a086b0ba0f434ddaa2f1fbb2a"
+      },
+      "qfae": {
+        "artifactSha256": "b325969bb7ce983a26002ca82129006695ded87583025ebc67af785139a581c6",
+        "revision": "a7da50b966617ca1348260f058b0a0fe3d34793d"
+      }
+    },
+    "timezone": "Asia/Kolkata"
+  }
+}

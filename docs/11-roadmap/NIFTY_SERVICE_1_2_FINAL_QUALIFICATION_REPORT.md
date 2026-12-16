@@ -2,6 +2,8 @@
 
 ## F.4R decision on the December 16 run
 
+The [full F.4/F.4R review](NIFTY_F4_F4R_QUALIFICATION.md) supplies the observed timeline, recovery evidence, numerical budgets, performance quantiles and acceptance ledgers. The [Service 3 upstream inventory](../architecture/SERVICE_3_UPSTREAM_CONTRACTS.md) is the public handover boundary. The earlier historical material in this file keeps its original verdict.
+
 The partial live session proves the upstream mathematical and closed-candle paths for the recorded population. It does not authorize production release. Service 3 can begin separately authorized offline feature development against pinned inputs, with immutable market/knowledge clocks and explicit missingness. New production consumption of the QFAE private topics remains blocked.
 
 The real power outage exposed Kafka tail loss despite durable mounted storage. Recovered Kafka and PostgreSQL disagree on 44 tick identities, three chain identities and 50 contract identities. The interrupted read-committed observer provides pre-crash corroboration of 16 tick, three chain and 42 contract identities. SQL retained all identified records. Kafka startup reported corrupted unflushed tails and truncation on the single-replica broker. An affected JDBC group and the contract SQL watermark are ahead of their recovered topics. Preserve this epoch for audit and do not automatically reset or reuse it.
