@@ -38,7 +38,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
-import org.springframework.kafka.listener.CommonContainerStoppingErrorHandler;
 import org.springframework.kafka.listener.BatchConsumerAwareMessageListener;
 import org.springframework.kafka.listener.ConsumerAwareRebalanceListener;
 import org.springframework.kafka.listener.ContainerProperties;
@@ -77,7 +76,7 @@ class CausalCutControl {
             }
         });
         var listener = new KafkaMessageListenerContainer<>(factory, properties);
-        listener.setCommonErrorHandler(new CommonContainerStoppingErrorHandler());
+        listener.setCommonErrorHandler(new ShadowDatabaseErrorHandler());
         return listener;
     }
 
@@ -96,7 +95,8 @@ class CausalCutControl {
         private final MeterRegistry metrics;
         private final Admin admin;
         private final KafkaConsumer<byte[], byte[]> reader;
-        private final KafkaProducer<String, byte[]> producer;
+        private final Map<String, Object> producerConfig;
+        private KafkaProducer<String, byte[]> producer;
         private final BrokerCutAttestor attestor;
         private final ShadowReferenceRefresh referenceRefresh;
         private final Clock clock = Clock.systemUTC();
@@ -127,11 +127,11 @@ class CausalCutControl {
                     "enable.auto.commit", false, "auto.offset.reset", "none", "max.poll.records", 64,
                     "fetch.max.bytes", 262144, "max.partition.fetch.bytes", 131072),
                     new ByteArrayDeserializer(), new ByteArrayDeserializer());
-            producer = new KafkaProducer<>(Map.of("bootstrap.servers", brokers, "acks", "all", "enable.idempotence", true,
+            producerConfig = Map.of("bootstrap.servers", brokers, "acks", "all", "enable.idempotence", true,
                     "transactional.id", settings.namespace() + "-cut-admission-" + UUID.randomUUID(),
                     "transaction.timeout.ms", 15_000, "max.block.ms", 5000, "request.timeout.ms", 3000,
-                    "delivery.timeout.ms", 5000),
-                    new StringSerializer(), new ByteArraySerializer());
+                    "delivery.timeout.ms", 5000);
+            producer = newProducer();
             attestor = new BrokerCutAttestor(settings.namespace() + "-v1-" + epoch, runtime.topicIds(), clock, metrics);
         }
 
@@ -361,6 +361,7 @@ class CausalCutControl {
             } catch (Exception failure) {
                 // Commit response can be ambiguous. This counts failed calls, never assumes the broker aborted.
                 metrics.counter("qfae.shadow.cut.publication.unconfirmed").increment();
+                if (recoverBrokerPoll(failure, consumer)) return;
                 throw failure;
             } finally {
                 metrics.timer("qfae.shadow.cut.publication.transaction")
@@ -370,12 +371,50 @@ class CausalCutControl {
                     .increment(count));
         }
 
+        private KafkaProducer<String, byte[]> newProducer() {
+            return new KafkaProducer<>(producerConfig, new StringSerializer(), new ByteArraySerializer());
+        }
+
+        private boolean recoverBrokerPoll(Exception failure, Consumer<?, ?> consumer) throws Exception {
+            if (!retryableBrokerFailure(failure)) return false;
+            producer.close(Duration.ZERO);
+            producer = newProducer();
+            transactionsInitialized = false;
+            long deadline = System.nanoTime() + Duration.ofSeconds(45).toNanos();
+            while (true) {
+                try {
+                    // Reusing the transactional ID fences the old producer and resolves its in-flight transaction.
+                    if (!transactionsInitialized) {
+                        producer.initTransactions();
+                        transactionsInitialized = true;
+                    }
+                    // A lost commit response can hide a committed input offset. Re-read it under the same pins.
+                    assign(consumer, consumer.assignment());
+                    metrics.counter("qfae.shadow.cut.publication.recovered").increment();
+                    return true;
+                } catch (RuntimeException retry) {
+                    if (!retryableBrokerFailure(retry) || System.nanoTime() >= deadline) {
+                        throw new IllegalStateException("Cannot recover the cut admission broker position", retry);
+                    }
+                    Thread.sleep(Duration.ofMillis(500));
+                }
+            }
+        }
+
         @Override
         public void close() {
             producer.close(Duration.ofSeconds(3));
             reader.close(Duration.ofSeconds(3));
             admin.close(Duration.ofSeconds(3));
         }
+    }
+
+    static boolean retryableBrokerFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof org.apache.kafka.common.errors.RetriableException
+                    || cause instanceof java.util.concurrent.TimeoutException) return true;
+        }
+        return false;
     }
 
     static void commitPoll(Producer<String, byte[]> producer, List<ProducerRecord<String, byte[]>> outcomes,

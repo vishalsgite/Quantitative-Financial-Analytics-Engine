@@ -61,8 +61,9 @@ class ShadowChainProjection {
                 var positions = consumer.committed(java.util.Set.copyOf(partitions), timeout);
                 consumer.beginningOffsets(partitions, timeout).forEach((partition, beginning) -> {
                     var position = positions.get(partition);
-                    consumer.seek(partition, projectionResumeOffset(jdbc, partition.topic(), partition.partition(),
-                            beginning, position == null ? null : position.offset()));
+                    consumer.seek(partition, ShadowDatabaseErrorHandler.restorePosition(() -> projectionResumeOffset(
+                            jdbc, partition.topic(), partition.partition(), beginning,
+                            position == null ? null : position.offset())));
                 });
             }
         });
@@ -81,8 +82,7 @@ class ShadowChainProjection {
         properties.setAckMode(ContainerProperties.AckMode.RECORD);
         properties.setMessageListener(handler);
         var listener = new KafkaMessageListenerContainer<>(consumer, properties);
-        // An unhandled projection error must leave the failed offset available for operator recovery.
-        listener.setCommonErrorHandler(new org.springframework.kafka.listener.CommonContainerStoppingErrorHandler());
+        listener.setCommonErrorHandler(new ShadowDatabaseErrorHandler());
         return listener;
     }
 

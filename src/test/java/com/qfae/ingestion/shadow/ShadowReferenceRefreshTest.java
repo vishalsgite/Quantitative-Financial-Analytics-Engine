@@ -240,7 +240,8 @@ class ShadowReferenceRefreshTest {
                 var workPartition = new TopicPartition(cutTopics.work(), 0);
                 reader.assign(List.of(workPartition));
                 reader.seekToBeginning(List.of(workPartition));
-                jdbc.update("UPDATE shadow_reference_withdrawal SET retry_at = now()");
+                // Make the previous correction due before the new withdrawal regardless of host/database clock skew.
+                jdbc.update("UPDATE shadow_reference_withdrawal SET retry_at = '-infinity' WHERE published_at IS NULL");
                 down.set(true);
                 refresh.refresh();
                 assertThat(jdbc.queryForObject("SELECT status FROM shadow_reference_head", String.class))

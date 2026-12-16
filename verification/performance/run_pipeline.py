@@ -49,6 +49,8 @@ def settings():
                         help="exercise the production worker startup retry instead of waiting in the harness")
     parser.add_argument("--volatility-certification", action="store_true",
                         help="run the candle attestor and its checkpoint store with the quote workload")
+    parser.add_argument("--source-only", action="store_true",
+                        help="calibrate the paced driver and read-committed source without analytical workers")
     parser.add_argument("--projector-restart-after", type=float, default=0,
                         help="restart only the harness-owned SQL projector during the offer")
     parser.add_argument("--projector-outage", type=float, default=8,
@@ -92,6 +94,8 @@ def main():
         raise ValueError("replicas require at least one shard partition each and prepared group offsets")
     if args.volatility_certification and not args.jdbc:
         raise ValueError("volatility certification requires the disposable PostgreSQL fixture")
+    if args.source_only and (args.jdbc or args.volatility_certification or args.restart_after or args.projector_restart_after):
+        raise ValueError("source calibration runs without analytical workers or outage injection")
     if args.projector_restart_after and (not args.jdbc or args.projector_outage < 0):
         raise ValueError("projector recovery requires the disposable PostgreSQL fixture")
     java = java_executable()
@@ -139,7 +143,7 @@ def main():
             time.sleep(0.15)
         raise TimeoutError(f"{role} not ready within {bound}s")
 
-    worker_roles = ["worker", *(f"worker-{index}" for index in range(2, args.workers + 1))]
+    worker_roles = [] if args.source_only else ["worker", *(f"worker-{index}" for index in range(2, args.workers + 1))]
     try:
         print(f"B1_RUN output={directory} namespace={namespace}", flush=True)
         print(f"B1_CONFIG workload={args.workload} rate={args.rate} warm_s={args.warm} steady_s={args.steady} "
@@ -148,7 +152,8 @@ def main():
               f"bucket_width={args.bucket_width} observation_codec={args.observation_codec} "
               f"expiries={args.expiries} strikes={args.strikes} underlyings={args.underlyings} skew={args.skew} hot_shard={args.hot_shard} "
               f"logging={args.logging} jfr={args.jfr} resource_sample_s={args.sample_interval} "
-              f"sql={bool(args.jdbc)} restart_after_s={args.restart_after} runtime_recovery={args.runtime_recovery}", flush=True)
+              f"sql={bool(args.jdbc)} source_only={args.source_only} restart_after_s={args.restart_after} "
+              f"runtime_recovery={args.runtime_recovery}", flush=True)
         launch("broker")
         ready("broker")
         if launch("setup").wait(timeout=155) != 0:

@@ -158,12 +158,19 @@ public final class ShadowPerformance {
     }
 
     static HikariDataSource dataSource(String jdbc, int connections) {
+        return dataSource(jdbc, connections, null);
+    }
+
+    private static HikariDataSource dataSource(String jdbc, int connections, SimpleMeterRegistry registry) {
         var config = new HikariConfig();
         config.setJdbcUrl(jdbc);
         config.setUsername("postgres");
         config.setMaximumPoolSize(connections);
         config.setMinimumIdle(0);
         config.setConnectionTimeout(3000);
+        if (registry != null) {
+            config.setMetricsTrackerFactory(new com.zaxxer.hikari.metrics.micrometer.MicrometerMetricsTrackerFactory(registry));
+        }
         return new HikariDataSource(config);
     }
 
@@ -326,7 +333,7 @@ public final class ShadowPerformance {
                 waitForPreviousOwner(admin, run.namespace() + "-v1-" + market.plan.epoch(), startupLimit);
             }
             try (var admission = new CausalCutControl.Admission(runtime, JSON, metrics);
-                 var database = run.certifyVolatility() ? dataSource(run.jdbc() + "?currentSchema=" + run.schema(), 1) : null;
+                 var database = run.certifyVolatility() ? dataSource(run.jdbc() + "?currentSchema=" + run.schema(), 1, metrics) : null;
                  var certifier = database == null ? null : benchmarkCertifier(run, market, ids, metrics, new JdbcTemplate(database))) {
                 var listener = new CausalCutControl().causalCutListener(admission);
                 var volatilityListener = certifier == null ? null
@@ -396,7 +403,7 @@ public final class ShadowPerformance {
     private static void projector(Run run) throws Exception {
         String url = run.jdbc() + "?currentSchema=" + run.schema();
         var registry = new SimpleMeterRegistry();
-        try (var source = dataSource(url, 4)) {
+        try (var source = dataSource(url, 4, registry)) {
             var jdbc = new JdbcTemplate(source);
             var factory = new ShadowChainProjection();
             var tx = new DataSourceTransactionManager(source);
@@ -445,7 +452,7 @@ public final class ShadowPerformance {
     private static void snapshot(SimpleMeterRegistry metrics, String role) {
         for (var meter : metrics.getMeters()) {
             String name = meter.getId().getName();
-            if (name.startsWith("qfae.shadow.") && meter instanceof Timer t && t.count() > 0) {
+            if ((name.startsWith("qfae.shadow.") || name.startsWith("hikaricp.")) && meter instanceof Timer t && t.count() > 0) {
                 System.out.printf(Locale.ROOT, "B1_TIMER role=%s name=%s tags=%s count=%d total_ms=%.3f max_ms=%.3f%n",
                         role, name, meter.getId().getTags(), t.count(), t.totalTime(TimeUnit.MILLISECONDS),
                         t.max(TimeUnit.MILLISECONDS));

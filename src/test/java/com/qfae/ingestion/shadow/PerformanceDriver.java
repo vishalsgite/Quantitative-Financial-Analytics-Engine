@@ -25,7 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.LockSupport;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
@@ -75,6 +74,10 @@ final class PerformanceDriver {
     private final Map<UUID, Long> sqlContracts = new HashMap<>();
     private final AtomicInteger submitted = new AtomicInteger();
     private final AtomicInteger late = new AtomicInteger();
+    private final AtomicInteger saturated = new AtomicInteger();
+    private final AtomicInteger pastWindow = new AtomicInteger();
+    private final AtomicInteger attempted = new AtomicInteger();
+    private final AtomicInteger measuredFailures = new AtomicInteger();
     private final AtomicInteger failed = new AtomicInteger();
     private final AtomicInteger pending = new AtomicInteger();
     private final long[] slot = new long[2];
@@ -90,6 +93,13 @@ final class PerformanceDriver {
     }
 
     void execute() throws Exception {
+        if (Boolean.getBoolean("bench.source-only")) {
+            var window = new CompletableFuture<Window>();
+            generate(window);
+            sourceAccounting(window.join().end());
+            storage(null);
+            return;
+        }
         System.out.printf("B2B_MARKET instruments=%d underlyings=%d scopes=%d option_contracts=%d futures=%d "
                         + "shared_vix=1 shards=%d%n", market.all.size(), market.spots.size(), market.cuts.size(),
                 market.options.size(), market.futures.size(), market.plan.placements().size());
@@ -146,6 +156,8 @@ final class PerformanceDriver {
             reportQuoteObligations(begin, end);
             reportCorrections();
             verifyResults(jdbc);
+            sourceAccounting(end);
+            storage(jdbc);
             if (auditState) auditChangelogs(reader);
         }
     }
@@ -185,7 +197,11 @@ final class PerformanceDriver {
                 boolean measured = due >= begin;
                 var scheduledInstrument = choose(random, i);
                 pace(due);
-                if (System.nanoTime() - due > TimeUnit.MILLISECONDS.toNanos(125) || pending.get() >= 4096) {
+                if (pending.get() >= 4096) {
+                    if (measured) saturated.incrementAndGet();
+                    continue;
+                }
+                if (System.nanoTime() - due > TimeUnit.MILLISECONDS.toNanos(125)) {
                     if (measured) late.incrementAndGet();
                     continue;
                 }
@@ -207,7 +223,11 @@ final class PerformanceDriver {
                         message = market.quote(instrument, at, id++);
                     }
                 }
-                if (System.nanoTime() >= end || System.nanoTime() - due > TimeUnit.MILLISECONDS.toNanos(125)) {
+                if (System.nanoTime() >= end) {
+                    if (measured) pastWindow.incrementAndGet();
+                    continue;
+                }
+                if (System.nanoTime() - due > TimeUnit.MILLISECONDS.toNanos(125)) {
                     if (measured) late.incrementAndGet();
                     continue;
                 }
@@ -240,6 +260,7 @@ final class PerformanceDriver {
         var binding = message.instrument().binding();
         int partition = Math.floorMod(binding.providerToken(), run.partitions());
         long sent = System.nanoTime();
+        if (measured) attempted.incrementAndGet();
         pending.incrementAndGet();
         try {
             producer.send(new ProducerRecord<>(message.topic(), partition, Instant.now().toEpochMilli(),
@@ -247,6 +268,7 @@ final class PerformanceDriver {
                 pending.decrementAndGet();
                 if (error != null) {
                     failed.incrementAndGet();
+                    if (measured) measuredFailures.incrementAndGet();
                     return;
                 }
                 var coordinate = new ShadowTopology.Coordinate(meta.topic(), meta.partition(), meta.offset());
@@ -257,7 +279,62 @@ final class PerformanceDriver {
         } catch (org.apache.kafka.common.KafkaException unavailable) {
             pending.decrementAndGet();
             failed.incrementAndGet();
+            if (measured) measuredFailures.incrementAndGet();
             return false;
+        }
+    }
+
+    private void sourceAccounting(long end) throws Exception {
+        var measured = acks.entrySet().stream().filter(e -> e.getValue().measured()).toList();
+        var outstanding = new HashSet<ShadowTopology.Coordinate>();
+        measured.forEach(e -> outstanding.add(e.getKey()));
+        var partitions = outstanding.stream().map(c -> new TopicPartition(c.topic(), c.partition())).distinct().toList();
+        try (var reader = new KafkaConsumer<>(Map.of("bootstrap.servers", run.broker(), "isolation.level", "read_committed",
+                "enable.auto.commit", false, "max.poll.records", 512), Serdes.String().deserializer(), Serdes.ByteArray().deserializer())) {
+            reader.assign(partitions);
+            if (!partitions.isEmpty()) {
+                var first = new HashMap<TopicPartition, Long>();
+                for (var coordinate : outstanding) {
+                    first.merge(new TopicPartition(coordinate.topic(), coordinate.partition()), coordinate.offset(), Math::min);
+                }
+                first.forEach(reader::seek);
+                long deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
+                while (!outstanding.isEmpty() && System.nanoTime() < deadline) {
+                    for (var record : reader.poll(Duration.ofMillis(200))) {
+                        outstanding.remove(new ShadowTopology.Coordinate(record.topic(), record.partition(), record.offset()));
+                    }
+                }
+            }
+        }
+        int scheduled = steady * offered;
+        System.out.printf("F3A_SOURCE scheduled=%d attempted=%d submitted=%d ack=%d ack_during_offer=%d committed=%d "
+                        + "producer_failure=%d schedule_expired=%d in_flight_limit=%d after_window=%d%n", scheduled,
+                attempted.get(), submitted.get(), measured.size(), measured.stream().filter(e -> e.getValue().acknowledged() < end).count(),
+                measured.size() - outstanding.size(), measuredFailures.get(), late.get(), saturated.get(), pastWindow.get());
+        if (!outstanding.isEmpty() || scheduled != attempted.get() + late.get() + saturated.get() + pastWindow.get()
+                || attempted.get() != measured.size() + measuredFailures.get()) {
+            throw new IllegalStateException("Scheduled and committed source populations diverged");
+        }
+        percentiles("source_accounted_submit_lateness", new ArrayList<>(measured.stream()
+                .map(e -> e.getValue().submitted() - e.getValue().due()).toList()));
+    }
+
+    private void storage(JdbcTemplate jdbc) throws Exception {
+        try (var admin = ShadowPerformance.admin(run)) {
+            var brokers = admin.describeCluster().nodes().get(5, TimeUnit.SECONDS).stream()
+                    .map(org.apache.kafka.common.Node::id).toList();
+            var logs = admin.describeLogDirs(brokers).allDescriptions().get(5, TimeUnit.SECONDS);
+            long bytes = logs.values().stream().flatMap(dirs -> dirs.values().stream())
+                    .flatMap(dir -> dir.replicaInfos().values().stream()).mapToLong(info -> info.size()).sum();
+            System.out.printf("F3A_KAFKA_STORAGE partition_replica_bytes=%d%n", bytes);
+        }
+        if (jdbc != null) {
+            var bytes = jdbc.queryForObject("""
+                    SELECT COALESCE(SUM(pg_total_relation_size(c.oid)), 0)
+                    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                    WHERE n.nspname = current_schema() AND c.relkind IN ('r','m')
+                    """, Long.class);
+            System.out.printf("F3A_SQL_STORAGE relation_bytes=%d%n", bytes);
         }
     }
 
@@ -734,10 +811,10 @@ final class PerformanceDriver {
                 prefixes, olderArrivals, pendingChain.size(), pendingChildren.size());
     }
 
-    private static void pace(long due) {
+    private static void pace(long due) throws InterruptedException {
         long remaining;
         while ((remaining = due - System.nanoTime()) > 0) {
-            if (remaining > 250_000) LockSupport.parkNanos(remaining - 200_000);
+            if (remaining > 250_000) Thread.sleep(Duration.ofNanos(remaining - 200_000));
             else Thread.onSpinWait();
         }
     }
