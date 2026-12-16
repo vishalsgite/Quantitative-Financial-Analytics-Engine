@@ -2,6 +2,8 @@
 
 ## 10.2B.2B.3 NIFTY-first verification
 
+For F.3, run Java 21 UTC `mvn verify` with the isolated Kafka fixtures, `qfae.chain.projection-test=true` and the loopback `qfae_chain_test` database. The Kafka volatility fixture exercises V20 checkpoint restoration and verifies retained-start continuation. The checkpoint PostgreSQL fixture tests authentication and competing writers. In the diagnostic launcher, use two expiries, seven strikes, one underlying, `--exact-domains` and `--vix-every 32` for the 32-instrument synthetic scope. Use `--volatility-certification` with the disposable SQL projector to exercise the actual certifier beside quote calculations. `--projector-restart-after` interrupts only the launcher-owned projector. Keep before and after parameters identical, and compare during-offer eligibility and final event-ID reconciliation separately.
+
 Run `ScopedLiveUniverseTest`, `ExactDomainRoutingTest`, `ShadowFoundationTest`, `BrokerCutAttestorTest`, `CandleEvidenceTopologyTest`, `LiveIvHistoryTest` and `ShadowReferenceRefreshTest` with `-Duser.timezone=UTC`. The profile test exercises Spring's actual profile group expansion. The manifest test checks the smaller and default cohort, rejects a disabled underlying and requires India VIX. The Kafka fixtures exercise original retained source and scoped shard fences.
 
 Use the standard Java test classpath and a disposable PostgreSQL `qfae_chain_test` database. Run each case in a new directory. One worker with two partitions, two exact option expiries and eleven strikes yields 44 options, two futures, one NIFTY spot and one VIX. The W03 mix sets the total offered rate from the instrument-count target. Its individual arrivals are weighted by option, spot, futures and candle mix.

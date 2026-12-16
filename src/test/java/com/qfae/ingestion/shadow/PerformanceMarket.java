@@ -162,9 +162,10 @@ final class PerformanceMarket {
         before.put("high", instrument.mid() + 8 + revision - 1).put("tickCount", 119 + revision);
         var after = before.deepCopy().put("high", instrument.mid() + 8 + revision).put("tickCount", 120 + revision);
         var body = event.putObject("payload");
+        var appliedAt = candleBase.plusSeconds(60L * (minute + 1) + revision);
         body.put("instrumentToken", instrument.binding().providerToken()).put("timeFrame", "ONE_MINUTE")
                 .put("bucketStartTime", before.path("bucketStartTime").asText())
-                .put("appliedAt", published.toString()).put("reason", "LATE_EXCHANGE_TICK_INSERTION")
+                .put("appliedAt", appliedAt.toString()).put("reason", "LATE_EXCHANGE_TICK_INSERTION")
                 .put("correctionId", new UUID(4, sequence).toString()).put("correctionSequence", revision);
         body.set("originalCandle", before);
         body.set("correctedCandle", after);

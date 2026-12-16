@@ -47,6 +47,12 @@ def settings():
                         help="hard-stop only the harness-owned worker this many seconds after the writer schedule starts")
     parser.add_argument("--runtime-recovery", action="store_true",
                         help="exercise the production worker startup retry instead of waiting in the harness")
+    parser.add_argument("--volatility-certification", action="store_true",
+                        help="run the candle attestor and its checkpoint store with the quote workload")
+    parser.add_argument("--projector-restart-after", type=float, default=0,
+                        help="restart only the harness-owned SQL projector during the offer")
+    parser.add_argument("--projector-outage", type=float, default=8,
+                        help="seconds to leave the SQL projector stopped before replacement")
     return parser.parse_args()
 
 
@@ -84,6 +90,10 @@ def main():
         raise ValueError("the diagnostic driver's in-memory verification ledger is capped at 50,000 scheduled records")
     if args.workers > args.partitions or (args.workers > 1 and not args.prepare_replicas):
         raise ValueError("replicas require at least one shard partition each and prepared group offsets")
+    if args.volatility_certification and not args.jdbc:
+        raise ValueError("volatility certification requires the disposable PostgreSQL fixture")
+    if args.projector_restart_after and (not args.jdbc or args.projector_outage < 0):
+        raise ValueError("projector recovery requires the disposable PostgreSQL fixture")
     java = java_executable()
     directory = Path(tempfile.mkdtemp(prefix="qfae-b1-")) if args.output is None else args.output.resolve()
     if args.output is not None:
@@ -153,6 +163,9 @@ def main():
         driver = launch("driver")
         restart = None
         interrupted_at = None
+        projector_restart = None
+        projector_stopped = None
+        projector_replaced = False
         next_sample = 0
         with (directory / "resource.csv").open("w", encoding="utf-8", newline="") as output:
             writer = csv.writer(output)
@@ -173,8 +186,24 @@ def main():
                 if interrupted_at is not None and (directory / "restore.ready").is_file():
                     print(f"B1_RESTORE_READY elapsed_since_interruption_s={now-interrupted_at:.3f}", flush=True)
                     interrupted_at = None
+                if args.projector_restart_after and projector_restart is None and (directory / "load.start").exists():
+                    projector_restart = now + args.projector_restart_after
+                if projector_restart is not None and now >= projector_restart and projector_stopped is None and not projector_replaced:
+                    children["projector"].kill()
+                    children["projector"].wait(timeout=10)
+                    (directory / "projector.ready").unlink()
+                    (directory / "projector.log").rename(directory / "projector-before-outage.log")
+                    projector_stopped = now
+                    print(f"F3_PROJECTOR_INTERRUPTED at_s={now-started:.3f}", flush=True)
+                if projector_stopped is not None and now >= projector_stopped + args.projector_outage and not projector_replaced:
+                    launch("projector")
+                    projector_replaced = True
+                if projector_replaced and projector_stopped is not None and (directory / "projector.ready").is_file():
+                    print(f"F3_PROJECTOR_READY elapsed_s={now-projector_stopped:.3f}", flush=True)
+                    projector_stopped = None
                 for role, process in children.items():
-                    expected_exit = role in {"driver", "setup"} or (role == "worker" and "restore" in children)
+                    expected_exit = (role in {"driver", "setup"} or (role == "worker" and "restore" in children)
+                                     or (role == "projector" and projector_stopped is not None and not projector_replaced))
                     if not expected_exit and process.poll() is not None:
                         raise RuntimeError(f"{role} exited {process.returncode}; see {role}.log")
                 if args.sample_interval and now >= next_sample:
@@ -192,6 +221,8 @@ def main():
                 raise RuntimeError(f"driver exited {driver.returncode}; see driver.log")
             if args.restart_after and not (directory / "restore.ready").is_file():
                 raise RuntimeError("restored worker did not reach UP before the observation deadline")
+            if args.projector_restart_after and not (projector_replaced and (directory / "projector.ready").is_file()):
+                raise RuntimeError("replacement projector did not reach readiness before the observation deadline")
     finally:
         # Stop only processes this launcher created. Give Kafka/Streams time to flush diagnostics.
         for role in ["driver", "projector", "restore", *reversed(worker_roles), "setup", "broker"]:
@@ -209,7 +240,7 @@ def main():
         path = directory / f"{role}.log"
         if path.exists():
             for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
-                if line.startswith(("B1_", "B2A_", "B2R_", "B2B_")):
+                if line.startswith(("B1_", "B2A_", "B2R_", "B2B_", "F3_")):
                     print(line)
     failed = {role: code for role, code in outcomes.items()
               if code and not (role == "worker" and "restore" in outcomes)}

@@ -61,6 +61,12 @@ public final class ShadowPerformance {
 
         ShadowTopology.Topics topics() { return ShadowTopology.Topics.from(namespace, PerformanceMarket.EPOCH); }
         ShadowTopology.CutTopics cuts() { return ShadowTopology.CutTopics.from(namespace, PerformanceMarket.EPOCH); }
+        boolean certifyVolatility() { return Boolean.getBoolean("bench.volatility-certification"); }
+        List<String> ownedCutTopics() {
+            var owned = new ArrayList<>(cuts().all());
+            if (certifyVolatility()) owned.add(owned.size() - 1, cuts().volatilityCertified());
+            return List.copyOf(owned);
+        }
         String group() { return namespace + "-v1-" + PerformanceMarket.EPOCH; }
         String schema() { return namespace.replace('-', '_'); }
         String broker() throws Exception {
@@ -135,7 +141,7 @@ public final class ShadowPerformance {
             try (var source = dataSource(run.jdbc() + "?currentSchema=" + run.schema(), 1);
                  var migrations = Files.list(Path.of("src/main/resources/db/migration"))) {
                 var jdbc = new JdbcTemplate(source);
-                for (var migration : migrations.filter(p -> p.getFileName().toString().matches("V(7|8|9|1[0-8])__.*\\.sql"))
+                for (var migration : migrations.filter(p -> p.getFileName().toString().matches("V(7|8|9|1[0-8]|20)__.*\\.sql"))
                         .sorted(java.util.Comparator.comparingInt(p -> Integer.parseInt(
                                 p.getFileName().toString().split("__")[0].substring(1)))).toList()) {
                     jdbc.execute(Files.readString(migration));
@@ -169,7 +175,7 @@ public final class ShadowPerformance {
     static List<String> topicNames(Run run) {
         var names = new ArrayList<>(INPUTS);
         names.addAll(run.topics().all());
-        names.addAll(run.cuts().all());
+        names.addAll(run.ownedCutTopics());
         return List.copyOf(names);
     }
 
@@ -193,7 +199,7 @@ public final class ShadowPerformance {
                 fingerprint, settings.quoteHistory(), settings.dedupRetention(), audit, observationWire(codec)).buildCuts(run.cuts(),
                         new ChainCutCoordinator(new AlignedOptionValuation(
                                 new BrentImpliedVolatilitySolver(100, 1e-6, .0001, 5))),
-                        market.cuts, market.volatility, true, false, INPUTS.toArray(String[]::new));
+                        market.cuts, market.volatility, true, false, run.certifyVolatility(), INPUTS.toArray(String[]::new));
     }
 
     static ObjectMapper observationWire(String codec) {
@@ -216,7 +222,7 @@ public final class ShadowPerformance {
         try {
             var topology = topology(run, market, settings, metrics, false);
             var names = new ArrayList<>(topicNames(run));
-            var primer = new ShadowRuntime(settings, market.plan, run.topics(), topology, metrics, run.cuts().all(),
+            var primer = new ShadowRuntime(settings, market.plan, run.topics(), topology, metrics, run.ownedCutTopics(),
                     topicPins(admin, names));
             // Let Streams provision its own changelog policies with empty workload inputs.
             primer.start();
@@ -314,13 +320,17 @@ public final class ShadowPerformance {
                     : topicPins(admin, topicNames(run));
             var settings = workerSettings(run, role);
             var topology = topology(run, market, settings, metrics, audit);
-            var runtime = new ShadowRuntime(settings, market.plan, run.topics(), topology, metrics, run.cuts().all(), ids);
+            var runtime = new ShadowRuntime(settings, market.plan, run.topics(), topology, metrics, run.ownedCutTopics(), ids);
             int startupLimit = role.equals("restore") ? option("restore-timeout", 95, 5, 360) : 45;
             if (role.equals("restore") && run.workers() == 1 && !Boolean.getBoolean("bench.runtime-recovery")) {
                 waitForPreviousOwner(admin, run.namespace() + "-v1-" + market.plan.epoch(), startupLimit);
             }
-            try (var admission = new CausalCutControl.Admission(runtime, JSON, metrics)) {
+            try (var admission = new CausalCutControl.Admission(runtime, JSON, metrics);
+                 var database = run.certifyVolatility() ? dataSource(run.jdbc() + "?currentSchema=" + run.schema(), 1) : null;
+                 var certifier = database == null ? null : benchmarkCertifier(run, market, ids, metrics, new JdbcTemplate(database))) {
                 var listener = new CausalCutControl().causalCutListener(admission);
+                var volatilityListener = certifier == null ? null
+                        : new VolatilityCertificationControl().volatilityCertificationListener(certifier);
                 runtime.start();
                 try {
                     var health = runtime.health();
@@ -333,11 +343,13 @@ public final class ShadowPerformance {
                         throw new IllegalStateException("Streams health at startup deadline: " + runtime.health(), timeout);
                     }
                     listener.start();
+                    if (volatilityListener != null) volatilityListener.start();
                     if (role.equals("restore") && run.prepareReplicas()) verifyAssignments(run, "restored", startupLimit);
                     Files.writeString(run.dir().resolve(role + ".ready"), Instant.now().toString());
                     hold(run, role);
                     snapshot(metrics, role);
                 } finally {
+                    if (volatilityListener != null) volatilityListener.stop();
                     listener.stop();
                     runtime.stop();
                 }
@@ -345,6 +357,19 @@ public final class ShadowPerformance {
         } finally {
             metrics.close();
         }
+    }
+
+    private static VolatilityCertificationControl.Worker benchmarkCertifier(Run run, PerformanceMarket market,
+            Map<String, String> ids, SimpleMeterRegistry metrics, JdbcTemplate jdbc) throws Exception {
+        var manifest = new ShadowConfiguration.Deployment(market.plan.epoch(), run.partitions(),
+                market.plan.strikeBucketWidth(), List.of(), market.manifest, ids, market.cuts, market.volatility, null, null);
+        // The deterministic key belongs to this synthetic benchmark only and allows its replacement worker to resume.
+        byte[] key = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(run.namespace().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var checkpoint = new VolatilityPrefixCheckpoint(jdbc, JSON, key, run.namespace(),
+                CutIdentity.hash("benchmark-volatility-checkpoint-v1", manifest));
+        return new VolatilityCertificationControl.Worker(run.broker(), run.namespace(), market.plan.epoch(), manifest,
+                INPUTS, JSON, Clock.systemUTC(), metrics, checkpoint, Duration.ofSeconds(5));
     }
 
     private static void waitForPreviousOwner(Admin admin, String group, int timeoutSeconds) throws Exception {

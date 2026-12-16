@@ -424,6 +424,15 @@ final class PerformanceDriver {
                         + "mid_iv_error_max=%.8f%n",
                 chains.size(), eligible, contracts.size(), eligibleContracts, fit, greek, legs, parity, basis,
                 liquidity, attribution, volatility.size(), recovered, sqlChains.size(), sqlContracts.size(), absVolError);
+        System.out.printf("F3_VOLATILITY eligible=%d eligible_during_offer=%d%n",
+                volatility.values().stream().filter(e -> e.event().eligibleForPointInTime()).count(),
+                volatility.values().stream().filter(e -> e.event().eligibleForPointInTime()
+                        && e.at() >= begin && e.at() < end).count());
+        System.out.printf("F3_QUOTE_OUTPUT eligible_chain_during_offer=%d eligible_contract_during_offer=%d%n",
+                chains.values().stream().filter(e -> e.event().eligibleForPointInTime()
+                        && e.at() >= begin && e.at() < end).count(),
+                contracts.values().stream().filter(e -> e.event().eligibleForPointInTime()
+                        && e.at() >= begin && e.at() < end).count());
         percentiles("market_cut_to_calculated_for_eligible_output", chainLag);
         percentiles("contract_observer_to_sql_observer_signed", sqlLag);
         topicRecords.keySet().stream().sorted().forEach(topic -> System.out.printf("B1_TOPIC name=%s records=%d value_bytes=%d%n",

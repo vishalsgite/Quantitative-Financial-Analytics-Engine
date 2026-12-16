@@ -28,7 +28,9 @@ import org.apache.kafka.common.config.ConfigResource;
 
 /** Reads the raw candle prefix independently of the Streams journal and its selected window. */
 final class VolatilitySourceAttestor {
-    private static final int MAX_SOURCE_OFFSETS = 32_768;
+    private static final int MAX_OFFSETS_PER_SAMPLE = 2_048;
+    private static final int MAX_ACTIVE_BUCKETS = 32_768;
+    private static final int MAX_ACTIVE_REVISIONS = 65_536;
     private static final int MAX_REVISIONS_PER_BUCKET = 64;
     private static final Duration BROKER_CALL = Duration.ofSeconds(2);
     static final String CORRECTIONS = "marketdata.candles.corrected";
@@ -40,10 +42,15 @@ final class VolatilitySourceAttestor {
     record Fence(String topic, int partition, String topicId, long retainedStart, long stableEndExclusive) {
         TopicPartition coordinate() { return new TopicPartition(topic, partition); }
     }
-    record Prefix(Instant sampledAt, Instant certifiedAt, List<Fence> fences, String revisionChainDigest) {
+    record Continuation(String checkpointId, Instant verifiedAt, List<Fence> positions) {
+        Continuation { positions = List.copyOf(positions); }
+    }
+    record Prefix(Instant sampledAt, Instant certifiedAt, List<Fence> fences, String revisionChainDigest,
+                  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                  Continuation continuation) {
         Prefix { fences = List.copyOf(fences); }
     }
-    record Sample(Instant sampledAt, List<Fence> fences) {}
+    record Sample(Instant sampledAt, List<Fence> fences, Continuation continuation) {}
     record CertifiedWork(VolatilityCutWork.Intent work, Prefix sourcePrefix) {}
     private record Bucket(UUID instrument, String frame, Instant start) {}
     private record Revision(CanonicalObservation observation, int sequence, CanonicalObservation.Candle candle) {}
@@ -73,11 +80,25 @@ final class VolatilitySourceAttestor {
     private final Map<UUID, Bucket> eventBuckets = new HashMap<>();
     private final Map<UUID, RevisionIdentity> indexedEvents = new HashMap<>();
     private final AtomicLong indexedOffsets = new AtomicLong();
+    private final VolatilityPrefixCheckpoint checkpoint;
+    private final Duration checkpointInterval;
+    private VolatilityPrefixCheckpoint.Saved saved;
+    private Instant oldestBucket = Instant.EPOCH;
+    private boolean initialized;
 
     VolatilitySourceAttestor(ObjectMapper json, ReferenceSnapshot.Manifest manifest, List<VolatilityCutWork.Policy> policies,
                              List<String> sources, Map<String, String> topicIds, Clock clock, MeterRegistry metrics,
                              Admin admin, KafkaConsumer<String, byte[]> reader) {
+        this(json, manifest, policies, sources, topicIds, clock, metrics, admin, reader, null, Duration.ZERO);
+    }
+
+    VolatilitySourceAttestor(ObjectMapper json, ReferenceSnapshot.Manifest manifest, List<VolatilityCutWork.Policy> policies,
+                             List<String> sources, Map<String, String> topicIds, Clock clock, MeterRegistry metrics,
+                             Admin admin, KafkaConsumer<String, byte[]> reader, VolatilityPrefixCheckpoint checkpoint,
+                             Duration checkpointInterval) {
         this.json = json;
+        this.checkpoint = checkpoint;
+        this.checkpointInterval = checkpointInterval;
         this.references = new ReferenceSnapshot(manifest);
         this.decoder = new MbdcObservationDecoder(json, references);
         this.policies = policies.stream().filter(p -> BASE.containsKey(p.timeFrame()))
@@ -110,11 +131,12 @@ final class VolatilitySourceAttestor {
     }
 
     Sample sample(Instant deadline) throws Exception {
+        if (!initialized) restore();
         var budget = broker.new Budget(deadline);
         brokerCall("topic_metadata");
         var partitions = broker.partitions(admin, topics, budget);
         if (partitions.size() > BrokerCutAttestor.MAX_PROOF_PARTITIONS
-                || !partitions.containsAll(indexedNext.keySet())
+                || (!indexedNext.isEmpty() && !Set.copyOf(partitions).equals(indexedNext.keySet()))
                 || !partitions.stream().map(TopicPartition::topic).collect(java.util.stream.Collectors.toSet())
                         .equals(Set.copyOf(topics))) throw new Unavailable("PARTITION_COVERAGE");
         brokerCall("topic_configuration");
@@ -136,26 +158,130 @@ final class VolatilitySourceAttestor {
         if (!starts.keySet().equals(latest.keySet()) || !stable.keySet().equals(latest.keySet())
                 || !highWater.keySet().equals(latest.keySet())) throw new Unavailable("PARTITION_COVERAGE");
         var fences = new ArrayList<Fence>();
-        long total = 0;
+        var targets = new ArrayList<Fence>();
+        var durable = new HashMap<TopicPartition, Fence>();
+        if (saved != null) saved.state().positions().forEach(fence -> durable.put(fence.coordinate(), fence));
+        int remaining = MAX_OFFSETS_PER_SAMPLE;
+        boolean complete = true;
+        boolean changed = indexedNext.isEmpty();
         for (var partition : partitions) {
             long end = stable.get(partition).offset();
-            if (starts.get(partition) != 0 || end < indexedNext.getOrDefault(partition, 0L)) {
+            long begin = starts.get(partition);
+            long next = indexedNext.getOrDefault(partition, 0L);
+            var anchor = durable.get(partition);
+            if (begin > next || end < next || begin > 0 && (anchor == null || begin > anchor.stableEndExclusive())) {
                 throw new Unavailable("SOURCE_RETENTION_GAP");
             }
             if (end != highWater.get(partition).offset()) throw new Unavailable("UNSTABLE_SOURCE_PREFIX");
-            if (end > MAX_SOURCE_OFFSETS - total) throw new Unavailable("SOURCE_OFFSET_BUDGET");
-            total += end;
-            fences.add(new Fence(partition.topic(), partition.partition(), topicIds.get(partition.topic()), starts.get(partition), end));
+            String topicId = topicIds.get(partition.topic());
+            fences.add(new Fence(partition.topic(), partition.partition(), topicId, begin, end));
+            long slice = Math.min(end - next, remaining / (partitions.size() - targets.size()));
+            targets.add(new Fence(partition.topic(), partition.partition(), topicId, begin, next + slice));
+            remaining -= (int) slice;
+            complete &= next + slice == end;
+            changed |= slice != 0;
         }
-        index(fences, sampledAt, budget);
-        brokerCall("retained_starts");
-        var after = reader.beginningOffsets(partitions, budget.limit(BROKER_CALL));
-        brokerCall("topic_metadata");
-        if (!starts.equals(after) || !partitions.equals(broker.partitions(admin, topics, budget))) {
-            throw new Unavailable("SOURCE_CHANGED_DURING_SCAN");
+        var continuation = fences.stream().anyMatch(fence -> fence.retainedStart() > 0)
+                ? new Continuation(saved.identity(), saved.state().verifiedAt(), saved.state().positions()) : null;
+        try {
+            changed |= prune(sampledAt);
+            index(targets, sampledAt, budget);
+            var covered = targets.stream().map(fence -> new Fence(fence.topic(), fence.partition(), fence.topicId(),
+                    fence.retainedStart(), indexedNext.getOrDefault(fence.coordinate(), 0L))).toList();
+            complete &= covered.equals(targets);
+            brokerCall("retained_starts");
+            var after = reader.beginningOffsets(partitions, budget.limit(BROKER_CALL));
+            brokerCall("topic_metadata");
+            if (!starts.equals(after) || !partitions.equals(broker.partitions(admin, topics, budget))) {
+                throw new Unavailable("SOURCE_CHANGED_DURING_SCAN");
+            }
+            covered.forEach(fence -> indexedNext.put(fence.coordinate(), fence.stableEndExclusive()));
+            indexedOffsets.set(indexedNext.values().stream().mapToLong(Long::longValue).sum());
+            boolean due = saved == null || !sampledAt.isBefore(saved.state().verifiedAt().plus(checkpointInterval));
+            if (checkpoint != null && due && (changed || saved == null || !covered.equals(saved.state().positions()))) {
+                save(covered, clock.instant());
+            }
+        } catch (Exception failure) {
+            // Unverified index mutations must never become the next scan's starting state.
+            clearIndex();
+            throw failure;
         }
-        indexedOffsets.set(total);
-        return new Sample(sampledAt, List.copyOf(fences));
+        if (!complete) throw new Unavailable("SOURCE_PREFIX_CATCHING_UP");
+        return new Sample(sampledAt, List.copyOf(fences), continuation);
+    }
+
+    private void restore() {
+        clearIndex();
+        if (checkpoint != null) {
+            saved = checkpoint.load();
+            if (saved != null) {
+                var state = saved.state();
+                if (state.verifiedAt().isAfter(clock.instant()) || state.oldestBucket().isAfter(state.verifiedAt())) {
+                    throw new Unavailable("CHECKPOINT_CLOCK");
+                }
+                oldestBucket = state.oldestBucket();
+                for (var fence : state.positions()) {
+                    if (!topics.contains(fence.topic()) || !Objects.equals(topicIds.get(fence.topic()), fence.topicId())
+                            || fence.partition() < 0 || fence.retainedStart() < 0
+                            || fence.stableEndExclusive() < fence.retainedStart()
+                            || indexedNext.putIfAbsent(fence.coordinate(), fence.stableEndExclusive()) != null) {
+                        throw new Unavailable("CHECKPOINT_PARTITIONS");
+                    }
+                }
+                for (var bucket : state.buckets()) {
+                    var key = new Bucket(bucket.instrument(), bucket.frame(), bucket.start());
+                    if (bucket.invalid()) invalidBuckets.add(key);
+                    for (var observation : bucket.revisions()) {
+                        var source = observation.source();
+                        if (source.offset() < 0 || source.offset() >= indexedNext.getOrDefault(
+                                new TopicPartition(source.topic(), source.partition()), 0L)) {
+                            throw new Unavailable("CHECKPOINT_REVISION_OFFSET");
+                        }
+                        putRevision(key, revision(observation));
+                    }
+                }
+                unscopedInvalid.addAll(state.unscopedInvalid());
+                metrics.counter("qfae.shadow.volatility.prefix.checkpoints.restored").increment();
+            }
+        }
+        initialized = true;
+    }
+
+    private void clearIndex() {
+        initialized = false;
+        saved = null;
+        oldestBucket = Instant.EPOCH;
+        indexedNext.clear();
+        records.clear();
+        invalidBuckets.clear();
+        unscopedInvalid.clear();
+        eventBuckets.clear();
+        indexedEvents.clear();
+    }
+
+    private boolean prune(Instant sampledAt) {
+        Instant cutoff = sampledAt.minus(VolatilityCutWork.revisionRetention()).truncatedTo(java.time.temporal.ChronoUnit.MINUTES);
+        if (!cutoff.isAfter(oldestBucket)) return false;
+        oldestBucket = cutoff;
+        boolean changed = records.keySet().removeIf(bucket -> bucket.start().isBefore(cutoff));
+        changed |= invalidBuckets.removeIf(bucket -> bucket.start().isBefore(cutoff));
+        eventBuckets.entrySet().removeIf(entry -> {
+            if (!entry.getValue().start().isBefore(cutoff)) return false;
+            indexedEvents.remove(entry.getKey());
+            return true;
+        });
+        return changed;
+    }
+
+    private void save(List<Fence> positions, Instant at) {
+        var keys = new HashSet<>(records.keySet());
+        keys.addAll(invalidBuckets);
+        var buckets = keys.stream().map(key -> new VolatilityPrefixCheckpoint.Bucket(key.instrument(), key.frame(), key.start(),
+                records.getOrDefault(key, List.of()).stream().map(Revision::observation).toList(), invalidBuckets.contains(key)))
+                .toList();
+        saved = checkpoint.save(saved, new VolatilityPrefixCheckpoint.State(checkpoint.fingerprint(), at, oldestBucket,
+                positions, buckets, Set.copyOf(unscopedInvalid)));
+        metrics.counter("qfae.shadow.volatility.prefix.checkpoints.saved").increment();
     }
 
     private void brokerCall(String operation) {
@@ -170,7 +296,8 @@ final class VolatilitySourceAttestor {
         reader.assign(assigned);
         reader.resume(assigned);
         for (var partition : assigned) reader.seek(partition, indexedNext.getOrDefault(partition, 0L));
-        while (!pending.isEmpty()) {
+        // Leave time to revalidate broker identities and retained starts before adopting this slice.
+        while (!pending.isEmpty() && budget.remainingNanos() > Duration.ofMillis(700).toNanos()) {
             brokerCall("poll");
             var batch = reader.poll(budget.limit(Duration.ofMillis(100)));
             for (var iterator = pending.iterator(); iterator.hasNext();) {
@@ -235,15 +362,31 @@ final class VolatilitySourceAttestor {
         UUID id = decoded.instrument().canonicalId();
         if (!instrumentKeys.containsValue(id)) return;
         var key = new Bucket(id, revision.candle().timeFrame(), revision.candle().bucketStartTime());
-        var previousIdentity = indexedEvents.putIfAbsent(decoded.id(), identity(revision));
-        var previousBucket = eventBuckets.putIfAbsent(decoded.id(), key);
-        if (previousIdentity != null && !previousIdentity.equals(identity(revision))) {
-            invalidBuckets.add(previousBucket);
+        putRevision(key, revision);
+    }
+
+    private void putRevision(Bucket key, Revision revision) {
+        if (key.start().isBefore(oldestBucket)) return;
+        UUID id = revision.observation().id();
+        var identity = identity(revision);
+        var previousIdentity = indexedEvents.get(id);
+        if (previousIdentity != null) {
+            if (previousIdentity.equals(identity)) return;
+            invalidBuckets.add(eventBuckets.get(id));
             invalidBuckets.add(key);
+            return;
+        }
+        if ((records.size() + invalidBuckets.size() >= MAX_ACTIVE_BUCKETS && !records.containsKey(key))
+                || indexedEvents.size() >= MAX_ACTIVE_REVISIONS) {
+            throw new Unavailable("ACTIVE_PREFIX_INDEX_BUDGET");
         }
         var versions = records.computeIfAbsent(key, ignored -> new ArrayList<>());
         if (versions.size() == MAX_REVISIONS_PER_BUCKET) invalidBuckets.add(key);
-        else versions.add(revision);
+        else {
+            indexedEvents.put(id, identity);
+            eventBuckets.put(id, key);
+            versions.add(revision);
+        }
     }
 
     private void addInstrument(Set<UUID> ids, String key) {
@@ -256,7 +399,10 @@ final class VolatilitySourceAttestor {
         try {
             var start = Instant.parse(bucket);
             if (CanonicalObservation.Candle.nominalSeconds(frame) == 0) unscopedInvalid.add(instrument);
-            else invalidBuckets.add(new Bucket(instrument, frame, start));
+            else if (!start.isBefore(oldestBucket)) {
+                if (invalidBuckets.size() >= MAX_ACTIVE_BUCKETS) throw new Unavailable("ACTIVE_PREFIX_INDEX_BUDGET");
+                invalidBuckets.add(new Bucket(instrument, frame, start));
+            }
         } catch (java.time.format.DateTimeParseException invalidTime) {
             unscopedInvalid.add(instrument);
         }
@@ -290,6 +436,7 @@ final class VolatilitySourceAttestor {
         var chains = new ArrayList<List<RevisionIdentity>>();
         long seconds = CanonicalObservation.Candle.nominalSeconds(policy.timeFrame());
         Instant start = request.marketCut().minusSeconds(seconds * policy.bars());
+        if (start.isBefore(oldestBucket)) throw new Unavailable("WINDOW_BEFORE_CHECKPOINT_HORIZON");
         for (var slot : request.expected()) {
             Instant end = start.plusSeconds(seconds);
             var candidate = selected.get(start);
@@ -306,7 +453,7 @@ final class VolatilitySourceAttestor {
             chains.add(chain(bucket, candidate, end, sample));
             start = end;
         }
-        return new Prefix(sample.sampledAt(), clock.instant(), sample.fences(), CutIdentity.hash(work.key(), chains));
+        return new Prefix(sample.sampledAt(), clock.instant(), sample.fences(), CutIdentity.hash(work.key(), chains), sample.continuation());
     }
 
     private List<RevisionIdentity> chain(Bucket bucket, CanonicalObservation candidate, Instant end, Sample sample) {

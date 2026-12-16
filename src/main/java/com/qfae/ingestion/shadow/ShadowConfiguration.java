@@ -136,7 +136,7 @@ class ShadowConfiguration {
         if (volatilityCertification) {
             if (!cutsEnabled) throw new IllegalArgumentException("Volatility certification requires shadow cuts");
             VolatilitySourceAttestor.requiredTopics(volatility, settings.sourceTopics());
-            fingerprint = CutIdentity.hash(fingerprint, "volatility-source-certification-v1");
+            fingerprint = CutIdentity.hash(fingerprint, "volatility-source-certification-v2");
         }
         var builder = new ShadowTopology(json, references, routing, topics, Clock.systemUTC(), metrics,
                 fingerprint, settings.quoteHistory(), settings.dedupRetention());

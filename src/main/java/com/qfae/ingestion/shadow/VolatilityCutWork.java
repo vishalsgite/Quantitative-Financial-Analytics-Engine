@@ -149,14 +149,34 @@ final class VolatilityCutWork extends ContextualProcessor<String, byte[], String
         boolean corrections = false;
         for (var fence : prefix.fences()) {
             if (fence.topic() == null || fence.partition() < 0 || fence.topicId() == null || fence.topicId().isBlank()
-                    || fence.retainedStart() != 0 || fence.stableEndExclusive() < 0
+                    || fence.retainedStart() < 0 || fence.stableEndExclusive() < fence.retainedStart()
                     || !partitions.add(fence.coordinate())) return false;
             corrections |= fence.topic().equals(VolatilitySourceAttestor.CORRECTIONS);
         }
-        return corrections && work.candles().stream().allMatch(observation -> {
+        return corrections && coversRetainedStarts(prefix, partitions) && work.candles().stream().allMatch(observation -> {
             var source = observation.source();
             return source.offset() >= 0 && prefix.fences().stream().anyMatch(fence -> fence.topic().equals(source.topic())
                     && fence.partition() == source.partition() && source.offset() < fence.stableEndExclusive());
+        });
+    }
+
+    private static boolean coversRetainedStarts(VolatilitySourceAttestor.Prefix prefix, java.util.Set<TopicPartition> partitions) {
+        if (prefix.fences().stream().noneMatch(fence -> fence.retainedStart() > 0)) return prefix.continuation() == null;
+        var continuation = prefix.continuation();
+        if (continuation == null || continuation.checkpointId() == null
+                || !continuation.checkpointId().matches("[0-9a-f]{64}") || continuation.verifiedAt() == null
+                || continuation.verifiedAt().isAfter(prefix.sampledAt()) || continuation.positions().size() != partitions.size()) {
+            return false;
+        }
+        var anchored = new java.util.HashMap<TopicPartition, VolatilitySourceAttestor.Fence>();
+        for (var position : continuation.positions()) {
+            if (position.topic() == null || anchored.putIfAbsent(position.coordinate(), position) != null) return false;
+        }
+        return prefix.fences().stream().allMatch(fence -> {
+            var position = anchored.get(fence.coordinate());
+            return position != null && fence.topicId().equals(position.topicId())
+                    && position.stableEndExclusive() >= fence.retainedStart()
+                    && position.stableEndExclusive() <= fence.stableEndExclusive();
         });
     }
 

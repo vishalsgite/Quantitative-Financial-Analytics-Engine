@@ -83,10 +83,11 @@ class VolatilityCertificationKafkaTest {
                 read.assign(readTopics);
                 read.seekToBeginning(readTopics);
                 var capture = new Capture(read, cuts);
+                var checkpoint = testCheckpoint(namespace);
                 var middle = new ArrayList<ObjectNode>();
                 long workOffsetLag;
                 try (var streams = streams(servers, namespace, plan, topics, cuts, manifest, clock, metrics);
-                     var worker = worker(servers, namespace, plan, deployment, clock, metrics)) {
+                     var worker = worker(servers, namespace, plan, deployment, clock, metrics, checkpoint)) {
                     var listener = new VolatilityCertificationControl().volatilityCertificationListener(worker);
                     listener.start();
                     streams.start();
@@ -183,7 +184,7 @@ class VolatilityCertificationKafkaTest {
                     }
                 }
                 try (var streams = streams(servers, namespace, plan, topics, cuts, manifest, clock, metrics);
-                     var worker = worker(servers, namespace, plan, deployment, clock, metrics)) {
+                     var worker = worker(servers, namespace, plan, deployment, clock, metrics, checkpoint)) {
                     var listener = new VolatilityCertificationControl().volatilityCertificationListener(worker);
                     listener.start();
                     streams.start();
@@ -222,6 +223,16 @@ class VolatilityCertificationKafkaTest {
                 admin.deleteRecords(Map.of(new TopicPartition(CANDLES, 0), RecordsToDelete.beforeOffset(1)))
                         .all().get(8, TimeUnit.SECONDS);
                 assertThatThrownBy(() -> attestor.sample(clock.instant().plusSeconds(5))).hasMessage("SOURCE_RETENTION_GAP");
+                if (checkpoint != null) {
+                    var restored = new VolatilitySourceAttestor(JSON, manifest, POLICIES, SOURCES, pins, clock,
+                            new SimpleMeterRegistry(), admin, source, checkpoint, Duration.ZERO);
+                    var prior = capture.certificates.stream().filter(c ->
+                            c.work().request().timeFrame().equals("ONE_MINUTE"))
+                            .max(java.util.Comparator.comparing(c -> c.sourcePrefix().sampledAt())).orElseThrow();
+                    var replacement = restored.attest(prior.work(), restored.sample(clock.instant().plusSeconds(5)));
+                    assertThat(replacement.continuation()).isNotNull();
+                    assertThat(replacement.revisionChainDigest()).isEqualTo(prior.sourcePrefix().revisionChainDigest());
+                }
                 assertThat(capture.lifecycle).anyMatch(r -> "SOURCE_PREFIX_VERIFIED".equals(r.path("reason").asText()));
                 assertThat(metrics.get("qfae.shadow.volatility.prefix.attempts").counter().count()).isPositive();
                 System.out.printf("RV certification: eligible=%d results=%d attempts=%.0f retry=%.0f broker-calls=%.0f "
@@ -258,8 +269,17 @@ class VolatilityCertificationKafkaTest {
     }
 
     private static VolatilityCertificationControl.Worker worker(String servers, String namespace, RoutingPlan plan,
-            ShadowConfiguration.Deployment deployment, Clock clock, SimpleMeterRegistry metrics) {
-        return new VolatilityCertificationControl.Worker(servers, namespace, plan.epoch(), deployment, SOURCES, JSON, clock, metrics);
+            ShadowConfiguration.Deployment deployment, Clock clock, SimpleMeterRegistry metrics, VolatilityPrefixCheckpoint checkpoint) {
+        return new VolatilityCertificationControl.Worker(servers, namespace, plan.epoch(), deployment, SOURCES, JSON,
+                clock, metrics, checkpoint, Duration.ZERO);
+    }
+
+    private static VolatilityPrefixCheckpoint testCheckpoint(String namespace) throws IOException {
+        if (!Boolean.getBoolean("qfae.chain.projection-test")) return null;
+        var jdbc = VolatilityPrefixCheckpointPostgresTest.isolatedJdbc();
+        byte[] key = new byte[32];
+        new java.security.SecureRandom().nextBytes(key);
+        return new VolatilityPrefixCheckpoint(jdbc, JSON, key, namespace, "fixture");
     }
 
     private static ReferenceSnapshot.Manifest manifest(Instant first, Instant end) {

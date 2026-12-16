@@ -24,6 +24,7 @@ import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -34,6 +35,7 @@ import org.springframework.kafka.listener.BatchConsumerAwareMessageListener;
 import org.springframework.kafka.listener.CommonContainerStoppingErrorHandler;
 import org.springframework.kafka.listener.ContainerProperties;
 import org.springframework.kafka.listener.KafkaMessageListenerContainer;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Uses a separate read-committed group and the same transactional poll contract as cut admission. */
 @Configuration(proxyBeanMethods = false)
@@ -45,10 +47,20 @@ class VolatilityCertificationControl {
     private static final Duration ATTEMPT = Duration.ofSeconds(3);
 
     @Bean
-    Worker volatilityCertificationWorker(ShadowRuntime runtime, ObjectMapper mapper, MeterRegistry metrics) {
+    Worker volatilityCertificationWorker(ShadowRuntime runtime, ObjectMapper mapper, MeterRegistry metrics,
+            JdbcTemplate jdbc, @Value("${qfae.shadow.volatility-checkpoint-key:}") String signingKey,
+            @Value("${qfae.shadow.volatility-checkpoint-interval:PT30S}") Duration interval) {
+        if (interval.compareTo(Duration.ofSeconds(5)) < 0 || interval.compareTo(Duration.ofMinutes(5)) > 0) {
+            throw new IllegalArgumentException("Volatility checkpoint interval must be between five seconds and five minutes");
+        }
+        var json = ShadowConfiguration.codec(mapper);
+        var deployment = runtime.deployment();
+        var sources = runtime.settings().sourceTopics();
+        var checkpoint = new VolatilityPrefixCheckpoint(jdbc, json, VolatilityPrefixCheckpoint.signingKey(signingKey),
+                runtime.settings().namespace() + "/" + runtime.plan().epoch(),
+                CutIdentity.hash("volatility-prefix-scope-v1", deployment, sources.stream().sorted().toList()));
         return new Worker(runtime.settings().bootstrapServers(), runtime.settings().namespace(), runtime.plan().epoch(),
-                runtime.deployment(), runtime.settings().sourceTopics(), ShadowConfiguration.codec(mapper),
-                Clock.systemUTC(), metrics);
+                deployment, sources, json, Clock.systemUTC(), metrics, checkpoint, interval);
     }
 
     @Bean
@@ -88,6 +100,12 @@ class VolatilityCertificationControl {
 
         Worker(String bootstrap, String namespace, String epoch, ShadowConfiguration.Deployment deployment,
                List<String> sourceTopics, ObjectMapper json, Clock clock, MeterRegistry metrics) {
+            this(bootstrap, namespace, epoch, deployment, sourceTopics, json, clock, metrics, null, Duration.ZERO);
+        }
+
+        Worker(String bootstrap, String namespace, String epoch, ShadowConfiguration.Deployment deployment,
+               List<String> sourceTopics, ObjectMapper json, Clock clock, MeterRegistry metrics,
+               VolatilityPrefixCheckpoint checkpoint, Duration checkpointInterval) {
             this.bootstrap = bootstrap;
             this.epoch = epoch;
             this.json = json;
@@ -105,7 +123,7 @@ class VolatilityCertificationControl {
                     "transaction.timeout.ms", 15_000, "max.block.ms", 5_000, "request.timeout.ms", 3_000,
                     "delivery.timeout.ms", 5_000), new StringSerializer(), new ByteArraySerializer());
             attestor = new VolatilitySourceAttestor(json, deployment.references(), deployment.volatilityWindows(),
-                    sourceTopics, deployment.topicIds(), clock, metrics, admin, source);
+                    sourceTopics, deployment.topicIds(), clock, metrics, admin, source, checkpoint, checkpointInterval);
         }
 
         void handle(List<ConsumerRecord<String, byte[]>> batch, Consumer<?, ?> owner) {
@@ -183,7 +201,10 @@ class VolatilityCertificationControl {
                 try {
                     return new SampleResult(attestor.sample(clock.instant().plus(ATTEMPT)), null);
                 } catch (VolatilitySourceAttestor.Unavailable rejected) {
-                    if (!"UNSTABLE_SOURCE_PREFIX".equals(rejected.getMessage()) || attempt == 2) {
+                    boolean retryable = "UNSTABLE_SOURCE_PREFIX".equals(rejected.getMessage())
+                            || "SOURCE_PREFIX_CATCHING_UP".equals(rejected.getMessage())
+                            || "CHECKPOINT_CHANGED".equals(rejected.getMessage());
+                    if (!retryable || attempt == 2) {
                         return new SampleResult(null, rejected.getMessage());
                     }
                 } catch (BrokerCutAttestor.TopicEvidenceUnavailable metadata) {

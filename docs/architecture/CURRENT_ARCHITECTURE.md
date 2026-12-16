@@ -53,6 +53,8 @@ Ordinary quotes follow the separate chain path. Broker snapshots do not carry au
 
 The opt-in Batch 4 shadow lane connects explicit and configured automatic cuts to shard capture, bounded worker calculations, private grouped v2 output and optional PostgreSQL projection. A separate control listener attests retained Kafka input through journal, context and shard fences. Configured finalized and corrected intraday candles drive a separate realized-volatility worker. Venue-wide coverage and Service 3 production authority remain separate gates. [Current implementation](DATA_AND_EVENT_CONTRACTS.md#retained-source-prefix-contract)
 
+The intraday volatility certifier scans the committed raw candle sources separately from quote admission. Its authenticated V20 PostgreSQL checkpoint preserves independently verified positions and the active candle index through restart and broker retention. Eligible and withheld volatility revisions remain private Kafka observations. Existing chain and contract projection and current-read authority use their existing SQL paths. [Volatility source certification](DATA_AND_EVENT_CONTRACTS.md#realized-volatility-source-certification)
+
 This document applies to Quantitative Financial Analytics Engine (QFAE), Service 2.
 
 The reviewed point-in-time path retains the caller's selection cut through valuation, surface nodes and IV history. Same-date futures need exact maturity evidence to enter Black-76. Legacy lookback returns require contiguous minute bars. The shadow topic contract retains its existing formats and scope.
