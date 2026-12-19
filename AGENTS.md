@@ -1,5 +1,7 @@
 # Service 2 engineering instructions
 
+This service is part of **Veryathis**. Develop from `C:\Users\vshls\Veryathis\Quantitative-Financial-Analytics-Engine` and publish through `origin` to [the primary GitHub repository](https://github.com/vishalsgite/Quantitative-Financial-Analytics-Engine). Keep owner-local configuration and evidence out of Git.
+
 For automatic chain admission, follow the [slot ownership and retry contract](docs/architecture/DATA_AND_EVENT_CONTRACTS.md#automatic-cut-admission-and-retry). Keep broker proof work outside Streams owner threads and commit admission outcomes with consumed offsets. Preserve explicit and certified correction authority.
 
 For bounded candle recovery and daily volatility, use the [temporal evidence contract](docs/architecture/DATA_AND_EVENT_CONTRACTS.md#candle-recovery-and-daily-session-evidence). Preserve private topic ownership and explicit unknown coverage.

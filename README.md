@@ -1,5 +1,7 @@
 # Quantitative Financial Analytics Engine (QFAE)
 
+This service is part of **Veryathis**. Develop from `C:\Users\vshls\Veryathis\Quantitative-Financial-Analytics-Engine` and publish through `origin` to [the primary GitHub repository](https://github.com/vishalsgite/Quantitative-Financial-Analytics-Engine). Keep owner-local configuration and evidence out of Git.
+
 QFAE is Service 2 of the Zerored Market Data Platform. It consumes MBDC market data and produces deterministic pricing, volatility and other quantitative analytics. Service 3 owns feature construction, labels and training datasets. Forecasting, strategy, risk decisions and order execution are outside Services 1 and 2.
 
 The engine supports configured instruments and exact-expiry domains. The first controlled deployment uses NIFTY 50, configured NIFTY futures and CE/PE options, and India VIX context under the [single-underlying deployment policy](docs/architecture/TECHNOLOGY_DECISIONS.md#single-underlying-deployment-policy). BANKNIFTY remains implemented and is deferred from activation until the NIFTY forecasting platform is qualified.
