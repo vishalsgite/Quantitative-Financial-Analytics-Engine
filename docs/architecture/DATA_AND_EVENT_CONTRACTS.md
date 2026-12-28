@@ -1,5 +1,11 @@
 # Data and event contracts
 
+## QFAE-02 pricing evidence
+
+A private v2 chain with optional `carryEvidence.pricing` carries the same immutable reference bundle as `carry.pricing` on its contracts. Each populated leg adds `pricing` and each premium can include `detail`. The selected coordinate, actual context observation, market input, optional independent valuation and separately qualified vendor comparison travel with the valuation. The summary may add a diagnostic `parityEstimate` and an `attributionStatus`. When pricing fails the envelope may have a null payload. Inspect reasons and per-member status before using any mark. Older scalar commands omit pricing. A scalar rate and dividend must both be explicit finite numbers.
+
+Cut identity includes the full input bundle. The config hash identifies the worker rules shared by predecessors. The financial bundle hash isolates IV histories within each policy, and the cohort includes the actual model. A policy transition cannot Taylor-expand across coordinates. Corrected financial inputs require certified exact predecessor and cause under the existing revision protocol. Replacement of an expiry, manifest or source generation requires withdrawal of affected old heads and fresh certified evidence for the new scope. No quote update revokes an earlier observation by itself. No external topic or SQL table shape changes.
+
 ## VYT-E2E-QFAE-01-R2
 
 R2 retains the existing wire schemas, stores and logical IDs. A required pending cut no longer finishes as WORK_CAPACITY at sixteen waiting cuts. A hard budget failure leaves input unconfirmed. Market cut, eligibility and deadline remain those of the certified request. Replaying previously finished R1 IDs is not a retroactive repair. Rolling evidence owns a snapshot of its incoming page and returns detached JSON. A V27 transitive withdrawal carries the same cause and predecessor requirements as a direct withdrawal. Consumers must apply each immutable revision once and keep unconfirmed positions unresolved.

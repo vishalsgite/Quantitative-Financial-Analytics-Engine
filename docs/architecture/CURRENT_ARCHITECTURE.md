@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-02 private pricing
+
+The certified worker resolves the financial policy once per exact expiry from the captured cut. An optional offline schedule pins dated references, a pricing convention and a model rule. The default remains scalar BSM. The new fields travel inside the existing private chain and contract documents. A consumer can replay a valuation from the selected observations and the embedded carry evidence without an external curve lookup. The broker proof, managed refresh, admission ownership and SQL eligibility boundaries remain in force. See [input policy and independent checks](../verification/VYT-E2E-QFAE-02/).
+
 ## VYT-E2E-QFAE-01-R2
 
 Unfinished certified cuts stay in the existing per-task changelog until a terminal decision. A bounded byte budget replaces the sixteen-cut refusal. Ready cuts run as their evidence arrives. The task indexes a bounded set of ordered key pages for recently active instruments. A miss seeks the authoritative store. Page eviction never removes an observation or changes the eligibility window. Maintenance reclaims expired surplus even on quiet instruments. The router forwards the validated journal representation to context shards.

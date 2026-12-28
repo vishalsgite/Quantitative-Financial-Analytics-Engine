@@ -1,5 +1,13 @@
 # Existing configuration and verification
 
+## QFAE-02 offline pricing
+
+Use an isolated generic private deployment with cuts and causal admission enabled. Leave managed refresh and restricted live mode off when using `autoCuts[].carry.pricing`. Use a new manifest and epoch on deployment changes. The [synthetic schedule](../verification/VYT-E2E-QFAE-02/checks/automatic.py) shows the complete binding. Omit the optional object to retain scalar BSM and existing managed eligibility.
+
+Specify version, selection, convention EUROPEAN_INR_PER_UNIT, authority OFFLINE_ATTESTED, exact generation, underlying UUID and expiry instant. Selection is BSM, CARRY_FORWARD, EXACT_FUTURE_PROXY or AUTO. Optional compare uses the same volatility and matched discounting. Supply either both explicit continuous scalar values or both curves with null scalars, distinct source roles, matching reference names, publication and knowledge clocks, and a covering effective interval. The bundle knowledge time must cover each input. Discount-factor knots encode the positive factor itself in decimalRate. Use tenor ABSOLUTE or ROLLING. Omitted tenor preserves rolling behavior. Managed mbdc references cannot be claimed by an offline bundle.
+
+Keep ordinary scalar admissions within 4096 bytes. Extended financial admissions are bounded at 16 KiB with 1 KiB reserved for request framing at manifest validation. Existing certified capture and publication limits still apply. Use the deployed exact-expiry calendar generation for session and expiry eligibility. Reissue failed or corrected work only under the [private revision contract](../architecture/DATA_AND_EVENT_CONTRACTS.md).
+
 ## VYT-E2E-QFAE-01-R2
 
 Apply additive V27 after V26 in the private schema before running R2 projections. Stop old writers during the migration and take a recoverable backup. Keep source proof, epoch and deployment pins unchanged for a restart.

@@ -1,5 +1,13 @@
 # Mathematical specification
 
+## QFAE-02 automatic pricing
+
+Use the M01-M16 European kernels and annual elapsed-time derivatives below. A fixed forward can be a deliberately selected observed future proxy or a construction from the admitted spot. In the latter case F = S exp((r-q)T) and the source observation stays spot. Hold F fixed when differentiating Black-76. The same premium under equivalent assumptions does not imply matching sensitivities. Delta notional uses the selected coordinate x, and a 1% curvature amount is Gamma times (0.01 x) squared divided by two, scaled by verified units once.
+
+A dated discount knot supplies D directly or a continuous, annual effective or simple decimal rate. Interpolate log D between bracketing knots with ACT/365F. A rolling curve uses the remaining tenor. An absolute curve uses D(expiry)/D(market) with D(origin)=1. Apply the same operation independently to the dividend discount. No extrapolation. Scalar assumptions explicitly cover all maturities while valid. A missing curve tenor withholds that maturity.
+
+Parity intervals use the call bid against the put ask and vice versa. At three or more synchronous distinct pairs report the median midpoint, median absolute deviation and intersection bounds. A negative intersection width is a discrepancy. Neither the aggregate nor its constituents are pricing inputs. See the [method register](../verification/VYT-E2E-QFAE-02/methods.md) for clocks, units, controls and limits.
+
 ## VYT-E2E-QFAE-01-R1
 
 Revisions rerun the complete registered PointInTimeVolatility window with its own dated slots, original units and pins plus independently approved source replacements. Re-evaluate both neighboring returns. Preserve distinct source, review, calculation and availability times. Reject incompatible frequency and annualization. Do not derive an option premium or IV from an amended OHLC close in place of an observed book. ResearchBatch evaluates explicit matched legs with the configured numerical policy and dated carry, and reports signed hypothetical changes in supplied units without serving authority.

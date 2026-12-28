@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-02
+
+[Private automatic pricing](../verification/VYT-E2E-QFAE-02/) extends the earlier BSM-only chain to offline pinned carry and exact-future policies. A scalar assumption remains admissible only with both explicit values. Dated references are supplied through the deployment manifest. Actual curve licensing, operational revision authority, hybrid input promotion and complete historical recertification remain separate gates. The last column in the [existing inventory](../verification/VYT-E2E-QFAE-01-R2/21-QFAE-FUTURE-IMPLEMENTATION-BACKLOG.tsv) controls roadmap ownership.
+
 ## VYT-E2E-QFAE-01-R2
 
 The [wiring matrix](../verification/VYT-E2E-QFAE-01-R2/15-MATHEMATICAL-WIRING.tsv) separates certified outputs, diagnostic requests, missing inputs and research. R2 changes execution and evidence handling without changing pricing kernels, units or tolerances. Registered dependencies can now propagate beyond two edges. A withdrawal cannot recreate missing historical books. Automatic recertification of every prior valuation remains unproved.
