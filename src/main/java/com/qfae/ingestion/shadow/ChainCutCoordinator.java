@@ -354,9 +354,10 @@ final class ChainCutCoordinator {
                         : withdrawIvHistory(cut, last, event.calculationConfigHash(), liveBaseline);
                 var comparisons = new java.util.HashMap<UUID, LiveIvHistory.Comparison>();
                 var historyWrites = new java.util.LinkedHashMap<String, byte[]>();
+                String reference = historyReference(cut.carry());
                 for (var sample : calculation.midSamples()) {
                     var contract = sample.cohort().contract();
-                    String historyKey = historyKey(scope, contract, event.calculationConfigHash(), historyReference(cut.carry()));
+                    String historyKey = historyKey(scope, contract, event.calculationConfigHash(), reference);
                     byte[] stored = withdrawals.containsKey(historyKey) ? withdrawals.get(historyKey) : ivHistory.get(historyKey);
                     var update = LiveIvHistory.evaluate(historyPolicy, event.calculationConfigHash(),
                             stored == null ? null : decode(stored, LiveIvHistory.State.class), sample,
@@ -392,7 +393,7 @@ final class ChainCutCoordinator {
                 var ivDependencies = comparisons.values().stream().flatMap(value -> value.inputChainEvents().stream())
                         .distinct().sorted().limit(4096).toList();
                 byte[] replay = event.eligibleForPointInTime() && (baseline != null || !ivDependencies.isEmpty()
-                        || cut.carry().rateRef().startsWith("mbdc:"))
+                        || cut.carry().pricing() != null || cut.carry().rateRef().startsWith("mbdc:"))
                         ? encode(new Replay(active, baseline, event.eventId(), event.calculationConfigHash(), ivDependencies)) : null;
                 if (replay != null && replay.length > MAX_REPLAY_BYTES) {
                     var missing = new Pending(cut, List.of("RETAINED_EVIDENCE_UNAVAILABLE"), active.contracts(), new TreeMap<>(),
@@ -647,6 +648,7 @@ final class ChainCutCoordinator {
     }
 
     private static String historyReference(ChainCut.Carry carry) {
+        if (carry.pricing() != null) return CutIdentity.hash("offline-financial-policy-v1", carry);
         if (!carry.rateRef().startsWith("mbdc:")) return "";
         return carry.ivHistoryReference() == null ? carry.rateRef() : carry.ivHistoryReference();
     }

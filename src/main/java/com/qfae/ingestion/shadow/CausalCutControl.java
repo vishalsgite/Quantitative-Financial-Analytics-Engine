@@ -217,12 +217,13 @@ class CausalCutControl {
             }
             ChainCut cut;
             try {
-                cut = record.value() != null && record.value().length <= 4096
+                cut = record.value() != null && record.value().length <= ChainCut.MAX_ADMISSION_BYTES
                         ? json.readValue(record.value(), ChainCut.class) : null;
             } catch (java.io.IOException | IllegalArgumentException malformed) {
                 cut = null;
             }
-            if (cut == null || cut.prefix() != null || cut.revisionAuthority() != null || !cut.scope().equals(record.key())
+            if (cut == null || cut.carry().pricing() == null && record.value().length > 4096
+                    || cut.prefix() != null || cut.revisionAuthority() != null || !cut.scope().equals(record.key())
                     || !cut.epoch().equals(runtime.plan().epoch())) {
                 outcomes.add(new ProducerRecord<>(topics.requests(), record.key(), new byte[0]));
                 return null;

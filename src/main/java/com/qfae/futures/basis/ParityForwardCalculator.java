@@ -7,6 +7,7 @@ import com.qfae.pricing.service.AlignedOptionValuation.PremiumSource;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** Matched European premium parity. The result is implied by quotes, independently of IV. */
@@ -15,6 +16,34 @@ public final class ParityForwardCalculator {
 
     public record Band(double lower, double upper, double midpoint, Instant expiry, Instant valuation, Instant knowledgeCut,
                        UUID underlying, UUID callSource, UUID putSource, String referenceGeneration) {}
+
+    /** Diagnostic only. The caller supplies one eligible pair per distinct strike of the same cut. */
+    public record Estimate(String origin, int strikes, double median, double medianAbsoluteDeviation,
+                           double maxLower, double minUpper, boolean commonInterval,
+                           Double medianMinusIndependentForward) {}
+
+    public static Estimate estimate(List<Band> pairs, Double independentForward) {
+        if (pairs.size() < 3) return null;
+        var first = pairs.getFirst();
+        var sources = new java.util.HashSet<UUID>();
+        for (var b : pairs) {
+            if (!first.expiry.equals(b.expiry) || !first.valuation.equals(b.valuation)
+                    || !first.knowledgeCut.equals(b.knowledgeCut) || !first.underlying.equals(b.underlying)
+                    || !first.referenceGeneration.equals(b.referenceGeneration)
+                    || !sources.add(b.callSource) || !sources.add(b.putSource)) return null;
+        }
+        double center = median(pairs.stream().mapToDouble(Band::midpoint).sorted().toArray());
+        double mad = median(pairs.stream().mapToDouble(b -> Math.abs(b.midpoint - center)).sorted().toArray());
+        double lower = pairs.stream().mapToDouble(Band::lower).max().orElseThrow();
+        double upper = pairs.stream().mapToDouble(Band::upper).min().orElseThrow();
+        return new Estimate("PARITY_IMPLIED_MEDIAN",pairs.size(),center,mad,lower,upper,lower <= upper,
+                independentForward == null ? null : center - independentForward);
+    }
+
+    private static double median(double[] sorted) {
+        double a = sorted[(sorted.length - 1) / 2];
+        return a + (sorted[sorted.length / 2] - a) / 2;
+    }
 
     public static Band calculate(AlignedOptionValuation.Result call, AlignedOptionValuation.Result put,
                                  Instant knowledgeCut, Duration maxOptionSkew) {
@@ -25,6 +54,8 @@ public final class ParityForwardCalculator {
         var cOption = call.option();
         var pOption = put.option();
         if (!c.call() || p.call() || c.model() != p.model() || !cOption.instrument().underlyingId().equals(pOption.instrument().underlyingId())
+                || cOption.instrument().strike().compareTo(pOption.instrument().strike()) != 0
+                || !cOption.instrument().provider().equals(pOption.instrument().provider())
                 || !cOption.instrument().exchange().equals(pOption.instrument().exchange())
                 || !cOption.instrument().segment().equals(pOption.instrument().segment())
                 || !call.valuationTime().equals(put.valuationTime()) || !call.terms().expiry().equals(put.terms().expiry())

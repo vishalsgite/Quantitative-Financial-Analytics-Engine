@@ -37,7 +37,9 @@ public final class AlignedOptionValuation {
     }
     public enum VolatilityOrigin { OBSERVED, ESTIMATED, ASSUMED }
 
-    public record Volatility(double value, String reference, ValuationKind kind, UUID applicableId,
+    public record Volatility(@com.fasterxml.jackson.annotation.JsonProperty(required = true)
+                             @com.fasterxml.jackson.annotation.JsonSetter(nulls = com.fasterxml.jackson.annotation.Nulls.FAIL)
+                             double value, String reference, ValuationKind kind, UUID applicableId,
                              Instant asOf, Instant knownAt, Instant windowStart, String method,
                              String sourceVersion, String datasetRevision, VolatilityOrigin origin) {
         public Volatility {
@@ -72,6 +74,14 @@ public final class AlignedOptionValuation {
     public Result calculate(ShardHistory options, UUID optionId, ShardHistory contexts, UUID contextId,
                             PricingModelType model, Instant valuationTime, Instant knowledgeCut,
                             Terms terms, Policy policy, Volatility independent) {
+        return calculate(options, optionId, contexts, contextId, model, valuationTime, knowledgeCut,
+                terms, policy, independent, false);
+    }
+
+    /** A constructed forward retains the actual spot as evidence. Never forge a future observation. */
+    public Result calculate(ShardHistory options, UUID optionId, ShardHistory contexts, UUID contextId,
+                            PricingModelType model, Instant valuationTime, Instant knowledgeCut,
+                            Terms terms, Policy policy, Volatility independent, boolean carryForward) {
         if (valuationTime == null || knowledgeCut == null || knowledgeCut.isBefore(valuationTime)) {
             return unavailable(Reason.CLOCK_UNVERIFIED, valuationTime, knowledgeCut, null, null, terms);
         }
@@ -92,12 +102,13 @@ public final class AlignedOptionValuation {
         if (!valuationTime.isBefore(terms.expiry())) {
             return unavailable(Reason.EXPIRED, valuationTime, knowledgeCut, a, b, terms);
         }
-        if (model == null || b.instrument().product() != (model == PricingModelType.BLACK_76 ? Product.FUTURE : Product.SPOT)
+        if (model == null || carryForward && model != PricingModelType.BLACK_76
+                || b.instrument().product() != (model == PricingModelType.BLACK_76 && !carryForward ? Product.FUTURE : Product.SPOT)
                 || !(a.body() instanceof Quote quote) || !(b.body() instanceof Quote coordinate)
                 || !positive(coordinate.lastPrice())) {
             return unavailable(Reason.INVALID_MARKET_VALUE, valuationTime, knowledgeCut, a, b, terms);
         }
-        if (model == PricingModelType.BLACK_76) {
+        if (model == PricingModelType.BLACK_76 && !carryForward) {
             if (b.quality().effectiveExpiry() == null) {
                 return unavailable(Reason.MISSING_REFERENCE, valuationTime, knowledgeCut, a, b, terms);
             }
@@ -120,7 +131,8 @@ public final class AlignedOptionValuation {
             Duration remaining = Duration.between(valuationTime, terms.expiry());
             double years = (remaining.getSeconds() + remaining.getNano() * 1e-9) / (365 * 86_400.0);
             input = new BlackScholesFormula.Input(model, a.instrument().side() == Side.CE,
-                    coordinate.lastPrice().doubleValue(), a.instrument().strike().doubleValue(),
+                    carryForward ? coordinate.lastPrice().doubleValue() * Math.exp((terms.rate() - terms.yield()) * years)
+                            : coordinate.lastPrice().doubleValue(), a.instrument().strike().doubleValue(),
                     years, terms.rate(), terms.yield());
             prepared = BlackScholesFormula.prepare(input);
             independentValue = independent == null ? null : prepared.evaluate(independent.value());
@@ -185,7 +197,7 @@ public final class AlignedOptionValuation {
                 && option.quality().referenceGeneration().equals(terms.generation())
                 && terms.expiry() != null && terms.expiry().equals(option.quality().effectiveExpiry())
                 && terms.knownAt() != null && !terms.knownAt().isAfter(knowledgeCut)
-                && option.instrument().expiry().equals(terms.expiry().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate())
+                && terms.expiry().atZone(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate().equals(option.instrument().expiry())
                 && named(terms.rateReference()) && named(terms.yieldReference())
                 && Double.isFinite(terms.rate()) && Double.isFinite(terms.yield());
     }

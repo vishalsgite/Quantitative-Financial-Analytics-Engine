@@ -1265,6 +1265,10 @@ final class ShadowTopology {
                 lifecycle(cut, now.isAfter(cut.deadline()) ? "EXPIRED" : "REJECTED", "COMMAND_SCOPE_OR_TIME", record.timestamp());
                 return;
             }
+            if (!authorizedPricing(cut, certified)) {
+                lifecycle(cut, "REJECTED", "UNAUTHORIZED_PRICING_POLICY", record.timestamp());
+                return;
+            }
             if (dispatch && cut.revisionAuthority() != null
                     && (expired || cut.revisionAuthority().action() == ChainCut.RevisionAction.WITHDRAW)) {
                 forwardWithdrawal(cut, record.timestamp());
@@ -1350,6 +1354,21 @@ final class ShadowTopology {
                     options.stream().map(Binding::canonicalId).toList(), selected, contextSpot, contextFutures, baselines,
                     prefix == null ? 0 : prefix, expectedCalls, outside);
             context().forward(new Record<>(cut.scope(), encode(capture), record.timestamp()), "cut-work-v1");
+        }
+
+        private boolean authorizedPricing(ChainCut cut, boolean certified) {
+            // The installed schedule pins ordinary admissions. Only the certified predecessor
+            // path may replace those inputs for a specific historical cut.
+            if (certified && cut.revisionAuthority() != null
+                    && cut.revisionAuthority().action() == ChainCut.RevisionAction.WITHDRAW) return true;
+            for (var schedule : autoCuts) {
+                if (schedule.carry().pricing() == null || !schedule.underlying().equals(cut.underlying())
+                        || !schedule.expiry().equals(cut.expiry()) || !schedule.exchange().equals(cut.exchange())
+                        || !schedule.segment().equals(cut.segment())) continue;
+                return certified && cut.carry().pricing() != null
+                        && (cut.revisionAuthority() != null || schedule.carry().equals(cut.carry()));
+            }
+            return cut.carry().pricing() == null;
         }
 
         private void forwardWithdrawal(ChainCut cut, long timestamp) {

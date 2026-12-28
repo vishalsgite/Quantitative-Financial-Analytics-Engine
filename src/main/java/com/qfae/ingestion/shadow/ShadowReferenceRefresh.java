@@ -345,6 +345,7 @@ final class ShadowReferenceRefresh implements AutoCloseable {
     }
 
     private ChainCut bind(ChainCut cut, Head head) {
+        if (cut.carry().pricing() != null) return null;
         if (head.id() == null || head.acquiredAt().isAfter(cut.knowledgeCut()) || !clock.instant().isBefore(head.validUntil())) return null;
         try {
             var evidence = json.readValue(head.document(), Evidence.class);

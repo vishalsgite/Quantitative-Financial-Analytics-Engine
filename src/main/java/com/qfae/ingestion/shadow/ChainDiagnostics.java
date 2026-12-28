@@ -27,7 +27,9 @@ final class ChainDiagnostics {
                          List<BigDecimal> aboveMinimumShare, BigDecimal minimumShare) {}
     record Exposure(UUID contract, BigDecimal units, BigDecimal deltaNotionalMagnitude,
                     BigDecimal curvaturePerOnePercentMove, BigDecimal vegaPerPoint,
-                    BigDecimal absoluteVannaPerPoint, BigDecimal absoluteCharmPerDay) {}
+                    BigDecimal absoluteVannaPerPoint, BigDecimal absoluteCharmPerDay,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    String coordinate) {}
 
     static Slice summarize(ChainCut cut, List<Result> rows, BigDecimal spot, Double forward, BigDecimal threshold) {
         if (rows.isEmpty() || spot == null || forward == null) return null;
@@ -48,10 +50,12 @@ final class ChainDiagnostics {
             var v = r.calibrations().get(MID).marketCalibratedReprice();
             if (v == null || v.greeks() == null) continue;
             var g = v.greeks();
-            exposures.add(new Exposure(b.canonicalId(), count, count.multiply(spot).multiply(magnitude(g.delta())),
-                    count.multiply(spot.movePointLeft(2).pow(2)).multiply(magnitude(g.gamma())).divide(BigDecimal.TWO),
+            var coordinate = r.input().model() == com.qfae.pricing.model.PricingModelType.BLACK_76 ? f : spot;
+            exposures.add(new Exposure(b.canonicalId(), count, count.multiply(coordinate).multiply(magnitude(g.delta())),
+                    count.multiply(coordinate.movePointLeft(2).pow(2)).multiply(magnitude(g.gamma())).divide(BigDecimal.TWO),
                     magnitude(g.vegaPerPoint()).multiply(count), magnitude(g.vannaPerPoint()).multiply(count),
-                    magnitude(g.charmPerDay(365)).multiply(count)));
+                    magnitude(g.charmPerDay(365)).multiply(count), cut.carry().pricing() == null ? null
+                            : r.input().model() == com.qfae.pricing.model.PricingModelType.BLACK_76 ? "FORWARD" : "SPOT"));
         }
         var atm = byStrike.keySet().stream().min(Comparator.comparing((BigDecimal strike) ->
                 strike.subtract(f).abs()).thenComparing(BigDecimal::compareTo)).orElseThrow();

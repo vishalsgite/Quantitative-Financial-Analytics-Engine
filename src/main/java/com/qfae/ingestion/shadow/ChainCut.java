@@ -1,6 +1,5 @@
 package com.qfae.ingestion.shadow;
 
-import com.qfae.pricing.service.AlignedOptionValuation.Terms;
 import com.qfae.pricing.service.PremiumAttribution.Shock;
 import java.time.Duration;
 import java.time.Instant;
@@ -13,6 +12,7 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
                 Instant marketCut, Instant knowledgeCut, Instant deadline, String generation,
                 Carry carry, List<Shock> scenarios, QuantityEvidence quantityEvidence, CausalPrefix prefix,
                 RevisionAuthority revisionAuthority) {
+    static final int MAX_ADMISSION_BYTES = 16 * 1024;
     static final Duration NORMAL_DEADLINE = Duration.ofMinutes(1);
     static final Duration REVISION_DEADLINE = Duration.ofMinutes(5);
 
@@ -111,8 +111,23 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
         return underlying + "/" + exchange + "/" + segment + "/" + expiry;
     }
 
-    record Carry(double rate, double yield, String rateRef, String yieldRef, Instant effectiveFrom,
-                 Instant effectiveTo, Instant knownAt, String ivHistoryReference) {
+    record Carry(Double rate, Double yield, String rateRef, String yieldRef, Instant effectiveFrom,
+                 Instant effectiveTo, Instant knownAt, String ivHistoryReference,
+                 @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                 PricingInputs.Policy pricing) {
+        Carry(double rate, double yield, String rateRef, String yieldRef, Instant effectiveFrom,
+              Instant effectiveTo, Instant knownAt, String ivHistoryReference) {
+            this(rate, yield, rateRef, yieldRef, effectiveFrom, effectiveTo, knownAt, ivHistoryReference, null);
+        }
+
+        Carry {
+            if (pricing != null) pricing.validate(rate, yield, rateRef, yieldRef, knownAt, ivHistoryReference);
+            if ((pricing == null || pricing.rateCurve() == null)
+                    && (rate == null || yield == null || !Double.isFinite(rate) || !Double.isFinite(yield))) {
+                throw new IllegalArgumentException("Explicit rate and dividend required");
+            }
+        }
+
         Carry(double rate, double yield, String rateRef, String yieldRef, Instant effectiveFrom,
               Instant effectiveTo, Instant knownAt) {
             this(rate, yield, rateRef, yieldRef, effectiveFrom, effectiveTo, knownAt, null);
@@ -123,14 +138,9 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
         }
 
         boolean knownAndStarted(Instant market, Instant knowledge) {
-            return Double.isFinite(rate) && Double.isFinite(yield) && named(rateRef) && named(yieldRef)
+            return named(rateRef) && named(yieldRef)
                     && effectiveFrom != null && effectiveTo != null && knownAt != null
                     && effectiveFrom.isBefore(effectiveTo) && !market.isBefore(effectiveFrom) && !knowledge.isBefore(knownAt);
-        }
-
-        Terms terms(ChainCut cut, CanonicalObservation.Binding binding) {
-            return new Terms(binding.canonicalId(), binding.specVersion(), cut.generation(), cut.expiry(),
-                    knownAt, rate, yield, rateRef, yieldRef);
         }
     }
 

@@ -112,6 +112,19 @@ class ShadowConfiguration {
             throw new IllegalArgumentException("Shadow deployment manifest exceeds 8 MiB");
         }
         Deployment config = json.readValue(manifest, Deployment.class);
+        if (config.autoCuts() != null) {
+            for (var schedule : config.autoCuts()) {
+                var pricing = schedule.carry().pricing();
+                if (pricing != null && (restrictedLive || refreshEnabled || !causalEnabled || !cutsEnabled
+                        || json.writeValueAsBytes(schedule).length > ChainCut.MAX_ADMISSION_BYTES - 1024
+                        || config.autoCuts().stream().filter(other -> ShadowReferenceRefresh.scopeName(other)
+                                .equals(ShadowReferenceRefresh.scopeName(schedule))).count() != 1
+                        || !pricing.underlying().equals(schedule.underlying()) || !pricing.expiry().equals(schedule.expiry())
+                        || !pricing.generation().equals(config.references().generation()))) {
+                    throw new IllegalArgumentException("Offline pricing requires a matching private causal deployment");
+                }
+            }
+        }
         String manifestDigest = MbdcObservationDecoder.digest(manifest);
         var routing = RoutingPlan.from(config.epoch(), config.partitions(), config.strikeBucketWidth(), config.placements());
         var references = new ReferenceSnapshot(config.references());
