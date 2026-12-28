@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## VYT-E2E-QFAE-01 superseding review
+
+See [requirements](../verification/VYT-E2E-QFAE-01/03-REQUIREMENTS.csv), [acceptance](../verification/VYT-E2E-QFAE-01/22-ACCEPTANCE.csv) and [remaining work](../verification/VYT-E2E-QFAE-01/27-30-HANDOFF.md) for the limits of the new private paths. The older snapshots below describe their original versions. Dhan references, contract-day eligibility, pinned OHLC replay, paired IV fitting and verified SQL resume now have distinct implementations. Dhan trading authority, recovery of the F.4 era log and a promoted v2 external schema remain unavailable.
+
 ## Single-underlying end-to-end review
 
 Source review covers MBDC `46a9b2b5f48c0e658a97e78de4d4a7dd365aa1c4` and QFAE `3a859ef1eea4cb59f383c2f9bc19baaad0698c1e`, verified against GitHub main. Fixture and performance results below retain their original execution scope. [MBDC implementation status](https://github.com/vishal-gite/market-data-service/blob/main/docs/01-overview/IMPLEMENTATION_STATUS.md#current-release-boundary) · [QFAE execution tracker](../11-roadmap/EXECUTION_TRACKER.md)

@@ -1,5 +1,9 @@
 # Execution tracker
 
+## VYT-E2E-QFAE-01 · Offline extension
+
+Owner-authorized engineering resumed after the F.4/F.4R snapshot below. See [the private qualification](../verification/VYT-E2E-QFAE-01/01-02-VERDICT.md) for the 26 cases, source changes, fresh regression and distinct workload limit. No new serving authority, external interface migration or live activation. The historical freeze and incident counts below describe the previous epoch.
+
 ## Prompts 10.2B.2B.3L-F.4 and F.4R
 
 Public review artifacts are complete. Start with the [full qualification and both acceptance ledgers](NIFTY_F4_F4R_QUALIFICATION.md), [sanitized aggregate evidence](evidence/nifty-f4-f4r-20261216.json) and [Service 3 upstream contract inventory](../architecture/SERVICE_3_UPSTREAM_CONTRACTS.md). The original owner-local evidence remains preserved. Its full replay requires entitlement to the licensed capture.

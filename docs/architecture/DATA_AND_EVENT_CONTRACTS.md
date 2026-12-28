@@ -1,5 +1,11 @@
 # Data and event contracts
 
+## VYT-E2E-QFAE-01 private extensions
+
+Use [the source matrix](../verification/VYT-E2E-QFAE-01/05-INPUTS.csv) and [handoff](../verification/VYT-E2E-QFAE-01/27-30-HANDOFF.md) alongside the versioned contracts below. Preserve sourceInstanceId and LAST_TRADED_FALLBACK even when the price is unavailable for exchange-clock analytics. Wire details in Source are optional. ContractDays carry independently known, versioned, half-open calendar intervals. A reviewed replacement never refreshes the latest quote. The new diagnostics and estimatedSurface are private additive fields. Validate calculationConfigHash and start a separate epoch for changed captures.
+
+Each accepted Dhan observation or MBDC notice has one shadow_input_evidence identity. Every committed copy also has a shadow_input_position. Consume the original wire for forensic comparisons. A V23 source notice may invalidate a selected chain head without deleting the old row. Check the as-of authority function, active scope and prefix before use. An absent approved replacement is a withheld value.
+
 ## Frozen F.4R upstream handover boundary
 
 The [Service 3 upstream inventory](SERVICE_3_UPSTREAM_CONTRACTS.md) documents the field, identity, scope, cut, availability and authority distinctions for each interface, with review cases and links to the observed evidence.

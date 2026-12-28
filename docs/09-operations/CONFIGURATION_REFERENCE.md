@@ -1,5 +1,13 @@
 # Existing configuration and verification
 
+## VYT-E2E-QFAE-01 rollout controls
+
+Apply V21–V23 with the normal migration owner. Start in a fresh private epoch with approved topic IDs and separately pinned routing manifest. A populated older projector without its proof requires an independently verified replay. Never reset or seed a prefix from SQL alone. `qfae.shadow.projection-proof-budget` defaults to PT30S per verification with an upper bound of PT4M. Allow for all assigned partitions and the poll interval. A refused assignment needs reconciliation. The legacy scheduler's `qfae.kafka.consumer.startup-probe-timeout-ms` is positive and defaults to 3000.
+
+External reference consumption stays disabled by default. Explicitly set `qfae.evidence.enabled` only with authorized read access, unique `dhan-v1`, `dhan-v2`, `notice-v1` topics, `servers` and approved `policy` under that same prefix. The test deployment uses isolated plaintext loopback and synthetic PostgreSQL only. No broker secrets are accepted by these adapters. Confirm transport permissions, lease and retention outside that fixture. Stop the private deployment to roll back. Preserve offsets, proofs and audit tables. Keep legacy serving separate.
+
+Provide `references.contractDays` for the entire requested scope. Each entry contains requestedCut, receivedAt and schedule per ContractDay. Optional manifest `analytics` contains pricing (maxOptionAge, maxContextAge, maxSkew, maxTradeAge, maximumSpread, allowLocked, allowLastTrade), baselineAge, fitSweeps, optional display (bandBps, sweepUnits) and optional concentrationShare. Use ISO durations. Set fitSweeps to zero to withhold fitting. Any updated policy needs a new deployment fingerprint. Use [ApplicationProbe](../verification/VYT-E2E-QFAE-01/checks/ApplicationProbe.java) for a complete synthetic configuration.
+
 ## Configuration quick reference
 
 Defaults below come from the [base YAML](../../src/main/resources/application.yaml), [worker profile](../../src/main/resources/application-shadow-worker.yaml) and [startup validator](../../src/main/java/com/qfae/ingestion/shadow/ShadowConfiguration.java). Keep private contract identifiers, broker topic pins and credentials in the operator environment.

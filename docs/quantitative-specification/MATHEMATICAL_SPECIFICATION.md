@@ -1,5 +1,13 @@
 # Mathematical specification
 
+## VYT-E2E-QFAE-01 additional private conventions
+
+QuotedSurface version estimated-fixed-forward-paired-l2-v1 takes synchronous qualified call/put pairs, one independent matched forward F, tenor T and discount D. For each actual strike K let H = D(F−K). Bound C between max(call bid, put bid + H, 0, H) and min(call ask, put ask + H, DF). Require −D ≤ successive slopes ≤ 0 and nondecreasing slopes across actual strike distances. The paired equal-weight squared midpoint displacement has target (call mid + put mid + H)/2. Test feasibility using the convex minorant of the tightened upper bounds, then project by Dykstra sweeps. Machine roundoff scales with DF. Exhausted work and infeasible constraints are distinct. Derive P = C−H. Keep original quotes, IV and flags unchanged.
+
+Invert the OTM fitted premium under existing identification checks. Interpolate σ²T at zero log(K/F) only between qualified bracketing nodes. This estimate cannot replace a traded or midpoint mark. A local fit does not certify other dates or unobserved strikes.
+
+DatedCarry uses ACT/365F, log-discount interpolation within each authorized knot interval and continuous annualized equivalent rates. HHI is the sum of squared eligible unit shares per side. Magnitudes apply verified quantity conversion once. A one percent curvature amount is ½|Γ|·(0.01 S)² times units. This differs from a delta-notional change. Signed diagnostic repricing retains the frozen-volatility counterfactual, Δx·Δσ vanna, Δx·elapsed-years charm and the Taylor remainder. See [numerical controls](../verification/VYT-E2E-QFAE-01/09-14-NUMERICAL.md) and [display and leg diagnostics](../verification/VYT-E2E-QFAE-01/15-19-ANALYTICS.md).
+
 This document applies to Quantitative Financial Analytics Engine (QFAE), Service 2.
 
 ## Batch 3 executable conventions

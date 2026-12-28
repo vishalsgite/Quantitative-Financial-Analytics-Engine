@@ -1,0 +1,19 @@
+Research ID,Formula group,Priority,Ownership and required convention,Implementation and independent check,Open limit
+FR01,M01 M02,P0,Effective identity and actual clock,ContractDayTest ShadowFoundationTest ApplicationProbe,requires approved source manifest
+FR02,M01-03,P0,BSM and fixed-F Black-76,BlackScholesFormula EuropeanKernelTest compare.py,European contracts
+FR03,M13,P0,Market IV with conditioning and width,AlignedOptionValuation BrentImpliedVolatilitySolverTest finite_grid_control.py,no guaranteed mark for unusable quote
+FR04,M04 M28,P0,Matched forward basis and independently dated carry,DatedCarryTest PointInTimeSurfaceTest QuotedChainTest,versioned grants required
+FR05,M05-12,P0,Eight derivatives in the model coordinate,compare.py GreeksSanityValidatorTest,scale only under declared units
+FR06,M17-22,P0,Calendar-pinned historical windows,PointInTimeVolatilityTest HistoricalReplayTest,bars do not establish intrabar truth
+FR07,M30,P0,Displayed depth and signed quote changes,FinancialDiagnosticsTest DhanReferenceTest,reference-only specialist observations
+FR08,M15-16,P0,Repricing and Taylor attribution,PremiumAttributionTest FinancialDiagnosticsTest,no implied independent fit to observed endpoints
+FR09,M29,P0,Expected universe OI volume PCR settlement pain,QuotedChainTest ShadowFoundationTest SettlementPayoffSweepTest,configured universe only
+FR10,cross-cutting,P0,Original knowledge and revision identity,ProjectionProofTest HistoricalReplayTest,independent analytical approval and archive replay
+FR11,M24-25,P1,Raw smile and separate constrained estimates,PointInTimeSurfaceTest QuoteProjectionTest QuotedChainTest,no full-surface guarantee
+FR12,M23,P1,Prior-compatible IV and RV,LiveIvHistoryTest PointInTimeSurfaceTest VolatilityCertificationKafkaTest,matched horizons only
+FR13,M31,P1,Gross by contract and cohort,ChainDiagnostics QuotedChainTest,no dealer sign from unsigned OI
+FR14,M26,P1,Context and vintage,VixEvidenceTest,no licensed reconstruction
+FR15,M14,P2,CRR evaluation,26-DECISIONS.csv,deferred
+FR16,M24 M25 M26,P2,Advanced models,26-DECISIONS.csv,additional rights and calibration needed
+FR17,cross-cutting,P0,Ownership and recovery,ShadowKafkaRuntimeTest ProjectionProofTest ApplicationProbe,no hardware loss qualification
+FR18,M27 M32,outside,Trading and forecasting excluded. Signed payoff diagnostics only,LegDiagnostics FinancialDiagnosticsTest,no portfolio optimization or advice

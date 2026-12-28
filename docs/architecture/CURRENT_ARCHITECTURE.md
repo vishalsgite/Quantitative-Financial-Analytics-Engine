@@ -1,5 +1,11 @@
 # Current Service 2 architecture
 
+## VYT-E2E-QFAE-01 private integration
+
+The [qualified interfaces](../verification/VYT-E2E-QFAE-01/06-08-AUTHORITY.md) use MBDC 938fa0aa. Legacy serving keeps its existing product contracts. Private Kafka Streams uses effective contract-day references and source annotations, independently estimates a paired smile and attaches configured diagnostics. A separate opt-in JDBC projection retains Dhan evidence and market notices. It cannot submit price or trade observations to the Kite route. ProjectionProof verifies retained broker data before resuming each assigned SQL partition. Pinned research replay is a callable batch with independent grants. No live release is implied.
+
+The F.4/F.4R epoch remains ineligible for authoritative recovery. Read [recovery](../verification/VYT-E2E-QFAE-01/20-21-RECOVERY.md) before activating new namespaces.
+
 ## Service topology and release boundary
 
 F.4/F.4R exercised the pinned private NIFTY deployment and exposed real committed loss under sudden power failure. Recovered SQL rows do not restore lost source coordinates. Keep this epoch outside authoritative live use. The established production authority remains in place. See the [qualification and power-loss evidence](../11-roadmap/NIFTY_F4_F4R_QUALIFICATION.md) and [Service 3 upstream inventory](SERVICE_3_UPSTREAM_CONTRACTS.md) before using the frozen interfaces.
