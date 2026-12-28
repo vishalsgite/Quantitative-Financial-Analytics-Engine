@@ -20,7 +20,8 @@ final class SourceLedger {
 
     SourceLedger(JdbcTemplate jdbc, ObjectMapper base, String policy) {
         this.jdbc = jdbc;
-        this.json = ShadowConfiguration.codec(base);
+        this.json = ShadowConfiguration.codec(base).configure(
+                com.fasterxml.jackson.databind.cfg.JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES,false);
         this.policy = policy;
     }
 
@@ -51,7 +52,7 @@ final class SourceLedger {
             jdbc.update("""
                     INSERT INTO shadow_input_evidence(event_key,stream_key,predecessor,kind,canonical,available_at,
                                                        wire,evidence,body) VALUES (?,?,?,?,?,?,?,?::jsonb,?::jsonb)
-                    """, e.id,e.stream,e.parent,e.kind,e.canonical,Timestamp.from(e.available),
+                    """, e.id,e.stream,e.parent,e.kind,e.canonical,ceiling(e.available),
                     r.value(),e.projection.toString(),r.value());
         } else require(saved.getFirst().equals(r.value()));
         jdbc.update("""
@@ -60,9 +61,15 @@ final class SourceLedger {
                 """,r.topic(),r.partition(),r.offset(),e.id,r.timestamp() < 0 ? null : r.timestamp());
     }
 
+    // PostgreSQL stores microseconds and JDBC rounds. A rounded-down timestamp can
+    // expose a future observation. Keep exact nanos in wire and compare those on reads.
+    static Timestamp ceiling(Instant instant) {
+        return Timestamp.from(instant.plusNanos((1000-instant.getNano()%1000)%1000));
+    }
+
     private void predecessor(Entry e) {
         var prior = jdbc.queryForList("""
-                SELECT event_key,kind,available_at,canonical,body ->> 'revision' AS rev,
+                SELECT event_key,kind,body::text AS raw,canonical,body ->> 'revision' AS rev,
                        body #>> '{request,source}' AS origin, body #>> '{request,token}' AS token,
                        body #>> '{request,bucket}' AS bucket, body #>> '{review,original_hash}' AS original
                 FROM shadow_input_evidence p WHERE stream_key=? AND NOT EXISTS
@@ -75,8 +82,17 @@ final class SourceLedger {
         require(prior.size() == 1);
         var p = prior.getFirst();
         require(e.kind.equals(p.get("kind")) && e.parent.equals(p.get("event_key"))
-                && java.util.Objects.equals(e.canonical,p.get("canonical"))
-                && !e.available.isBefore(((Timestamp)p.get("available_at")).toInstant()));
+                && java.util.Objects.equals(e.canonical,p.get("canonical")));
+        JsonNode body;
+        try { body = json.readTree((String)p.get("raw")); }
+        catch (JsonProcessingException ex) { throw new IllegalStateException("Invalid retained notice",ex); }
+        Instant previous = switch (e.kind) {
+            case "SESSION_STATUS" -> NoticeContract.instant(body.get("status"),"known_at");
+            case "CALENDAR_REVISION" -> NoticeContract.instant(body.get("schedule"),"known_at");
+            default -> NoticeContract.instant(body,"availableAt");
+        };
+        require(e.available.isAfter(previous) || p.get("rev") != null && e.available.equals(previous));
+        NoticeContract.successor(e.kind,body,e.projection);
         if (p.get("rev") != null) {
             var request = e.projection.path("request");
             require(Integer.parseInt((String)p.get("rev")) + 1L == integer(e.projection.path("revision"))
@@ -113,20 +129,23 @@ final class SourceLedger {
     }
 
     private static UUID uuid(JsonNode doc, String name) {
-        return UUID.fromString(text(doc,name));
+        String raw = text(doc,name);
+        UUID id=UUID.fromString(raw);
+        require(raw.equals(id.toString()));
+        return id;
     }
 
     static Entry notice(JsonNode doc, String stream, String policy) {
-        require(integer(doc.path("schemaVersion")) == 1 && text(doc,"continuity").equals("UNPROVEN")
-                && !doc.path("analyticsEligible").asBoolean() && !doc.path("currentQuoteEligible").asBoolean());
+        require(integer(doc.path("schemaVersion")) == 1 && text(doc,"continuity").equals("UNPROVEN"));
         String id = uuid(doc,"id").toString();
         String kind = text(doc,"kind");
+        NoticeContract.authority(doc,kind.equals("HISTORY") || kind.equals("QUARANTINE"));
         UUID canonical = null;
         Instant available;
         String parent = null;
         switch (kind) {
             case "COVERAGE_UNCONFIRMED" -> {
-                require(stream.equals("gateway/" + integer(doc.path("generation"))) && doc.path("missingCount").isNull());
+                require("GATEWAY".equals(text(doc,"scope")) && stream.equals("gateway/" + integer(doc.path("generation"))) && doc.path("missingCount").isNull());
                 available = Instant.parse(text(doc,"until"));
                 require(!available.isBefore(Instant.parse(text(doc,"from"))));
             }
@@ -137,6 +156,7 @@ final class SourceLedger {
                 if (n.hasNonNull(previous)) parent = uuid(n,previous).toString();
                 if (n.hasNonNull("canonical")) canonical = uuid(n,"canonical");
                 available = Instant.parse(text(n,"known_at"));
+                NoticeContract.status(n,day,parent==null);
                 require(id.equals(text(n,day ? "id" : "event_id")) && !text(n,"evidence").isBlank()
                         && (day ? canonical != null && stream.equals("day/" + canonical + "/" + text(n,"day"))
                         : stream.equals("status/" + uuid(n,"incident"))));
@@ -161,7 +181,7 @@ final class SourceLedger {
                 for (String name : Set.of("id","root","predecessor")) require(text(doc,name).equals(text(request,name)));
                 for (String name : Set.of("original_hash","replacement_hash"))
                     require(text(decision,name).matches("[0-9a-f]{64}"));
-                require(doc.path("analyticsEligible").isBoolean() && doc.path("currentQuoteEligible").isBoolean());
+                NoticeContract.review(doc,kind,withdraw);
                 if (withdraw) require(!doc.hasNonNull("bar"));
                 else validateBar(kind,request,doc.path("bar"));
                 String predecessor = uuid(doc,"predecessor").toString();

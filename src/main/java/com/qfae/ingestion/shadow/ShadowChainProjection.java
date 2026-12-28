@@ -22,6 +22,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "qfae.shadow", name = {"enabled", "chain-projection-enabled"}, havingValue = "true")
 class ShadowChainProjection {
+    @org.springframework.beans.factory.annotation.Autowired
+    private ProjectionArchive archive=ProjectionArchive.NONE;
+
     @Value("${qfae.shadow.projection-proof-budget:PT30S}")
     private java.time.Duration proofBudget = java.time.Duration.ofSeconds(30);
 
@@ -37,7 +40,7 @@ class ShadowChainProjection {
         var json = ShadowConfiguration.codec(mapper);
         var transaction = new TransactionTemplate(transactionManager);
         var projection = metrics.timer("qfae.shadow.chain.sql.transaction");
-        var proof = new ProjectionProof(brokers, jdbc, transaction, proofBudget);
+        var proof = new ProjectionProof(brokers, jdbc, transaction, proofBudget,archive);
         return listener(topic, brokers, proof, record -> projection.record(() ->
                 materialize(jdbc, json, topic, record.key(), record.value())));
     }
@@ -55,7 +58,7 @@ class ShadowChainProjection {
         var json = ShadowConfiguration.codec(mapper);
         var transaction = new TransactionTemplate(transactionManager);
         var projection = metrics.timer("qfae.shadow.contract.sql.transaction");
-        var proof = new ProjectionProof(brokers, jdbc, transaction, proofBudget);
+        var proof = new ProjectionProof(brokers, jdbc, transaction, proofBudget,archive);
         return listener(topic, brokers, proof, record -> projection.record(() ->
                 materializeContract(jdbc, json, topic, record.partition(), record.offset(), record.key(), record.value())));
     }

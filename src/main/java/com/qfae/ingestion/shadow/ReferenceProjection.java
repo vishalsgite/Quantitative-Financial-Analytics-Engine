@@ -17,6 +17,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "qfae.evidence", name = "enabled", havingValue = "true")
 class ReferenceProjection {
+    @org.springframework.beans.factory.annotation.Autowired
+    private ProjectionArchive archive=ProjectionArchive.NONE;
+
     private final String brokers;
     private final Map<Integer,String> topics;
     private final Duration budget;
@@ -47,7 +50,7 @@ class ReferenceProjection {
 
     private KafkaMessageListenerContainer<String,String> reader(int schema) {
         return ShadowChainProjection.listener(topics.get(schema),brokers,
-                new ProjectionProof(brokers,jdbc,new TransactionTemplate(tx),budget),
+                new ProjectionProof(brokers,jdbc,new TransactionTemplate(tx),budget,archive),
                 r -> inputs.accept(schema,r));
     }
 

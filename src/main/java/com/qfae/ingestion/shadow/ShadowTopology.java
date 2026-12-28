@@ -94,6 +94,14 @@ final class ShadowTopology {
     private final MeterRegistry metrics;
     private final String fingerprint;
     private final int history;
+    static final int DEFAULT_CUT_LIMIT = 65_536;
+    private int cutLimit = DEFAULT_CUT_LIMIT;
+    private Duration protection;
+
+    void cutEvidenceLimit(int limit) {
+        if (limit < history) throw new IllegalArgumentException("Insufficient cut evidence limit");
+        cutLimit = limit;
+    }
     private final Duration dedupRetention;
     private final boolean diagnosticTiming;
     private final Map<UUID, List<RoutingPlan.Shard>> contextTargets;
@@ -161,6 +169,10 @@ final class ShadowTopology {
                        List<VolatilityCutWork.Policy> volatility, boolean causal, boolean candleEvidence,
                        boolean volatilityCertification, String... sources) {
         cutTopics = additions;
+        var chainPolicy=coordinator.policy();
+        Duration span=chainPolicy.pricing().maxOptionAge().plus(chainPolicy.baselineAge()).plusNanos(1);
+        Duration contextAge=chainPolicy.pricing().maxContextAge();
+        protection=ChainCut.REVISION_DEADLINE.plus(span.compareTo(contextAge)>0 ? span : contextAge);
         this.candleEvidence = candleEvidence;
         this.volatilityCertification = volatilityCertification;
         dailyWindows = volatility.stream().anyMatch(policy -> "ONE_DAY".equals(policy.timeFrame()));
@@ -529,7 +541,8 @@ final class ShadowTopology {
         @Override
         public void init(ProcessorContext<String, byte[]> context) {
             super.init(context);
-            quotes = new ShardQuoteStore(context.getStateStore(TIMELINES), context.getStateStore(QUOTE_COUNTS), history);
+            quotes = new ShardQuoteStore(context.getStateStore(TIMELINES), context.getStateStore(QUOTE_COUNTS),
+                    history,Math.max(history,cutLimit),clock,protection);
             candles = context.getStateStore(CANDLES);
             if (dailyWindows) {
                 dailyCandles = context.getStateStore(DAILY_CANDLES);

@@ -38,6 +38,7 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
     public static Pair specialist(List<Captured> scope, UUID activeSource, int capacity, Instant cut,
                                   java.time.Duration maxSkew) {
         require((capacity==20 || capacity==200) && !maxSkew.isNegative());
+        var day = cut.atZone(com.qfae.instrument.client.MarketDataCalendarClient.IST_ZONE).toLocalDate();
         DhanReference first = null;
         var byDelivery = new java.util.HashMap<String,DhanReference>();
         var latest = new java.util.HashMap<String,Captured>();
@@ -45,6 +46,7 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
             DhanReference d = item.observation;
             if (cut.isBefore(item.captured) || cut.isBefore(d.known)) continue;
             require(item.captured.compareTo(d.known)>=0 && activeSource.equals(d.source) && d.sides.size()==1);
+            if (!day.equals(d.session)) continue;
             if (first==null) first=d;
             var side=d.sides.getFirst();
             require(side.requested==capacity && d.canonical.equals(first.canonical) && d.session.equals(first.session)

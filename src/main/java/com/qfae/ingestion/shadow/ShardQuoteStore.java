@@ -17,8 +17,20 @@ final class ShardQuoteStore {
     private final KeyValueStore<String, byte[]> quotes;
     private final KeyValueStore<String, Long> counts;
     private final int capacity;
+    private final int limit;
+    private final java.time.Clock clock;
+    private final Duration protection;
 
     ShardQuoteStore(KeyValueStore<String, byte[]> quotes, KeyValueStore<String, Long> counts, int capacity) {
+        this(quotes,counts,capacity,capacity,null,null);
+    }
+
+    ShardQuoteStore(KeyValueStore<String,byte[]> quotes, KeyValueStore<String,Long> counts,
+                    int capacity,int limit,java.time.Clock clock,Duration protection) {
+        if (limit<capacity) throw new IllegalArgumentException("Quote limit below hot history");
+        this.limit=limit;
+        this.clock=clock;
+        this.protection=protection;
         this.quotes = quotes;
         this.counts = counts;
         this.capacity = capacity;
@@ -41,6 +53,19 @@ final class ShardQuoteStore {
                 throw new IllegalStateException("Quote history count has no stored observations");
             }
             oldest = rows.next().key;
+        }
+        // A future market observation is not a substitute at an earlier cut.
+        // Extend the ordered RocksDB range only for still-admissible cut work.
+        // At the hard bound fail the Streams transaction before its input can
+        // advance. Replaying the input after expiry can only yield a late cut.
+        if (protection!=null) {
+            String fence=prefix(instrument)+timeKey(clock.instant().minus(protection));
+            if (oldest.compareTo(fence)>=0 && row.compareTo(fence)>=0) {
+                if (count>=limit) throw new IllegalStateException("Unexpired quote evidence reached the configured limit");
+                quotes.put(row,routed);
+                counts.put(instrument,count+1);
+                return Reason.ACCEPTED;
+            }
         }
         if (row.compareTo(oldest) > 0) {
             quotes.put(row, routed);

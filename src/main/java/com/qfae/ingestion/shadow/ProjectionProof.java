@@ -31,11 +31,17 @@ final class ProjectionProof {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
     private final Duration budget;
+    private final ProjectionArchive archive;
     private final Map<TopicPartition, UUID> owned = new HashMap<>();
 
     record Prefix(String topicId, UUID owner, long next, String hash) {}
 
     ProjectionProof(String brokers, JdbcTemplate jdbc, TransactionTemplate tx, Duration budget) {
+        this(brokers,jdbc,tx,budget,ProjectionArchive.NONE);
+    }
+
+    ProjectionProof(String brokers, JdbcTemplate jdbc, TransactionTemplate tx, Duration budget, ProjectionArchive archive) {
+        this.archive=archive;
         if (budget.isNegative() || budget.isZero() || budget.compareTo(Duration.ofMinutes(4)) > 0)
             throw new IllegalArgumentException("Invalid verification budget");
         this.brokers = brokers;
@@ -45,7 +51,8 @@ final class ProjectionProof {
     }
 
     long restore(TopicPartition tp, Long committed) {
-        String id = identity(tp.topic());
+        var source = identity(tp.topic());
+        String id=source.id;
         UUID claim = UUID.randomUUID();
         Prefix previous = tx.execute(status -> {
             int created = jdbc.update("""
@@ -69,9 +76,9 @@ final class ProjectionProof {
                 ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false, ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "none",
                 ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed"),
                 new StringDeserializer(), new StringDeserializer())) {
-            verify(kafka, tp, previous, committed, budget);
+            verify(kafka, tp, previous, committed, budget,archive,source.cluster);
         }
-        if (!id.equals(identity(tp.topic()))) throw new IllegalStateException("Topic changed during verification");
+        if (!source.equals(identity(tp.topic()))) throw new IllegalStateException("Topic changed during verification");
         tx.executeWithoutResult(status -> {
             var current = lock(tp);
             if (!current.owner.equals(claim) || !current.hash.equals(previous.hash) || current.next != previous.next)
@@ -92,6 +99,9 @@ final class ProjectionProof {
     }
 
     private boolean hasPreexistingRows(TopicPartition tp) {
+        if (tp.topic().endsWith(".v2-realized")) return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT FROM shadow_realized_position WHERE topic=? AND partition_id=?)
+                """, Boolean.class,tp.topic(),tp.partition()));
         if (!tp.topic().endsWith(".v2-contract") && !tp.topic().endsWith(".v2-chain")) {
             return Boolean.TRUE.equals(jdbc.queryForObject("""
                     SELECT EXISTS(SELECT FROM shadow_input_position WHERE topic=? AND partition_id=?)
@@ -106,12 +116,15 @@ final class ProjectionProof {
                 """, Boolean.class, tp.topic(), tp.topic(), tp.partition()));
     }
 
-    private String identity(String topic) {
+    private record Source(String id,String cluster) {}
+    private Source identity(String topic) {
         try (Admin admin = Admin.create(Map.of("bootstrap.servers", brokers))) {
             var id = admin.describeTopics(List.of(topic)).allTopicNames().get(budget.toMillis(), TimeUnit.MILLISECONDS)
                     .get(topic).topicId();
             if (Uuid.ZERO_UUID.equals(id)) throw new IllegalStateException("No projection topic identity");
-            return id.toString();
+            var cluster=admin.describeCluster().clusterId().get(budget.toMillis(),TimeUnit.MILLISECONDS);
+            if (cluster==null || cluster.isBlank()) throw new IllegalStateException("Missing cluster identity");
+            return new Source(id.toString(),cluster);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted assignment", e);
@@ -121,15 +134,22 @@ final class ProjectionProof {
     }
 
     static void verify(Consumer<String, String> kafka, TopicPartition tp, Prefix sql, Long committed, Duration budget) {
+        verify(kafka,tp,sql,committed,budget,ProjectionArchive.NONE,"");
+    }
+
+    private static void verify(Consumer<String,String> kafka,TopicPartition tp,Prefix sql,Long committed,Duration budget,
+                               ProjectionArchive archive,String cluster) {
         long start = System.nanoTime();
         kafka.assign(List.of(tp));
         long end = kafka.endOffsets(List.of(tp), budget).get(tp);
         long stop = Math.max(sql.next, committed == null ? 0 : committed);
-        if (kafka.beginningOffsets(List.of(tp), budget).get(tp) != 0 || stop > end
+        long floor=kafka.beginningOffsets(List.of(tp), budget).get(tp);
+        if (floor > sql.next || stop > end
                 || committed != null && committed < 0) throw new IllegalStateException("Projection prefix unavailable");
-        kafka.seek(tp, 0);
-        String hash = "";
-        long seen = 0;
+        var prefix=archive.verify(cluster,tp,sql.topicId,floor);
+        kafka.seek(tp,prefix.next());
+        String hash = prefix.hash();
+        long seen = prefix.next();
         while (kafka.position(tp, budget) < stop) {
             if (System.nanoTime() - start >= budget.toNanos())
                 throw new IllegalStateException("Projection prefix verification timed out");
@@ -164,7 +184,10 @@ final class ProjectionProof {
     }
 
     static String digest(String prior, ConsumerRecord<String, String> r) {
-        return CutIdentity.hash("shadow-projection-v1", prior, r.topic(), r.partition(), r.offset(),
-                r.timestamp(), r.key(), r.value());
+        return digest(prior,new TopicPartition(r.topic(),r.partition()),r.offset(),r.timestamp(),r.key(),r.value());
+    }
+
+    static String digest(String prior,TopicPartition partition,long offset,long timestamp,String key,String value) {
+        return CutIdentity.hash("shadow-projection-v1",prior,partition.topic(),partition.partition(),offset,timestamp,key,value);
     }
 }

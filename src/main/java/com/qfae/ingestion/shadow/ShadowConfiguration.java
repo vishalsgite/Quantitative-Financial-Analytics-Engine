@@ -29,6 +29,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @ConditionalOnProperty(prefix = "qfae.shadow", name = "enabled", havingValue = "true")
 @EnableConfigurationProperties(ShadowConfiguration.Settings.class)
 class ShadowConfiguration {
+    @Value("${qfae.shadow.cut-evidence-limit:65536}")
+    private int cutLimit=ShadowTopology.DEFAULT_CUT_LIMIT;
+
     @ConfigurationProperties("qfae.shadow")
     record Settings(String bootstrapServers,
                     @DefaultValue("qfae-shadow") String namespace,
@@ -127,7 +130,7 @@ class ShadowConfiguration {
         String fingerprint = MbdcObservationDecoder.digest(json.writeValueAsBytes(List.of(
                 "source-event-dedup-v3|candle-correction-lineage-v1|contract-clock-v2", manifestDigest, settings.quoteHistory(), settings.dedupRetention().toMillis(),
                 settings.sourceTopics().stream().sorted().toList())));
-        if (cutsEnabled) fingerprint = MbdcObservationDecoder.digest((fingerprint + "|chain-cuts-v9|" + causalEnabled
+        if (cutsEnabled) fingerprint = MbdcObservationDecoder.digest((fingerprint + "|chain-cuts-v10|" + causalEnabled + "|" + cutLimit
                 + "|" + CutIdentity.hash(solver.numericalPolicy()))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (refreshEnabled) {
@@ -149,6 +152,7 @@ class ShadowConfiguration {
         }
         var builder = new ShadowTopology(json, references, routing, topics, Clock.systemUTC(), metrics,
                 fingerprint, settings.quoteHistory(), settings.dedupRetention());
+        if (cutsEnabled) builder.cutEvidenceLimit(cutLimit);
         var sourceTopics = settings.sourceTopics().toArray(String[]::new);
         var additional = cutsEnabled ? ShadowTopology.CutTopics.from(settings.namespace(), config.epoch()) : null;
         Topology topology = cutsEnabled ? builder.buildCuts(additional, new ChainCutCoordinator(new AlignedOptionValuation(solver),

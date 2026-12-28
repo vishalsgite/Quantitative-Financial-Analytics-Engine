@@ -13,6 +13,9 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
                 Instant marketCut, Instant knowledgeCut, Instant deadline, String generation,
                 Carry carry, List<Shock> scenarios, QuantityEvidence quantityEvidence, CausalPrefix prefix,
                 RevisionAuthority revisionAuthority) {
+    static final Duration NORMAL_DEADLINE = Duration.ofMinutes(1);
+    static final Duration REVISION_DEADLINE = Duration.ofMinutes(5);
+
     enum RevisionAction { REPLACE, WITHDRAW }
 
     /** Statement from the privileged certified control path. It never represents a broker quote retraction. */
@@ -50,7 +53,7 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
         if (epoch == null || !epoch.matches("[a-z0-9-]{1,24}") || !named(exchange) || !named(segment)
                 || !named(generation) || expiry == null || marketCut == null || knowledgeCut == null || deadline == null
                 || !marketCut.isBefore(expiry) || knowledgeCut.isBefore(marketCut) || deadline.isBefore(knowledgeCut)
-                || Duration.between(marketCut, deadline).compareTo(Duration.ofMinutes(revisionAuthority == null ? 1 : 5)) > 0
+                || Duration.between(marketCut, deadline).compareTo(revisionAuthority == null ? NORMAL_DEADLINE : REVISION_DEADLINE) > 0
                 || revisionAuthority != null && revisionAuthority.knownAt().isAfter(knowledgeCut)
                 || !carry.knownAndStarted(marketCut, knowledgeCut) || scenarios.size() > 8
                 || quantityEvidence != null && !quantityEvidence.appliesAt(marketCut, knowledgeCut)

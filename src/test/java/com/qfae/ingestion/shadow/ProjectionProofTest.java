@@ -38,7 +38,7 @@ class ProjectionProofTest {
         assertTrue(url.matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/qfae_chain_test"));
         String schema = "qfae_proof_" + UUID.randomUUID().toString().replace("-","");
         var admin = new JdbcTemplate(new DriverManagerDataSource(url,"postgres",""));
-        var broker = new EmbeddedKafkaKraftBroker(1,1,TOPIC,"pinned-capture")
+        var broker = new EmbeddedKafkaKraftBroker(1,1,TOPIC,"pinned-capture","epoch-check")
                 .brokerProperties(Map.of("transaction.state.log.replication.factor","1","transaction.state.log.min.isr","1",
                         "offsets.topic.replication.factor","1","group.initial.rebalance.delay.ms","0"));
         admin.execute("CREATE SCHEMA " + schema);
@@ -48,7 +48,7 @@ class ProjectionProofTest {
             String test = url + "?currentSchema=" + schema;
             var db = new JdbcTemplate(new DriverManagerDataSource(test,"postgres",""));
             try (var files = Files.list(Path.of("src/main/resources/db/migration"))) {
-                for (Path file : files.filter(p -> p.getFileName().toString().matches("V(7|8|9|10|12|13|14|16|17|18|21|22|23)__.*"))
+                for (Path file : files.filter(p -> p.getFileName().toString().matches("V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25)__.*"))
                         .sorted(java.util.Comparator.comparingInt(p -> Integer.parseInt(
                                 p.getFileName().toString().split("__")[0].substring(1)))).toList()) {
                     db.execute(Files.readString(file));
@@ -140,9 +140,58 @@ class ProjectionProofTest {
             assertThrows(IllegalStateException.class, () -> writer(servers,db).restore(PARTITION,position));
             db.update("UPDATE shadow_projection_prefix SET topic_id='different'");
             assertThrows(IllegalStateException.class, () -> writer(servers,db).restore(PARTITION,position));
+            truncatedPrefixRequiresAnIndependentRange(servers,db,dir);
         } finally {
             broker.destroy();
             admin.execute("DROP SCHEMA " + schema + " CASCADE");
+        }
+    }
+
+    private static String pin(Path file) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(Files.readAllBytes(file)));
+    }
+
+    private static void truncatedPrefixRequiresAnIndependentRange(String servers,JdbcTemplate db,Path dir) throws Exception {
+        var tp=new TopicPartition("epoch-check",0);
+        var tx=new TransactionTemplate(new DataSourceTransactionManager(db.getDataSource()));
+        var file=dir.resolve("head.ndjson");
+        var manifest=dir.resolve("proof.json");
+        try(var admin=org.apache.kafka.clients.admin.Admin.create(Map.of("bootstrap.servers",servers));
+            var producer=new KafkaProducer<String,String>(Map.of("bootstrap.servers",servers),
+                    new StringSerializer(),new StringSerializer());
+            var consumer=reader(servers)) {
+            var sql=writer(servers,db);
+            assertEquals(0,sql.restore(tp,null));
+            String terminal="";
+            for(int i=0;i<3;i++) {
+                producer.send(new ProducerRecord<>(tp.topic(),0,"key","value"+i)).get();
+                var row=record(consumer,tp,i);
+                assertEquals(i,row.offset());
+                sql.project(row,()->{});
+                if (i<2) {
+                    var entry=new ProjectionArchive.Entry(i,row.timestamp(),row.key(),row.value());
+                    Files.writeString(file,JSON.writeValueAsString(entry)+"\n",
+                            java.nio.file.StandardOpenOption.CREATE,java.nio.file.StandardOpenOption.APPEND);
+                    terminal=ProjectionProof.digest(terminal,row);
+                }
+            }
+            var cluster=admin.describeCluster().clusterId().get();
+            var topic=admin.describeTopics(Set.of(tp.topic())).allTopicNames().get().get(tp.topic()).topicId();
+            var head=new ProjectionArchive.Segment(tp.topic(),topic.toString(),0,0,2,file.getFileName().toString(),
+                    pin(file),"",terminal,2);
+            Files.writeString(manifest,JSON.writeValueAsString(new ProjectionArchive.Manifest(1,"test",cluster,List.of(head))));
+            var archive=new ProjectionArchive(manifest.toString(),pin(manifest),"test");
+            var wrong=new ProjectionArchive(manifest.toString(),pin(manifest),"other");
+            admin.deleteRecords(Map.of(tp,org.apache.kafka.clients.admin.RecordsToDelete.beforeOffset(2)))
+                    .all().get(20,TimeUnit.SECONDS);
+            assertThrows(IllegalStateException.class,()->writer(servers,db).restore(tp,3L));
+            assertThrows(IllegalStateException.class,()->new ProjectionProof(servers,db,tx,BUDGET,wrong).restore(tp,3L));
+            assertEquals(3,new ProjectionProof(servers,db,tx,BUDGET,archive).restore(tp,3L));
+            Files.writeString(file,Files.readString(file).replace("value0","valueX"));
+            assertThrows(IllegalStateException.class,()->new ProjectionProof(servers,db,tx,BUDGET,archive).restore(tp,3L));
+            Files.delete(file);
+            assertThrows(IllegalStateException.class,()->new ProjectionProof(servers,db,tx,BUDGET,archive).restore(tp,3L));
         }
     }
 

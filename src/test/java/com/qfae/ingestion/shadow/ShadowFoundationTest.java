@@ -328,6 +328,54 @@ class ShadowFoundationTest {
     }
 
     @Test
+    void earlierMarketCandidateSurvivesHotInstrument() throws IOException {
+        var plan = routing(1);
+        var topics = ShadowTopology.Topics.from("qfae-shadow-cut", plan.epoch());
+        var cutTopics = ShadowTopology.CutTopics.from("qfae-shadow-cut", plan.epoch());
+        var coordinator = new ChainCutCoordinator(new com.qfae.pricing.service.AlignedOptionValuation(
+                new com.qfae.pricing.iv.BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5)));
+        var expiryInstant = EXPIRY.atTime(15, 30).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant();
+        var topology = new ShadowTopology(JSON, cutReferences(expiryInstant), plan, topics, Clock.fixed(NOW, ZoneOffset.UTC),
+                new SimpleMeterRegistry(), "cut-fixture", 32, Duration.ofMinutes(1)).buildCuts(cutTopics, coordinator, TICKS);
+        var settings = new Properties();
+        settings.put(StreamsConfig.APPLICATION_ID_CONFIG, "shadow-cut-fixture");
+        settings.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "unused:9092");
+        settings.put(StreamsConfig.STATE_DIR_CONFIG, state.toString());
+        try (var driver = new TopologyTestDriver(topology, settings, NOW)) {
+            var keys = Serdes.String();
+            var bytes = Serdes.ByteArray();
+            var ticks = driver.createInputTopic(TICKS, keys.serializer(), bytes.serializer());
+            var requests = driver.createInputTopic(cutTopics.requests(), keys.serializer(), bytes.serializer());
+            var output = driver.createOutputTopic(cutTopics.observations(), keys.deserializer(), bytes.deserializer());
+            ticks.pipeInput(SPOT.toString(), chainTick(SPOT, 101, "100", null), NOW);
+            ticks.pipeInput(CALL.toString(), chainTick(CALL, 201, "5", 20L), NOW);
+            ticks.pipeInput(PUT.toString(), chainTick(PUT, 202, "5", 10L), NOW);
+            var cut = new ChainCut(plan.epoch(), SPOT, "NSE", "TEST", expiryInstant,
+                    NOW.minusSeconds(1), NOW, NOW.plusSeconds(10), "test",
+                    new ChainCut.Carry(0, 0, "fixture-rates", "fixture-yield", START, NOW.plusSeconds(60), START));
+            // Distinct option-clock advances arrive before the earlier cut reaches this shard.
+            for (int i=1;i<=40;i++) {
+                var later=(ObjectNode)JSON.readTree(chainTick(CALL,201,"6",40L));
+                later.withObject("/metadata").put("eventId",new UUID(471,i).toString());
+                later.withObject("/payload").put("exchangeTimestamp",NOW.minusSeconds(1).plusMillis(i).toString());
+                ticks.pipeInput(CALL.toString(),JSON.writeValueAsBytes(later),NOW);
+            }
+            requests.pipeInput(cut.scope(), JSON.writeValueAsBytes(cut), NOW);
+            var published = output.readKeyValue();
+            var event = JSON.readValue(published.value, ChainCutAnalytics.Envelope.class);
+            assertThat(published.key).isEqualTo(cut.scope());
+            assertThat(event.schemaVersion()).isEqualTo(2);
+            assertThat(event.payload().coverage().observed()).isEqualTo(2);
+            assertThat(event.payload().coverage().sourcePrefixVerified()).isFalse();
+            assertThat(event.payload().observedOiPcr()).isEqualTo("0.5");
+            assertThat(event.payload().legs().getFirst().book().micropriceInrPerUnit()).isEqualTo("5.0000");
+            assertThat(event.payload().legs().getFirst().premiums()).anyMatch(p -> p.rawGreeksPerUnit() != null);
+            requests.pipeInput(cut.scope(), JSON.writeValueAsBytes(cut), NOW);
+            assertThat(output.isEmpty()).isTrue();
+        }
+    }
+
+    @Test
     void syntheticCanonicalQuotesReachOneVersionedCutAndKeepCoveragePartial() throws IOException {
         var plan = routing(1);
         var topics = ShadowTopology.Topics.from("qfae-shadow-cut", plan.epoch());
