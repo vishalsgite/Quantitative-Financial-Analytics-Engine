@@ -50,6 +50,30 @@ class BrokerCutAttestorTest {
     private static final ChainCut REQUEST = new ChainCut("test", SPOT, "NSE", "TEST", CUT.plusSeconds(3600),
             CUT, CUT, CUT.plusSeconds(25), "pinned", new ChainCut.Carry(0, 0,
                     "rate", "yield", CUT.minusSeconds(1), CUT.plusSeconds(3600), CUT.minusSeconds(1)));
+    @Test
+    void explicitProofIsOnlySharedAtAnIdenticalBoundaryAndShardSet() {
+        var shards = Set.of(0, 1);
+        var nextExpiry = cut("test", "pinned", CUT, CUT, CUT.plusSeconds(25));
+        assertThat(nextExpiry.id()).isNotEqualTo(REQUEST.id());
+        assertThat(CausalCutControl.Admission.sameProofScope(REQUEST, shards, nextExpiry, shards)).isTrue();
+        assertThat(CausalCutControl.Admission.sameProofScope(REQUEST, shards, nextExpiry, Set.of(1))).isFalse();
+        assertThat(CausalCutControl.Admission.sameProofScope(REQUEST, shards, nextExpiry, Set.of())).isFalse();
+        for (var other : List.of(
+                cut("other", "pinned", CUT, CUT, CUT.plusSeconds(25)),
+                cut("test", "replacement", CUT, CUT, CUT.plusSeconds(25)),
+                cut("test", "pinned", CUT.minusNanos(1), CUT, CUT.plusSeconds(25)),
+                cut("test", "pinned", CUT, CUT.plusNanos(1), CUT.plusSeconds(25)),
+                cut("test", "pinned", CUT, CUT, CUT.plusSeconds(25).minusNanos(1)))) {
+            assertThat(CausalCutControl.Admission.sameProofScope(REQUEST, shards, other, shards)).isFalse();
+        }
+    }
+
+    private static ChainCut cut(String epoch, String generation, Instant market, Instant knowledge, Instant deadline) {
+        return new ChainCut(epoch, SPOT, "NSE", "TEST", CUT.plusSeconds(7200),
+                market, knowledge, deadline, generation, new ChainCut.Carry(0, 0,
+                        "rate", "yield", CUT.minusSeconds(1), CUT.plusSeconds(7200), CUT.minusSeconds(1)));
+    }
+
     private final ShadowTopology.Topics topics = ShadowTopology.Topics.from("prefix-test", "test");
     private final Admin admin = mock(Admin.class);
     @SuppressWarnings("unchecked")

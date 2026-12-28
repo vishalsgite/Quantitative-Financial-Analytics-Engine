@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -182,6 +183,7 @@ class CausalCutControl {
             try {
                 if (batch.size() > BATCH_SIZE) throw new IllegalStateException("Admission batch exceeds its configured bound");
                 var outcomes = new ArrayList<ProducerRecord<String, byte[]>>();
+                var explicit = new ArrayList<Request>();
                 var optional = new ArrayList<Request>();
                 var exactDuplicates = new HashSet<ChainCut>();
                 var offsets = new HashMap<TopicPartition, OffsetAndMetadata>();
@@ -192,11 +194,12 @@ class CausalCutControl {
                     if (request == null) continue;
                     var marker = record.headers().lastHeader(ShadowTopology.AUTOMATIC_ADMISSION_HEADER);
                     boolean automatic = marker != null && java.util.Arrays.equals(marker.value(), new byte[] {1});
-                    if (!automatic) certify(List.of(request), outcomes, false);
+                    if (!automatic) explicit.add(request);
                     else if (exactDuplicates.add(request.bound())) optional.add(request);
                     else lifecycle(request, outcomes, "SUPERSEDED", "DUPLICATE_AUTOMATIC_ADMISSION");
                 }
-                certify(optional, outcomes, true);
+                certifyExplicit(explicit, outcomes);
+                certifyAutomatic(optional, outcomes);
                 if (!offsets.isEmpty()) publish(outcomes, offsets, consumer);
             } catch (Exception failure) {
                 if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -236,15 +239,45 @@ class CausalCutControl {
             return new Request(record, cut, bound);
         }
 
-        private void certify(List<Request> batch, List<ProducerRecord<String, byte[]>> outcomes,
-                             boolean automatic) throws Exception {
+        // An explicit request keeps its own binding, deadline, certificate and offset. Only
+        // adjacent requests in this poll may sample the same committed broker positions.
+        // Never carry evidence across transactions, retries, rebalances or proof failures.
+        private void certifyExplicit(List<Request> batch, List<ProducerRecord<String, byte[]>> outcomes) throws Exception {
+            for (int first = 0; first < batch.size();) {
+                var head = batch.get(first);
+                var partitions = runtime.plan().requiredPartitions(head.bound());
+                int end = first + 1;
+                while (end < batch.size()) {
+                    var next = batch.get(end);
+                    if (batch.get(end - 1).record().offset() + 1 != next.record().offset()
+                            || head.record().partition() != next.record().partition()
+                            || !sameProofScope(head.bound(), partitions, next.bound(),
+                                    runtime.plan().requiredPartitions(next.bound()))) {
+                        break;
+                    }
+                    end++;
+                }
+                certifyCohort(batch.subList(first, end), outcomes, false, partitions);
+                first = end;
+            }
+        }
+
+        static boolean sameProofScope(ChainCut left, Set<Integer> leftShards, ChainCut right, Set<Integer> rightShards) {
+            return leftShards.equals(rightShards) && left.epoch().equals(right.epoch())
+                    && left.underlying().equals(right.underlying()) && left.generation().equals(right.generation())
+                    && left.exchange().equals(right.exchange()) && left.segment().equals(right.segment())
+                    && left.marketCut().equals(right.marketCut()) && left.knowledgeCut().equals(right.knowledgeCut())
+                    && left.deadline().equals(right.deadline());
+        }
+
+        private void certifyAutomatic(List<Request> batch, List<ProducerRecord<String, byte[]>> outcomes) throws Exception {
             var cohorts = new java.util.LinkedHashMap<java.util.Set<Integer>, List<Request>>();
             for (var request : batch) {
                 var shards = runtime.plan().requiredPartitions(request.bound());
                 cohorts.computeIfAbsent(shards, ignored -> new ArrayList<>()).add(request);
             }
             for (var cohort : cohorts.entrySet()) {
-                certifyCohort(cohort.getValue(), outcomes, automatic, cohort.getKey());
+                certifyCohort(cohort.getValue(), outcomes, true, cohort.getKey());
             }
         }
 
