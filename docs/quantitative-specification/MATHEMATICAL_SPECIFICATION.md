@@ -1,5 +1,11 @@
 # Mathematical specification
 
+## VYT-E2E-QFAE-01-R1
+
+Revisions rerun the complete registered PointInTimeVolatility window with its own dated slots, original units and pins plus independently approved source replacements. Re-evaluate both neighboring returns. Preserve distinct source, review, calculation and availability times. Reject incompatible frequency and annualization. Do not derive an option premium or IV from an amended OHLC close in place of an observed book. ResearchBatch evaluates explicit matched legs with the configured numerical policy and dated carry, and reports signed hypothetical changes in supplied units without serving authority.
+
+For adjacent, qualified strict ATM slices at the same market and knowledge cut, annual forward variance is (w₂ − w₁)/(T₂ − T₁) with w = σ²T and positive ACT/365F tenor distance. ResearchBatch compares log-moneyness zero within both supported grids. Calendar inversions leave the interval empty. Each original mark and slice remains independently visible. The estimated grid does not supply missing strict terms.
+
 ## VYT-E2E-QFAE-01 additional private conventions
 
 QuotedSurface version estimated-fixed-forward-paired-l2-v1 takes synchronous qualified call/put pairs, one independent matched forward F, tenor T and discount D. For each actual strike K let H = D(F−K). Bound C between max(call bid, put bid + H, 0, H) and min(call ask, put ask + H, DF). Require −D ≤ successive slopes ≤ 0 and nondecreasing slopes across actual strike distances. The paired equal-weight squared midpoint displacement has target (call mid + put mid + H)/2. Test feasibility using the convex minorant of the tightened upper bounds, then project by Dykstra sweeps. Machine roundoff scales with DF. Exhausted work and infeasible constraints are distinct. Derive P = C−H. Keep original quotes, IV and flags unchanged.

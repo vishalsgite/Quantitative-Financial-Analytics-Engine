@@ -1,5 +1,13 @@
 # Existing configuration and verification
 
+## VYT-E2E-QFAE-01-R1
+
+Apply V24 through V26 after the private evidence migrations. Start the changed chain fingerprint with a fresh, pinned epoch and explicit cutover. Preserve the old topics and proofs. The per-instrument qfae.shadow.cut-evidence-limit defaults to 65536 and must cover normal history plus all evidence in the permitted cut and baseline horizon. Exhaustion stops processing before commit. Investigate backlog and retained input before recovery.
+
+Set qfae.revisions.enabled only with private servers and topic under that prefix, for example `qfae-shadow-<deployment>.v1-revisions`. Defaults are batch 16, budget PT15S, poll PT1S. Precreate the topic, isolate ACLs and size producer and topic limits for the largest approved window. Enable qfae.revisions.realized-enabled separately with the pinned shadow namespace, manifest and bootstrap servers. Maintain separate authenticated PostgreSQL roles for plan entry, independent review and worker execution. Do not run the worker as schema owner. Keep the authority registry read-only to all three roles. No permissions are seeded.
+
+For an expired projected prefix, qfae.archive.manifest must be an absolute path to independently attested metadata. Pin qfae.archive.sha256 and qfae.archive.epoch from separate deployment authority. Keep all three absent to require a complete broker prefix. See [reproduction](../verification/VYT-E2E-QFAE-01-R1/17-18-REPRODUCTION.md).
+
 ## VYT-E2E-QFAE-01 rollout controls
 
 Apply V21–V23 with the normal migration owner. Start in a fresh private epoch with approved topic IDs and separately pinned routing manifest. A populated older projector without its proof requires an independently verified replay. Never reset or seed a prefix from SQL alone. `qfae.shadow.projection-proof-budget` defaults to PT30S per verification with an upper bound of PT4M. Allow for all assigned partitions and the poll interval. A refused assignment needs reconciliation. The legacy scheduler's `qfae.kafka.consumer.startup-probe-timeout-ms` is positive and defaults to 3000.

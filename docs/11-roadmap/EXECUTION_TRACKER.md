@@ -1,5 +1,9 @@
 # Execution tracker
 
+## VYT-E2E-QFAE-01-R1
+
+The [qualification record](../verification/VYT-E2E-QFAE-01-R1/) covers private revision delivery, cold replay, bounded hot evidence and prefix proofs. The 90-second sustained dispatch gate remains open. Approval for external serving, live permissions and physical host qualification remain separate.
+
 ## VYT-E2E-QFAE-01 · Offline extension
 
 Owner-authorized engineering resumed after the F.4/F.4R snapshot below. See [the private qualification](../verification/VYT-E2E-QFAE-01/01-02-VERDICT.md) for the 26 cases, source changes, fresh regression and distinct workload limit. No new serving authority, external interface migration or live activation. The historical freeze and incident counts below describe the previous epoch.

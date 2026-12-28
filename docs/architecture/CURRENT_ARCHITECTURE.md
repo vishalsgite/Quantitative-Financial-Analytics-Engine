@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## VYT-E2E-QFAE-01-R1
+
+R1 adds a private dependency index and durable delivery worker alongside the existing certified cut path. Kafka Streams still owns calculations and offsets for live-shaped cuts. PostgreSQL tracks impacted materializations and pinned research windows across source and worker restarts. Revisions cannot refresh quotes or change public serving authority. See the [revision contract](DATA_AND_EVENT_CONTRACTS.md#private-analytical-revisions) and [R1 evidence](../verification/VYT-E2E-QFAE-01-R1/).
+
 ## VYT-E2E-QFAE-01 private integration
 
 The [qualified interfaces](../verification/VYT-E2E-QFAE-01/06-08-AUTHORITY.md) use MBDC 938fa0aa. Legacy serving keeps its existing product contracts. Private Kafka Streams uses effective contract-day references and source annotations, independently estimates a paired smile and attaches configured diagnostics. A separate opt-in JDBC projection retains Dhan evidence and market notices. It cannot submit price or trade observations to the Kite route. ProjectionProof verifies retained broker data before resuming each assigned SQL partition. Pinned research replay is a callable batch with independent grants. No live release is implied.

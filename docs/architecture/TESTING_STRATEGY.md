@@ -1,5 +1,9 @@
 # Testing and operational acceptance
 
+## VYT-E2E-QFAE-01-R1
+
+Use [the isolated verification driver](../verification/VYT-E2E-QFAE-01-R1/17-18-REPRODUCTION.md). RevisionQueueTest exercises child exits on either side of SQL commit and after Kafka acknowledgement. ProjectionProofTest uses its own disposable topic for retention tests. Preserve the separate 60000-input deadline result alongside the short opt-in smoke run. Never exercise prefix deletion on shared infrastructure.
+
 ## 10.2B.2B.3 NIFTY-first verification
 
 For F.3, run Java 21 UTC `mvn verify` with the isolated Kafka fixtures, `qfae.chain.projection-test=true` and the loopback `qfae_chain_test` database. The Kafka volatility fixture exercises V20 checkpoint restoration and verifies retained-start continuation. The checkpoint PostgreSQL fixture tests authentication and competing writers. In the diagnostic launcher, use two expiries, seven strikes, one underlying, `--exact-domains` and `--vix-every 32` for the 32-instrument synthetic scope. Use `--volatility-certification` with the disposable SQL projector to exercise the actual certifier beside quote calculations. `--projector-restart-after` interrupts only the launcher-owned projector. Keep before and after parameters identical, and compare during-offer eligibility and final event-ID reconciliation separately.

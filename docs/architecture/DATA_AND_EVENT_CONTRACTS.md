@@ -1,5 +1,15 @@
 # Data and event contracts
 
+## Disconnected diagnostic request
+
+ResearchBatch accepts one bounded request with immutable normalized envelopes, event positions, reference generation, matched market and knowledge clocks, admission and solver policies, dated curves and signed lot evidence. The report contains valuations, carry, any vendor comparisons, signed hypothetical repricing, strict expiry slices and adjacent forwardAtm intervals. Only DERIVED supplies annualVariance. UNQUALIFIED_SLICE, CALENDAR, INCOMPATIBLE and INVALID_VARIANCE withhold it. The report ID binds the request and surface version. servingEligible is false. Output creation refuses overwrite. No serving JDBC or broker connection is required.
+
+## Private analytical revisions
+
+Use the version 1 private revision topic only within the pinned deployment. Partition and join by target UUID. Deduplicate by revisionId with byte equality, preserve predecessor order, and withhold on missing links or conflicting bytes. Track the original event or research plan, cause, source position and grant when present, knowledgeCut, calculatedAt and durableAvailability. A consumer cannot observe an event before its own committed receipt. A REPLACE effect is for the named research plan only. A WITHDRAW effect suppresses the named target even when the reason is missing evidence. Every message has liveEligible false. An original chain or contract requires a new independently certified cut for a positive result. Neither transport replay nor a status change grants a lease.
+
+For SQL, use the existing guarded chain and contract readers or shadow_realized_as_of and shadow_research_as_of. Pending causes can make a prior value unavailable before delivery. Read shadow_revision_history for lineage, including superseded decisions. Never serve directly from the append-only source or projection tables.
+
 ## VYT-E2E-QFAE-01 private extensions
 
 Use [the source matrix](../verification/VYT-E2E-QFAE-01/05-INPUTS.csv) and [handoff](../verification/VYT-E2E-QFAE-01/27-30-HANDOFF.md) alongside the versioned contracts below. Preserve sourceInstanceId and LAST_TRADED_FALLBACK even when the price is unavailable for exchange-clock analytics. Wire details in Source are optional. ContractDays carry independently known, versioned, half-open calendar intervals. A reviewed replacement never refreshes the latest quote. The new diagnostics and estimatedSurface are private additive fields. Validate calculationConfigHash and start a separate epoch for changed captures.

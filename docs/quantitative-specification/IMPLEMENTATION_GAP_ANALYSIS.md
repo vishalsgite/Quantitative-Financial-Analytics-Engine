@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## VYT-E2E-QFAE-01-R1
+
+The [R1 register](../verification/VYT-E2E-QFAE-01-R1/16-DEFECTS.md) supersedes the earlier cache, temporal scope and delivery findings. Registered research windows support reviewed replacement. Impacted quote analyses are withdrawn until independently recertified. Universal historical parity, automatic acquisition of new authority, physical power-loss qualification and external consumption remain unproven.
+
 ## VYT-E2E-QFAE-01 superseding review
 
 See [requirements](../verification/VYT-E2E-QFAE-01/03-REQUIREMENTS.csv), [acceptance](../verification/VYT-E2E-QFAE-01/22-ACCEPTANCE.csv) and [remaining work](../verification/VYT-E2E-QFAE-01/27-30-HANDOFF.md) for the limits of the new private paths. The older snapshots below describe their original versions. Dhan references, contract-day eligibility, pinned OHLC replay, paired IV fitting and verified SQL resume now have distinct implementations. Dhan trading authority, recovery of the F.4 era log and a promoted v2 external schema remain unavailable.
