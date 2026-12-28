@@ -35,7 +35,7 @@ public final class PremiumAttribution {
 
     public record Components(double delta, double gamma, double vega, double theta, double rho, double yield,
                              double vanna, double volga, double charm, double firstOrder, double selectedSecondOrder) {}
-    public record Change(double exactModelChange, Components components, Double approximationResidual) {}
+    public record Change(double exactModelChange, Components components, Double approximationResidual, Double frozenVolatilityChange) {}
     public record Attribution(UUID contract, Instant start, Instant end, Instant startKnowledgeCut,
                               Instant endKnowledgeCut, UUID startQuote, UUID endQuote, UUID startContext,
                               UUID endContext, Change model, Double observedChange, Double marketResidual,
@@ -94,9 +94,11 @@ public final class PremiumAttribution {
             throw new IllegalArgumentException("Incompatible attribution coordinates");
         }
         var before = BlackScholesFormula.prepare(initial).evaluate(initialVol);
-        double exact = BlackScholesFormula.prepare(end).price(endVol) - before.price();
+        var terminal = BlackScholesFormula.prepare(end);
+        double exact = terminal.price(endVol) - before.price();
+        double frozen = terminal.price(initialVol) - before.price();
         var g = before.greeks();
-        if (g == null) return new Change(exact, null, null);
+        if (g == null) return new Change(exact, null, null, frozen);
         double dx = end.underlying() - initial.underlying();
         double dv = endVol - initialVol;
         double dt = initial.time() - end.time();
@@ -113,7 +115,7 @@ public final class PremiumAttribution {
         double charm = g.charm() * dx * dt;
         double first = delta + vega + theta + rho + yield;
         double second = first + gamma + vanna + volga + charm;
-        if (!Double.isFinite(second) || !Double.isFinite(exact - second)) return new Change(exact, null, null);
-        return new Change(exact, new Components(delta, gamma, vega, theta, rho, yield, vanna, volga, charm, first, second), exact - second);
+        if (!Double.isFinite(second) || !Double.isFinite(exact - second)) return new Change(exact, null, null, frozen);
+        return new Change(exact, new Components(delta, gamma, vega, theta, rho, yield, vanna, volga, charm, first, second), exact - second, frozen);
     }
 }

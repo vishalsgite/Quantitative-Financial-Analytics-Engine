@@ -63,6 +63,8 @@ public final class AlignedOptionValuation {
         this.solver = Objects.requireNonNull(solver);
     }
 
+    public BrentImpliedVolatilitySolver solver() { return solver; }
+
     public BrentImpliedVolatilitySolver.NumericalPolicy numericalPolicy() {
         return solver.numericalPolicy();
     }

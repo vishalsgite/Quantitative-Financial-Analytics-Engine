@@ -225,7 +225,7 @@ final class ShadowTopology {
         }
         topology.addSource("cut-requests-v1", Serdes.String().deserializer(), Serdes.ByteArray().deserializer(),
                         additions.requests(), additions.certified())
-                .addProcessor("capture-cut-v1", CutCapture::new, "cut-requests-v1")
+                .addProcessor("capture-cut-v1", () -> new CutCapture(coordinator.policy()), "cut-requests-v1")
                 .connectProcessorAndStateStores("capture-cut-v1", TIMELINES, PROGRESS)
                 .addSink("cut-fanout-v1", additions.requests(), Serdes.String().serializer(), Serdes.ByteArray().serializer(),
                         this::partition, "capture-cut-v1")
@@ -1073,6 +1073,7 @@ final class ShadowTopology {
             var slots = new java.util.ArrayList<com.qfae.volatility.realized.PointInTimeVolatility.Slot>();
             var evidence = new java.util.ArrayList<UUID>();
             var days = new java.util.LinkedHashMap<java.time.LocalDate, VolatilityCutWork.CalendarDay>();
+            boolean unsupportedDay = false;
             for (var day : covered) {
                 var recorded = Instant.parse(day.path("recordedAt").asText());
                 var id = UUID.fromString(day.path("evidenceId").asText());
@@ -1091,14 +1092,26 @@ final class ShadowTopology {
                     if (!expectedDate.equals(start.atZone(zone).toLocalDate()) || !expectedDate.equals(end.minusNanos(1).atZone(zone).toLocalDate())) {
                         throw new IllegalArgumentException("Trading session outside attested date");
                     }
+                    var binding = references.bindingAt(q.instrument(),q.provider(),start,q.knownBy());
+                    if (binding == null) unsupportedDay = true;
+                    else {
+                        if (references.expiresWithIndex(binding,start,q.knownBy())) {
+                            if (!day.path("expiringIndexContractsEnd").isTextual()) unsupportedDay = true;
+                            else {
+                                var limit = Instant.parse(day.path("expiringIndexContractsEnd").textValue());
+                                if (!limit.isAfter(start) || limit.isAfter(end)) unsupportedDay = true;
+                                else end=limit;
+                            }
+                        }
+                        if (!references.closesSession(binding,start,end,q.knownBy())) unsupportedDay = true;
+                    }
                     slots.add(new com.qfae.volatility.realized.PointInTimeVolatility.Slot(start, end, id.toString()));
                     days.put(expectedDate, new VolatilityCutWork.CalendarDay(start, end, recorded));
                 } else days.put(expectedDate, new VolatilityCutWork.CalendarDay(null, null, recorded));
                 expectedDate = expectedDate.plusDays(1);
             }
-            var anchorDay = covered.get(covered.size() - 1);
-            boolean contradicted = "CLOSED".equals(anchorDay.path("type").asText())
-                    || !q.marketCut().equals(Instant.parse(anchorDay.path("end").asText()));
+            boolean contradicted = unsupportedDay || slots.isEmpty()
+                    || !q.marketCut().equals(slots.getLast().end());
             boolean incomplete = contradicted || !complete;
             if (incomplete) dailyUnavailable(q, "DAILY_CALENDAR_UNAVAILABLE");
             var policies = volatilityPolicies.getOrDefault(q.instrument(), List.of());
@@ -1181,6 +1194,9 @@ final class ShadowTopology {
     }
 
     private final class CutCapture extends ContextualProcessor<String, byte[], String, byte[]> {
+        private final ChainCutAnalytics.Policy policy;
+        private CutCapture(ChainCutAnalytics.Policy policy) { this.policy = policy; }
+
         private final io.micrometer.core.instrument.Timer service = diagnosticTiming
                 ? metrics.timer("qfae.shadow.stage.service", "stage", "capture") : null;
 
@@ -1275,11 +1291,16 @@ final class ShadowTopology {
             KeyValueStore<String, Long> progress = context().getStateStore(PROGRESS);
             var selected = new java.util.ArrayList<CanonicalObservation>();
             var baselines = new java.util.ArrayList<CanonicalObservation>();
+            var outside = new java.util.ArrayList<java.util.UUID>();
             for (Binding binding : local) {
                 var selection = ShardQuoteStore.select(quotes, record.key() + "/" + binding.canonicalId(), observationWire, binding,
-                        cut.marketCut(), cut.knowledgeCut(), Duration.ofSeconds(5), Duration.ofMinutes(5));
+                        cut.marketCut(), cut.knowledgeCut(), policy.pricing().maxOptionAge(), policy.baselineAge());
                 var current = selection.current();
                 if (current == null) continue;
+                if (!references.sameSession(binding, current.clocks().marketAt(), cut.marketCut(), cut.knowledgeCut())) {
+                    outside.add(binding.canonicalId());
+                    continue;
+                }
                 selected.add(current);
                 var prior = selection.previous();
                 if (prior != null && references.sameSession(binding, prior.clocks().marketAt(),
@@ -1297,7 +1318,7 @@ final class ShadowTopology {
             }
             var capture = new ChainCut.Capture(cut, record.key(), byRoute.keySet().stream().sorted().toList(),
                     options.stream().map(Binding::canonicalId).toList(), selected, contextSpot, contextFutures, baselines,
-                    prefix == null ? 0 : prefix, expectedCalls);
+                    prefix == null ? 0 : prefix, expectedCalls, outside);
             context().forward(new Record<>(cut.scope(), encode(capture), record.timestamp()), "cut-work-v1");
         }
 
@@ -1313,8 +1334,10 @@ final class ShadowTopology {
         }
 
         private CanonicalObservation select(ChainCut cut, String route, Binding binding, KeyValueStore<String, byte[]> quotes) {
-            return ShardQuoteStore.select(quotes, route + "/" + binding.canonicalId(), observationWire, binding, cut.marketCut(),
-                    cut.knowledgeCut(), Duration.ofSeconds(5), Duration.ZERO).current();
+            var current = ShardQuoteStore.select(quotes, route + "/" + binding.canonicalId(), observationWire, binding,
+                    cut.marketCut(), cut.knowledgeCut(), policy.pricing().maxContextAge(), Duration.ZERO).current();
+            return current != null && references.sameSession(binding, current.clocks().marketAt(), cut.marketCut(),
+                    cut.knowledgeCut()) ? current : null;
         }
 
         private void lifecycle(ChainCut cut, String disposition, String reason, long timestamp) {

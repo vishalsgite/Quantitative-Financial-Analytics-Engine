@@ -65,6 +65,7 @@ public record InstrumentQuoteState(
 
     public enum MarketTimestampSource {
         EXCHANGE_WIRE,
+        LAST_TRADED_FALLBACK,
         INGRESS_FALLBACK,
         CLAMPED_SKEW,
         MISSING,

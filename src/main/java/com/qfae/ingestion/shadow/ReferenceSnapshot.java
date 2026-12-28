@@ -16,12 +16,19 @@ public final class ReferenceSnapshot {
     public record Entry(Binding binding, Instant effectiveFrom, Instant effectiveTo, Instant knownAt,
                         Instant expiresAt) {}
     public record Session(String exchange, String segment, Instant from, Instant to, Instant knownAt) {}
-    public record Manifest(String generation, List<Entry> entries, List<Session> sessions) {}
+    public record Manifest(String generation, List<Entry> entries, List<Session> sessions, List<ContractDay> contractDays) {
+        public Manifest(String generation, List<Entry> entries, List<Session> sessions) {
+            this(generation, entries, sessions, List.of());
+        }
+        public Manifest { contractDays = contractDays == null ? List.of() : List.copyOf(contractDays); }
+    }
     public record Resolution(Binding binding, Reason reason, Instant expiresAt) {
         Resolution(Binding binding, Reason reason) { this(binding, reason, null); }
     }
     private record ProviderToken(String provider, long token) {}
 
+    private record DayKey(UUID canonical, java.time.LocalDate date) {}
+    private final Map<DayKey, List<ContractDay>> schedules;
     private final String generation;
     private final Map<UUID, List<Entry>> ids;
     private final Map<ProviderToken, List<Entry>> tokens;
@@ -58,6 +65,20 @@ public final class ReferenceSnapshot {
                     || (b.lotSize() != null && b.lotSize() <= 0)
                     || (b.tickSize() != null && b.tickSize().signum() <= 0)) {
                 throw new IllegalArgumentException("Invalid instrument reference entry");
+            }
+        }
+        schedules = index(manifest.contractDays(), day ->
+                new DayKey(day.schedule().canonical(), day.schedule().hours().date()));
+        for (var days : schedules.values()) {
+            final var seen = new HashSet<Instant>();
+            Instant priorCut = null;
+            for (var day : days.stream().sorted(java.util.Comparator.comparing(ContractDay::receivedAt)).toList()) {
+                if (!seen.add(day.receivedAt()) || priorCut != null && day.requestedCut().isBefore(priorCut)
+                        || ids.getOrDefault(day.schedule().canonical(), List.of()).stream()
+                            .noneMatch(entry -> day.matches(entry.binding()))) {
+                    throw new IllegalArgumentException("Ambiguous or unbound contract day");
+                }
+                priorCut = day.requestedCut();
             }
         }
         for (Session session : manifest.sessions()) {
@@ -123,10 +144,19 @@ public final class ReferenceSnapshot {
         if (entry.expiresAt() != null && !through.isBefore(entry.expiresAt())) {
             return new Resolution(binding, Reason.EXPIRED);
         }
-        boolean open = sessions.getOrDefault(binding.exchange() + "/" + binding.segment(), List.of()).stream()
-                .anyMatch(session -> !at.isBefore(session.from()) && through.isBefore(session.to())
-                        && !session.knownAt().isAfter(knownAt));
+        boolean open = sameSession(binding, at, through, knownAt);
         return new Resolution(binding, open ? Reason.ACCEPTED : Reason.OUTSIDE_SESSION, entry.expiresAt());
+    }
+
+    /** Resolve by effective contract, never by the expiry date in isolation. */
+    boolean expiresWithIndex(Binding binding, Instant opening, Instant known) {
+        if (binding.product()==Product.SPOT || !opening.atZone(ExchangeSessionCalendar.MARKET_ZONE)
+                .toLocalDate().equals(binding.expiry())) return false;
+        var candidates = ids.getOrDefault(binding.underlyingId(),List.of()).stream()
+                .filter(e -> effective(e,opening,known) && e.binding().provider().equals(binding.provider())).toList();
+        if (candidates.size()!=1) throw new IllegalArgumentException("Unresolved underlying for derivative expiry");
+        var index = candidates.getFirst().binding();
+        return index.product()==Product.SPOT && "NSE".equals(index.exchange()) && "INDICES".equals(index.segment());
     }
 
     Binding bindingAt(UUID id, String provider, Instant at, Instant known) {
@@ -138,13 +168,38 @@ public final class ReferenceSnapshot {
         return resolved.reason() == Reason.ACCEPTED ? resolved.binding() : null;
     }
 
+    ContractDay day(Binding b, Instant at, Instant known) {
+        var key = new DayKey(b.canonicalId(), at.atZone(ExchangeSessionCalendar.MARKET_ZONE).toLocalDate());
+        return schedules.getOrDefault(key, List.of()).stream().filter(day -> !day.receivedAt().isAfter(known))
+                .max(java.util.Comparator.comparing(ContractDay::receivedAt)).filter(day -> day.matches(b)).orElse(null);
+    }
+
+    boolean aligned(Binding b, Instant start, long width, Instant known) {
+        if (!schedules.isEmpty()) {
+            ContractDay d = day(b, start, known);
+            return d != null && ContractDay.aligned(d.schedule().open(), start, width);
+        }
+        return sessions.getOrDefault(b.exchange() + "/" + b.segment(), List.of()).stream()
+                .anyMatch(s -> !s.knownAt().isAfter(known) && start.isBefore(s.to())
+                        && ContractDay.aligned(s.from(), start, width));
+    }
+
     boolean closesSession(Binding binding, Instant start, Instant end, Instant knownAt) {
+        if (!schedules.isEmpty()) {
+            ContractDay d = day(binding, start, knownAt);
+            return d != null && d.schedule().close().equals(end) && d.allows(start, end.minusNanos(1));
+        }
         return sessions.getOrDefault(binding.exchange() + "/" + binding.segment(), List.of()).stream()
                 .anyMatch(session -> !start.isBefore(session.from()) && end.equals(session.to())
                         && !session.knownAt().isAfter(knownAt));
     }
 
     boolean sameSession(Binding binding, Instant then, Instant now, Instant knownAt) {
+        if (now.isBefore(then)) return false;
+        if (!schedules.isEmpty()) {
+            ContractDay d = day(binding, then, knownAt);
+            return d != null && d.allows(then, now);
+        }
         return sessions.getOrDefault(binding.exchange() + "/" + binding.segment(), List.of()).stream()
                 .anyMatch(session -> !then.isBefore(session.from()) && now.isBefore(session.to())
                         && !session.knownAt().isAfter(knownAt));

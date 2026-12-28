@@ -43,6 +43,8 @@ class ShadowKafkaRuntimeTest {
         String output = "cut-certified";
         String group = "cut-admit-attestor-v1";
         var broker = new EmbeddedKafkaKraftBroker(1, 1, input, output)
+                // Keep historical CreateTime records and avoid Windows mmap swaps until fixture teardown.
+                .brokerProperties(Map.of("log.cleaner.backoff.ms", "3600000", "log.retention.ms", frozenRetention()))
                 .brokerProperties(Map.of("transaction.state.log.replication.factor", "1", "transaction.state.log.min.isr", "1",
                         "offsets.topic.replication.factor", "1", "group.initial.rebalance.delay.ms", "0"));
         try {
@@ -114,6 +116,8 @@ class ShadowKafkaRuntimeTest {
         var topics = ShadowTopology.Topics.from(namespace, plan.epoch());
         var cutTopics = ShadowTopology.CutTopics.from(namespace, plan.epoch());
         var broker = new EmbeddedKafkaKraftBroker(1, 2, TICKS)
+                // Keep historical CreateTime records and avoid Windows mmap swaps until fixture teardown.
+                .brokerProperties(Map.of("log.cleaner.backoff.ms", "3600000", "log.retention.ms", frozenRetention()))
                 .brokerProperties(Map.of("transaction.state.log.replication.factor", "1", "transaction.state.log.min.isr", "1",
                         "offsets.topic.replication.factor", "1", "group.initial.rebalance.delay.ms", "0",
                         "auto.create.topics.enable", "false"));
@@ -177,7 +181,7 @@ class ShadowKafkaRuntimeTest {
             var names = new java.util.ArrayList<>(topics.all());
             names.addAll(cutTopics.all());
             broker.addTopics(names.stream().map(name -> new NewTopic(name, 1, (short) 1)
-                    .configs(Map.of("retention.ms", "3600000", "retention.bytes", "67108864")))
+                    .configs(Map.of("retention.ms", frozenRetention(), "retention.bytes", "67108864")))
                     .toArray(NewTopic[]::new));
             String servers = broker.getBrokersAsString();
             var expiry = EXPIRY.atTime(15, 30).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant();
@@ -531,7 +535,8 @@ class ShadowKafkaRuntimeTest {
                 "V9__shadow_chain_revision_views.sql",
                 "V10__shadow_chain_as_of_reads.sql", "V12__immutable_shadow_contract_observations.sql",
                 "V13__shadow_current_contract_expiry.sql", "V14__shadow_reference_authority.sql", "V16__shadow_scope_authority.sql",
-                "V17__shadow_reference_correction_work.sql", "V18__historical_rate_revision_lookup.sql")) {
+                "V17__shadow_reference_correction_work.sql", "V18__historical_rate_revision_lookup.sql",
+                "V21__projection_prefix.sql","V22__private_input_evidence.sql","V23__source_notice_fence.sql")) {
             jdbc.execute(java.nio.file.Files.readString(Path.of("src/main/resources/db/migration", name)));
         }
         var transactions = new org.springframework.jdbc.datasource.DataSourceTransactionManager(source);
@@ -648,6 +653,8 @@ class ShadowKafkaRuntimeTest {
         var plan = routing(2);
         var topics = ShadowTopology.Topics.from(namespace, plan.epoch());
         var broker = new EmbeddedKafkaKraftBroker(1, 2, TICKS, CANDLES, CORRECTED)
+                // Keep historical CreateTime records and avoid Windows mmap swaps until fixture teardown.
+                .brokerProperties(Map.of("log.cleaner.backoff.ms", "3600000", "log.retention.ms", frozenRetention()))
                 .brokerProperties(Map.of("transaction.state.log.replication.factor", "1",
                         "transaction.state.log.min.isr", "1", "offsets.topic.replication.factor", "1",
                         "transaction.state.log.num.partitions", "2", "offsets.topic.num.partitions", "2",
@@ -775,6 +782,8 @@ class ShadowKafkaRuntimeTest {
         var plan = routing(2);
         var topics = ShadowTopology.Topics.from(namespace, plan.epoch());
         var broker = new EmbeddedKafkaKraftBroker(1, 2, TICKS, CANDLES, CORRECTED)
+                // Keep historical CreateTime records and avoid Windows mmap swaps until fixture teardown.
+                .brokerProperties(Map.of("log.cleaner.backoff.ms", "3600000", "log.retention.ms", frozenRetention()))
                 .brokerProperties(Map.of("transaction.state.log.replication.factor", "1",
                         "transaction.state.log.min.isr", "1", "offsets.topic.replication.factor", "1",
                         "transaction.state.log.num.partitions", "2", "offsets.topic.num.partitions", "2",

@@ -65,11 +65,30 @@ public class MarketEventEnvelopeDeserializer {
             CandleCorrectionDeserializer candleCorrectionDeserializer,
             KafkaTopicSubscriptionConfig topicConfig
     ) {
-        this.objectMapper = objectMapper;
+        this.objectMapper = objectMapper.copy()
+                .enable(com.fasterxml.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                .enable(com.fasterxml.jackson.core.JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
         this.tickDeserializer = tickDeserializer;
         this.candleDeserializer = candleDeserializer;
         this.candleCorrectionDeserializer = candleCorrectionDeserializer;
         this.topicConfig = topicConfig;
+    }
+
+    /** Keep the alias for archived v1 records. Do not resolve conflicts by field order. */
+    public static String instance(JsonNode metadata) {
+        String source = identity(metadata.get("sourceInstanceId"));
+        String legacy = identity(metadata.get("publisherId"));
+        if (source != null && legacy != null && !source.equals(legacy))
+            throw new IllegalArgumentException("Conflicting publisher identities");
+        return source != null ? source : legacy;
+    }
+
+    private static String identity(JsonNode value) {
+        if (value == null || value.isNull()) return null;
+        if (!value.isTextual() || value.textValue().isBlank() || value.textValue().length() > 1024)
+            throw new IllegalArgumentException("Invalid publisher identity");
+        return value.textValue();
     }
 
     public EnvelopeDeserializationResult deserializeEnvelope(
@@ -134,7 +153,7 @@ public class MarketEventEnvelopeDeserializer {
             }
 
             // Step 4: Schema version validate
-            int schemaVersion = (int) NormalizedTickDeserializer.extractLongOrDefault(metaNode, "schemaVersion", 0L);
+            int schemaVersion = Math.toIntExact(NormalizedTickDeserializer.extractLongOrDefault(metaNode, "schemaVersion", 0L));
             if (schemaVersion < MIN_SUPPORTED_SCHEMA_VERSION || schemaVersion > MAX_SUPPORTED_SCHEMA_VERSION) {
                 return EnvelopeDeserializationResult.invalid(
                         eventId,
@@ -144,10 +163,10 @@ public class MarketEventEnvelopeDeserializer {
             }
 
             String traceId = NormalizedTickDeserializer.extractNullableText(metaNode, "traceId");
-            String publisherId = NormalizedTickDeserializer.extractNullableText(metaNode, "publisherId");
+            String publisherId = instance(metaNode);
             Instant publishedAt = NormalizedTickDeserializer.extractNullableInstant(metaNode, "timestamp");
             if (publishedAt == null) {
-                publishedAt = consumerReceivedAt;
+                return EnvelopeDeserializationResult.invalid(eventId, metaToken, "Missing metadata.timestamp");
             }
 
             EnvelopeMetadata metadata = new EnvelopeMetadata(

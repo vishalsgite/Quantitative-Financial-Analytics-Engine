@@ -37,6 +37,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.Duration;
+import com.qfae.marketstate.model.InstrumentQuoteState;
+import com.qfae.synchronization.freshness.StaleObservationPolicy;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -96,6 +99,7 @@ public class VolatilityAnalyticsService {
     private final DividendYieldProvider dividendYieldProvider;
     private final GreeksCalculationService greeksCalculationService;
     private final PricingModelType pricingModelType;
+    private final StaleObservationPolicy freshness;
 
     private final ConcurrentHashMap<SurfaceCacheKey, ExpiryVolatilityBundle> latestSurfaceCache = new ConcurrentHashMap<>();
 
@@ -113,8 +117,10 @@ public class VolatilityAnalyticsService {
             RiskFreeRateProvider riskFreeRateProvider,
             DividendYieldProvider dividendYieldProvider,
             GreeksCalculationService greeksCalculationService,
+            StaleObservationPolicy freshness,
             @Value("${qfae.pricing.model:BLACK_SCHOLES_MERTON}") String modelName
     ) {
+        this.freshness = freshness;
         this.realizedVolatilityService = realizedVolatilityService;
         this.surfaceBuilder = surfaceBuilder;
         this.skewCalculator = skewCalculator;
@@ -256,6 +262,8 @@ public class VolatilityAnalyticsService {
         BigDecimal spotPrice = spotState.spotPrice();
         Instant effectiveNow = valuationTimestamp != null ? valuationTimestamp : Instant.now();
 
+        if (!availableIndex(spotState,effectiveNow) || spotState.volatilityIndex()) return Optional.empty();
+
         // 1. Multi-horizon log returns (1m, 5m, 15m, 30m)
         Double return1m = realizedVolatilityService.computeHorizonLogReturn(normSymbol, 1).orElse(null);
         Double return5m = realizedVolatilityService.computeHorizonLogReturn(normSymbol, 5).orElse(null);
@@ -300,6 +308,11 @@ public class VolatilityAnalyticsService {
 
         // 5. Detect Volatility Regime
         Double indiaVixDecimal = marketStateService.getIndiaVixState()
+                .filter(UnderlyingMarketState::volatilityIndex)
+                .filter(v -> availableIndex(v,effectiveNow))
+                .filter(v -> !v.exchangeTimestamp().isAfter(spotState.exchangeTimestamp())
+                        && Duration.between(v.exchangeTimestamp(),spotState.exchangeTimestamp())
+                                .compareTo(freshness.getMaxVolatilitySurfaceSkew()) <= 0)
                 .map(v -> v.spotPrice().doubleValue() / 100.0)
                 .orElse(null);
 
@@ -336,6 +349,18 @@ public class VolatilityAnalyticsService {
                 spotState.exchangeTimestamp(),
                 Instant.now()
         ));
+    }
+
+    private boolean availableIndex(UnderlyingMarketState state, Instant at) {
+        Instant market = state.quoteState().exchangeTimestamp();
+        Instant ingress = state.ingressTimestamp();
+        return state.qualityStatus() == InstrumentQuoteState.QuoteQualityStatus.VALID
+                && state.quoteState().timestampSource() == InstrumentQuoteState.MarketTimestampSource.EXCHANGE_WIRE
+                && market != null && market.equals(state.exchangeTimestamp()) && ingress != null
+                && !ingress.isBefore(market) && !ingress.isAfter(at)
+                && market.atZone(IST_ZONE).toLocalDate().equals(at.atZone(IST_ZONE).toLocalDate())
+                && Duration.between(market,at).compareTo(freshness.getMaxUnderlyingSpotAge()) <= 0
+                && state.spotPrice()!=null && state.spotPrice().signum()>0 && Double.isFinite(state.spotPrice().doubleValue());
     }
 
     public Optional<ExpiryVolatilityBundle> getLatestCachedSurfaceAndSkew(String underlyingSymbol, LocalDate expiryDate) {

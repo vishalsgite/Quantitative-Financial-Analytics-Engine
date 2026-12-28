@@ -1,0 +1,120 @@
+package com.qfae.ingestion.shadow;
+
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Snapshot diagnostics, conditional on an independently admitted book. No order identities,
+ * hidden size, participant classification, aggressor inference or execution guarantee.
+ */
+public final class DisplayedBook {
+    private static final MathContext MC = MathContext.DECIMAL128;
+    public record Level(int rank, BigDecimal price, long units, long orders) {
+        public Level {
+            if (rank < 1 || price.signum() < 0 || units < 0 || orders < 0
+                    || price.signum() == 0 && (units != 0 || orders != 0))
+                throw new IllegalArgumentException("Invalid displayed level");
+        }
+    }
+
+    public record Side(long displayed, long insideBand, BigDecimal concentration, BigDecimal meanGapTicks,
+                       BigDecimal ticksPerThousandUnits, long filled, long unfilled, BigDecimal vwap,
+                       BigDecimal slippageFromTouch) {}
+    public record Snapshot(int requested, int bidLevels, int askLevels, boolean partial,
+                           BigDecimal mid, BigDecimal spreadBps, BigDecimal microprice,
+                           BigDecimal imbalance, BigDecimal inverseRankImbalance, Side bids, Side asks) {}
+    public record Change(List<BigDecimal> byRank, BigDecimal sum) {}
+
+    private DisplayedBook() {}
+
+    public static Snapshot measure(int requested, List<Level> bids, List<Level> asks, BigDecimal tick,
+                                   BigDecimal bandBps, long sweepUnits) {
+        if (requested <= 0 || tick.signum() <= 0 || bandBps.signum() < 0 || sweepUnits <= 0)
+            throw new IllegalArgumentException("Invalid display policy");
+        var b = visible(bids, requested, true);
+        var a = visible(asks, requested, false);
+        if (a.isEmpty() || b.isEmpty()) return null;
+        var bid = b.getFirst();
+        var ask = a.getFirst();
+        var spread = ask.price.subtract(bid.price);
+        if (spread.signum() < 0) return null;
+        BigDecimal mid = bid.price.add(ask.price).divide(BigDecimal.TWO);
+        BigDecimal band = mid.multiply(bandBps).movePointLeft(4);
+        Side buy = side(b, tick, mid, band, sweepUnits), sell = side(a, tick, mid, band, sweepUnits);
+        BigDecimal micro = ask.price.multiply(decimal(bid.units)).add(bid.price.multiply(decimal(ask.units)))
+                .divide(decimal(bid.units).add(decimal(ask.units)), MC);
+        return new Snapshot(requested, b.size(), a.size(), b.size() < requested || a.size() < requested,
+                mid, spread.movePointRight(4).divide(mid, MC), micro,
+                ratio(decimal(buy.displayed),decimal(sell.displayed)), ratio(weight(b),weight(a)), buy, sell);
+    }
+
+    private static BigDecimal decimal(long x) { return BigDecimal.valueOf(x); }
+    private static BigDecimal ratio(BigDecimal x, BigDecimal y) { return x.subtract(y).divide(x.add(y),MC); }
+    private static BigDecimal weight(List<Level> levels) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (Level l : levels) total = total.add(decimal(l.units).divide(decimal(l.rank), MC));
+        return total;
+    }
+
+    private static List<Level> visible(List<Level> levels, int requested, boolean bid) {
+        if (levels.size() > requested) throw new IllegalArgumentException("Depth exceeds capacity");
+        List<Level> result = new ArrayList<>();
+        for (int i = 0; i < levels.size(); i++) {
+            var row = levels.get(i);
+            if (row.rank != i + 1) throw new IllegalArgumentException("Depth rank mismatch");
+            if (row.units == 0 || row.price.signum() == 0) continue;
+            if (result.size() != i || i > 0 && row.price.compareTo(result.getLast().price) != (bid ? -1 : 1))
+                throw new IllegalArgumentException("Sparse or inverted side");
+            result.add(row);
+        }
+        return result;
+    }
+
+    private static Side side(List<Level> rows, BigDecimal tick, BigDecimal mid, BigDecimal band, long requested) {
+        long sum = 0, inside = 0, left = requested;
+        BigDecimal cash = BigDecimal.ZERO, squares = BigDecimal.ZERO;
+        for (Level l : rows) {
+            sum = Math.addExact(sum, l.units);
+            if (l.price.subtract(mid).abs().compareTo(band) <= 0) inside = Math.addExact(inside,l.units);
+            squares = squares.add(decimal(l.units).pow(2));
+            long take = Math.min(left,l.units);
+            cash = cash.add(l.price.multiply(decimal(take)));
+            left -= take;
+        }
+        long filled = requested - left;
+        BigDecimal vwap = cash.divide(decimal(filled), MC);
+        BigDecimal first = rows.getFirst().price;
+        BigDecimal span = rows.getLast().price.subtract(first).abs().divide(tick, MC);
+        return new Side(sum,inside,squares.divide(decimal(sum).pow(2),MC),
+                rows.size()==1 ? null : span.divide(decimal(rows.size()-1L),MC),
+                rows.size()==1 ? null : span.movePointRight(3).divide(decimal(sum-rows.getFirst().units),MC),
+                filled,left,vwap,vwap.subtract(first).abs());
+    }
+
+    /** Bid improvement adds current size, ask improvement subtracts current size.
+     * Changes at the same price are signed size differences. Caller must attest continuity. */
+    static Change change(List<Level> oldBids, List<Level> oldAsks, List<Level> bids, List<Level> asks, int capacity) {
+        var beforeB = visible(oldBids,capacity,true);
+        var beforeA = visible(oldAsks,capacity,false);
+        var b = visible(bids,capacity,true);
+        var a = visible(asks,capacity,false);
+        int n = Math.min(Math.min(beforeB.size(),beforeA.size()),Math.min(b.size(),a.size()));
+        if (n == 0 || b.getFirst().price.compareTo(a.getFirst().price)>0
+                || beforeB.getFirst().price.compareTo(beforeA.getFirst().price)>0) return null;
+        var deltas = new ArrayList<BigDecimal>();
+        var sum = BigDecimal.ZERO;
+        for (int i=0; i<n; i++) {
+            var x = change(beforeB.get(i),b.get(i),1).subtract(change(beforeA.get(i),a.get(i),-1));
+            deltas.add(x);
+            sum=sum.add(x);
+        }
+        return new Change(List.copyOf(deltas),sum);
+    }
+
+    private static BigDecimal change(Level old, Level next, int sign) {
+        int order = sign * next.price.compareTo(old.price);
+        return order == 0 ? decimal(next.units - old.units) : order > 0 ? decimal(next.units) : decimal(-old.units);
+    }
+}

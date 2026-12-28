@@ -14,7 +14,20 @@ public record CanonicalObservation(
 ) {
     public record Source(String topic, int partition, long offset, String key, UUID eventId,
                          String eventType, int schemaVersion, long instrumentToken, String instanceId,
-                         String traceId, Long producerEpochNanos) {}
+                         String traceId, Long producerEpochNanos, Wire wire) {
+        public Source(String topic, int partition, long offset, String key, UUID eventId, String eventType,
+                      int schemaVersion, long instrumentToken, String instanceId, String traceId, Long producerEpochNanos) {
+            this(topic, partition, offset, key, eventId, eventType, schemaVersion, instrumentToken,
+                    instanceId, traceId, producerEpochNanos, null);
+        }
+    }
+
+    /** Optional provider evidence. The generation is a delivery writer incarnation, never a session credential. */
+    public record Delivery(String provider, UUID generation, long frame, int packet, int component) {}
+    public record Wire(String protocol, UUID masterVersion, int packetIndex, Delivery delivery,
+                       int packetLength, int divisorPowerOfTen, BigDecimal dayOpen, BigDecimal dayHigh,
+                       BigDecimal dayLow, BigDecimal close, Integer indexChangeRaw, Long exchangeSeconds,
+                       Long lastTradeSeconds, Integer extensionRaw) {}
 
     public record Binding(UUID canonicalId, UUID underlyingId, String provider, long providerToken,
                           String exchange, String segment, String symbol, Product product, LocalDate expiry,

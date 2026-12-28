@@ -31,6 +31,14 @@ public class KafkaListenerStartupCoordinator implements HealthIndicator {
     private final String bootstrapServers;
     private final AtomicBoolean unavailableReported = new AtomicBoolean();
     private volatile boolean brokerAvailable;
+    private int probeMillis = 3000;
+
+    @Value("${qfae.kafka.consumer.startup-probe-timeout-ms:3000}")
+    void probeTimeout(int millis) {
+        if (millis < 1) throw new IllegalArgumentException("Kafka probe timeout must be positive");
+        probeMillis = millis;
+    }
+
     private volatile java.time.Instant lastSuccessfulProbe;
 
     public KafkaListenerStartupCoordinator(
@@ -45,10 +53,18 @@ public class KafkaListenerStartupCoordinator implements HealthIndicator {
     public void startListenersWhenKafkaIsAvailable() {
         var containers = listenerRegistry.getListenerContainers();
 
-        try (AdminClient admin = AdminClient.create(
-                Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers)
-        )) {
-            admin.describeCluster().nodes().get(3, TimeUnit.SECONDS);
+        try {
+            var admin = AdminClient.create(Map.of(
+                    AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers,
+                    AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, probeMillis,
+                    AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, probeMillis));
+            try {
+                admin.describeCluster().nodes().get(probeMillis, TimeUnit.MILLISECONDS);
+            } finally {
+                // Only this metadata probe is outstanding. Waiting for the client's default
+                // close deadline here can block scheduler retries and application shutdown.
+                admin.close(Duration.ZERO);
+            }
             brokerAvailable = true;
             lastSuccessfulProbe = java.time.Instant.now();
             unavailableReported.set(false);

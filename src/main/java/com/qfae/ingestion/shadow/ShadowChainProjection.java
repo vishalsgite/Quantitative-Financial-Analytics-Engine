@@ -22,6 +22,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "qfae.shadow", name = {"enabled", "chain-projection-enabled"}, havingValue = "true")
 class ShadowChainProjection {
+    @Value("${qfae.shadow.projection-proof-budget:PT30S}")
+    private java.time.Duration proofBudget = java.time.Duration.ofSeconds(30);
+
     @Bean
     KafkaMessageListenerContainer<String, String> shadowChainProjectionListener(
             @Value("${qfae.shadow.chain-projection-topic}") String topic,
@@ -34,8 +37,9 @@ class ShadowChainProjection {
         var json = ShadowConfiguration.codec(mapper);
         var transaction = new TransactionTemplate(transactionManager);
         var projection = metrics.timer("qfae.shadow.chain.sql.transaction");
-        return listener(topic, brokers, record -> projection.record(() ->
-                transaction.executeWithoutResult(status -> materialize(jdbc, json, topic, record.key(), record.value()))));
+        var proof = new ProjectionProof(brokers, jdbc, transaction, proofBudget);
+        return listener(topic, brokers, proof, record -> projection.record(() ->
+                materialize(jdbc, json, topic, record.key(), record.value())));
     }
 
     @Bean
@@ -51,36 +55,35 @@ class ShadowChainProjection {
         var json = ShadowConfiguration.codec(mapper);
         var transaction = new TransactionTemplate(transactionManager);
         var projection = metrics.timer("qfae.shadow.contract.sql.transaction");
-        var container = listener(topic, brokers, record -> projection.record(() -> transaction.executeWithoutResult(status ->
-                materializeContract(jdbc, json, topic, record.partition(), record.offset(), record.key(), record.value()))));
-        container.getContainerProperties().setConsumerRebalanceListener(new ConsumerAwareRebalanceListener() {
-            @Override
-            public void onPartitionsAssigned(org.apache.kafka.clients.consumer.Consumer<?, ?> consumer,
-                                             java.util.Collection<org.apache.kafka.common.TopicPartition> partitions) {
-                var timeout = java.time.Duration.ofSeconds(2);
-                var positions = consumer.committed(java.util.Set.copyOf(partitions), timeout);
-                consumer.beginningOffsets(partitions, timeout).forEach((partition, beginning) -> {
-                    var position = positions.get(partition);
-                    consumer.seek(partition, ShadowDatabaseErrorHandler.restorePosition(() -> projectionResumeOffset(
-                            jdbc, partition.topic(), partition.partition(), beginning,
-                            position == null ? null : position.offset())));
-                });
-            }
-        });
-        return container;
+        var proof = new ProjectionProof(brokers, jdbc, transaction, proofBudget);
+        return listener(topic, brokers, proof, record -> projection.record(() ->
+                materializeContract(jdbc, json, topic, record.partition(), record.offset(), record.key(), record.value())));
     }
 
-    private static KafkaMessageListenerContainer<String, String> listener(String topic, String brokers,
+    static KafkaMessageListenerContainer<String, String> listener(String topic, String brokers, ProjectionProof proof,
                                                                           MessageListener<String, String> handler) {
         var consumer = new DefaultKafkaConsumerFactory<String, String>(Map.of(
                 ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, brokers, ConsumerConfig.GROUP_ID_CONFIG, topic + ".jdbc-v1",
                 ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false, ConsumerConfig.AUTO_OFFSET_RESET_CONFIG,
-                topic.endsWith(".v2-contract") ? "none" : "earliest",
+                "none",
                 ConsumerConfig.ISOLATION_LEVEL_CONFIG, "read_committed", ConsumerConfig.MAX_POLL_RECORDS_CONFIG, 16),
                 new StringDeserializer(), new StringDeserializer());
         var properties = new ContainerProperties(topic);
         properties.setAckMode(ContainerProperties.AckMode.RECORD);
-        properties.setMessageListener(handler);
+        properties.setMessageListener((MessageListener<String,String>) record ->
+                proof.project(record, () -> handler.onMessage(record)));
+        properties.setConsumerRebalanceListener(new ConsumerAwareRebalanceListener() {
+            @Override
+            public void onPartitionsAssigned(org.apache.kafka.clients.consumer.Consumer<?, ?> consumer,
+                                             java.util.Collection<org.apache.kafka.common.TopicPartition> partitions) {
+                var positions = consumer.committed(java.util.Set.copyOf(partitions), java.time.Duration.ofSeconds(2));
+                for (var partition : partitions) {
+                    var position = positions.get(partition);
+                    consumer.seek(partition, ShadowDatabaseErrorHandler.restorePosition(() ->
+                            proof.restore(partition, position == null ? null : position.offset())));
+                }
+            }
+        });
         var listener = new KafkaMessageListenerContainer<>(consumer, properties);
         listener.setCommonErrorHandler(new ShadowDatabaseErrorHandler());
         return listener;
@@ -90,7 +93,7 @@ class ShadowChainProjection {
         var progress = jdbc.query("""
                 SELECT projected_next_offset FROM shadow_contract_projection_progress WHERE topic = ? AND partition_id = ?
                 """, rows -> rows.next() ? rows.getLong(1) : null, topic, partition);
-        if (progress == null && committed == null) return beginning;
+        if (progress == null && committed == null && beginning == 0) return 0;
         if (progress == null || committed == null || committed < beginning || committed > progress) {
             throw new IllegalStateException("Missing or divergent shadow contract projection position");
         }

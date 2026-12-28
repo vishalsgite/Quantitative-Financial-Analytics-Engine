@@ -48,6 +48,8 @@ class ShadowLoadTest {
         assertThat(expectedRoutes).hasSize(2);
         var topics = ShadowTopology.Topics.from(namespace, plan.epoch());
         var broker = new EmbeddedKafkaKraftBroker(1, 2, TICKS)
+                // Keep historical CreateTime records and avoid Windows mmap swaps until fixture teardown.
+                .brokerProperties(Map.of("log.cleaner.backoff.ms", "3600000", "log.retention.ms", frozenRetention()))
                 .brokerProperties(Map.of("transaction.state.log.replication.factor", "1",
                         "transaction.state.log.min.isr", "1", "offsets.topic.replication.factor", "1",
                         "transaction.state.log.num.partitions", "2", "offsets.topic.num.partitions", "2",
@@ -55,7 +57,7 @@ class ShadowLoadTest {
         try {
             startIsolatedBroker(broker);
             broker.addTopics(topics.all().stream().map(name -> new NewTopic(name, 2, (short) 1)
-                            .configs(Map.of("retention.bytes", "134217728", "retention.ms", "3600000",
+                            .configs(Map.of("retention.bytes", "134217728", "retention.ms", frozenRetention(),
                                     "cleanup.policy", "delete")))
                     .toArray(NewTopic[]::new));
             var settings = new ShadowConfiguration.Settings(broker.getBrokersAsString(), namespace,
@@ -84,6 +86,10 @@ class ShadowLoadTest {
                 long[] sentAt = new long[count];
                 long[] lastShardSeen = new long[count];
                 int[] shardsSeen = new int[count];
+                var journalIds = new UUID[count];
+                var progressIds = new UUID[count];
+                var outside = new java.util.BitSet(count);
+                int highWater = 0, journalsAtLastSubmission = 0;
                 String[] firstRoute = new String[count];
                 var stages = new HashMap<String, long[]>();
                 for (String stage : List.of("ingress", "router", "context", "shard")) {
@@ -107,18 +113,39 @@ class ShadowLoadTest {
                 long coordinatesAtLastSubmission = -1;
                 long deadline = start + Duration.ofSeconds(90).toNanos()
                         + (long) count * 1_000_000_000L / rate;
-                while (System.nanoTime() < deadline && (journals < count || committedShards < 2 * count)) {
+                // Preserve the original deadline verdict even if a later drain becomes complete.
+                boolean late = false;
+                long observationEnd = deadline + Duration.ofSeconds(90).toNanos();
+                while (System.nanoTime() < observationEnd && (journals < count || committedShards < 2 * count)) {
+                    if (!late && System.nanoTime() >= deadline) {
+                        late = true;
+                        System.out.printf("SHADOW_DEADLINE journals=%d shards=%d complete=%d%n",
+                                journals, committedShards, completed);
+                    }
                     while (sent < count && System.nanoTime() >= start + (long) sent * 1_000_000_000L / rate) {
                         sentAt[sent] = System.nanoTime();
                         producer.send(new ProducerRecord<>(TICKS, 0, NOW.toEpochMilli(), SPOT.toString(), events.get(sent)));
                         sent++;
+                        highWater = Math.max(highWater,sent-completed);
                         if (sent == count) {
+                            journalsAtLastSubmission = journals;
                             completedAtLastSubmission = committedShards;
                             coordinatesAtLastSubmission = completed;
                         }
                     }
                     for (var record : reader.poll(Duration.ofMillis(1))) {
                         if (record.topic().equals(topics.journal())) {
+                            var row = JSON.readValue(record.value(),ShadowTopology.JournalEntry.class).observation();
+                            var src = row.source();
+                            int at = Math.toIntExact(src.offset());
+                            assertThat(src.topic()).isEqualTo(TICKS);
+                            assertThat(src.partition()).isZero();
+                            assertThat(src.eventId()).isEqualTo(new UUID(0,at+1L));
+                            assertThat(record.key()).isEqualTo(src.eventId().toString());
+                            assertThat(journalIds[at]).isNull();
+                            journalIds[at] = row.id();
+                            assertThat(row.instrument().canonicalId()).isEqualTo(SPOT);
+                            assertThat(((CanonicalObservation.Quote)row.body()).lastPrice()).isEqualByComparingTo("101.05");
                             journals++;
                             journalBytes += record.serializedValueSize();
                             continue;
@@ -127,14 +154,18 @@ class ShadowLoadTest {
                         assertThat(progress.source().topic()).isEqualTo(TICKS);
                         assertThat(progress.source().partition()).isZero();
                         int index = Math.toIntExact(progress.source().offset());
+                        if (progressIds[index] == null) progressIds[index] = progress.observationId();
+                        assertThat(progress.observationId()).isNotNull().isEqualTo(progressIds[index]);
                         long observedAt = System.nanoTime();
                         long[] stageTimes = stages.get(progress.stage());
                         assertThat(stageTimes).isNotNull();
+                        if (!progress.stage().equals("shard")) assertThat(stageTimes[index]).isZero();
                         stageTimes[index] = observedAt - sentAt[index];
                         stageBytes[stageOrder.indexOf(progress.stage())] += record.serializedValueSize();
                         if (progress.disposition() == CanonicalObservation.Reason.OUTSIDE_QUOTE_HISTORY
                                 && progress.stage().equals("shard")) {
                             outsideHistory++;
+                            outside.set(index);
                         } else if (progress.disposition() != CanonicalObservation.Reason.ACCEPTED
                                 && progress.disposition() != CanonicalObservation.Reason.RETAINED_WITH_EVICTION) {
                             unexpected++;
@@ -155,6 +186,10 @@ class ShadowLoadTest {
                     }
                 }
                 assertThat(journals).isEqualTo(count);
+                assertThat(journalIds).doesNotContainNull().containsExactly(progressIds);
+                System.out.printf("SHADOW_INPUT identities=%d journal_at_last_submit=%d peak_pending_pairs=%d "
+                                + "outside_at_least_one_replica=%d distinct=%d%n",count,journalsAtLastSubmission,
+                        highWater,outside.cardinality(),java.util.Set.of(journalIds).size());
                 assertThat(committedShards).isEqualTo(2 * count);
                 assertThat(shardsSeen).containsOnly(2);
                 assertThat(completed).isEqualTo(count);
@@ -199,6 +234,7 @@ class ShadowLoadTest {
                             "SHADOW_STAGE stage=%s progress_bytes=%d source_to_observed_p50_ms=%.2f p99_ms=%.2f%n",
                             stage, stageBytes[i], percentile(arrival, .50), percentile(arrival, .99));
                 }
+                assertThat(late).as("Unfinished after the original 90 second drain").isFalse();
                 runtime.stop();
                 var source = new TopicPartition(TICKS, 0);
                 String group = namespace + "-v1-" + plan.epoch();
@@ -216,7 +252,7 @@ class ShadowLoadTest {
                     String abandonedNamespace = namespace + "-lost";
                     var abandoned = ShadowTopology.Topics.from(abandonedNamespace, plan.epoch());
                     broker.addTopics(abandoned.all().stream().map(name -> new NewTopic(name, 2, (short) 1)
-                                    .configs(Map.of("retention.bytes", "134217728", "retention.ms", "3600000",
+                                    .configs(Map.of("retention.bytes", "134217728", "retention.ms", frozenRetention(),
                                             "cleanup.policy", "delete")))
                             .toArray(NewTopic[]::new));
                     producer.send(new ProducerRecord<>(abandoned.progress(), 0, "prior-output", new byte[]{1}))

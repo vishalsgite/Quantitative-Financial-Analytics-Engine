@@ -127,6 +127,34 @@ public final class PointInTimeVolatility {
                 else if (next.id().compareTo(previous.id()) < 0) selected.put(slot.start(), next);
             }
         }
+        var charts = new HashMap<Instant, PinnedBar>();
+        selected.forEach((start,version) -> {
+            var bar = version.bar();
+            var ohlc = new OhlcBarObservation(0, window.basis() == Basis.SUCCESSIVE_TRADING_SESSIONS ? "1d" : window.timeFrame(),
+                    bar.bucketStartTime(), bar.bucketEndTime(), bar.open(), bar.high(), bar.low(), bar.close(),
+                    bar.volume(), bar.isClosed(), bar.isSynthetic());
+            charts.put(start, new PinnedBar(version.binding(),version.id(),ohlc));
+        });
+        return evaluate(window, charts, conflicts);
+    }
+
+    /** Already authorized chart inputs do not need an invented exchange trade count or order book. */
+    public record PinnedBar(Binding binding, UUID id, OhlcBarObservation bar) {}
+
+    public Result pinned(Request window, List<PinnedBar> rows) {
+        var positions = new HashMap<Instant,PinnedBar>();
+        for (var r : rows) {
+            if (r.id() == null || !window.instrument().equals(r.binding().canonicalId())
+                    || !window.provider().equals(r.binding().provider())
+                    || r.binding().providerToken() != r.bar().instrumentToken()
+                    || !(window.basis() == Basis.SUCCESSIVE_TRADING_SESSIONS ? "1d" : window.timeFrame())
+                            .equals(r.bar().timeframeCode()) || r.bar().volume() < 0
+                    || positions.putIfAbsent(r.bar().bucketStartTime(),r) != null) return conflicting(window);
+        }
+        return evaluate(window,positions,java.util.Set.of());
+    }
+
+    private Result evaluate(Request window, java.util.Map<Instant,PinnedBar> selected, java.util.Set<Instant> conflicts) {
         var bars = new ArrayList<OhlcBarObservation>(selected.size());
         var ids = new ArrayList<UUID>(selected.size());
         var matched = new ArrayList<Slot>(selected.size());
@@ -142,10 +170,7 @@ public final class PointInTimeVolatility {
                 priorBar = null;
                 continue;
             }
-            var bar = version.bar();
-            var ohlc = new OhlcBarObservation(0, window.basis() == Basis.SUCCESSIVE_TRADING_SESSIONS ? "1d" : window.timeFrame(),
-                    bar.bucketStartTime(), bar.bucketEndTime(), bar.open(), bar.high(), bar.low(), bar.close(),
-                    bar.volume(), bar.isClosed(), bar.isSynthetic());
+            var ohlc = version.bar();
             if (!ohlc.isValidRealTradedBar()) {
                 priorBar = null;
                 continue;
@@ -165,7 +190,7 @@ public final class PointInTimeVolatility {
         }
         Status incomplete = !conflicts.isEmpty() ? Status.CONFLICTING_REVISIONS
                 : bindingConflict ? Status.INCOMPATIBLE_BINDING
-                : matched.size() != required.size() ? Status.MISSING_COVERAGE
+                : matched.size() != window.expected().size() ? Status.MISSING_COVERAGE
                 : matched.size() < 3 ? Status.INSUFFICIENT : null;
         if (incomplete != null) return unavailable(window, incomplete, matched, ids, returns.size());
         double annual = window.periodsPerYear();

@@ -189,6 +189,59 @@ class CandleEvidenceTopologyTest {
         }
     }
 
+    @org.junit.jupiter.api.Test
+    void witnessedIndexExpiryClosePrecedesSegmentsEnd() throws Exception {
+        String exchange="NFO", segment="NFO-OPT";
+        var expiry = LocalDate.parse("2026-12-08");
+        var dates=List.of(expiry.minusDays(4),expiry.minusDays(1),expiry);
+        var placement = RoutingPlan.from("test",1,BigDecimal.TEN,List.of(
+                new RoutingPlan.Placement(new RoutingPlan.Shard(SPOT,expiry,10),0)));
+        var start=dates.getFirst().atTime(3,45).toInstant(ZoneOffset.UTC);
+        var spot = new ReferenceSnapshot.Entry(new CanonicalObservation.Binding(SPOT, SPOT, "kite", 101, "NSE", "INDICES",
+                "CONTROLLED", CanonicalObservation.Product.SPOT, null, null, null, null, null, "fixture"),
+                start.minusSeconds(60), null, start.minusSeconds(60), null);
+        var entries = List.of(spot, new ReferenceSnapshot.Entry(new CanonicalObservation.Binding(CALL, SPOT, "kite", 201,
+                exchange, segment, "CONTROLLED", CanonicalObservation.Product.OPTION, expiry, BigDecimal.valueOf(100),
+                CanonicalObservation.Side.CE, new BigDecimal("0.05"), 1, "fixture"),
+                start.minusSeconds(60), null, start.minusSeconds(60), expiry.atTime(10,0).toInstant(ZoneOffset.UTC)));
+        var sessions = dates.stream().map(date -> {
+            var open = date.atTime(3, 45).toInstant(ZoneOffset.UTC);
+            long seconds = date.equals(expiry) ? 22500 : date.equals(dates.getFirst()) ? 23100 : 23400;
+            return new ReferenceSnapshot.Session(exchange, segment, open, open.plusSeconds(seconds), start.minusSeconds(60));
+        }).toList();
+        var refs = new ReferenceSnapshot(new ReferenceSnapshot.Manifest("daily-fixture",entries,sessions));
+        try (var driver = launch(refs,placement,"ONE_DAY",252,"marketdata.candles.htf",CORRECTED)) {
+            var originals = input(driver, "marketdata.candles.htf");
+            var responses = input(driver, topics.shards());
+            var requests = driver.createOutputTopic(cuts.candleEvidence(), keys.deserializer(), bytes.deserializer());
+            var realized = driver.createOutputTopic(cuts.volatility(), keys.deserializer(), bytes.deserializer());
+            var candles = new ArrayList<ObjectNode>();
+            for (int i = 0; i < dates.size(); i++) {
+                var session = sessions.get(i);
+                var candle = bar(session.from(), session.to(), "ONE_DAY", 100 + i);
+                candles.add(candle);
+                originals.pipeInput(CALL.toString(), envelope("CANDLE_HIGHER_TIMEFRAME", candle, candle, 0, null), NOW);
+            }
+            assertThat(requests.getQueueSize()).isEqualTo(3);
+            var job = JSON.readValue(requests.readValuesToList().getLast(), CandleEvidenceControl.Job.class);
+            assertThat(job.daily().endDate()).isEqualTo(dates.getLast());
+            assertThat(job.daily().segment()).isEqualTo("NSE_FNO");
+            var active = calendar(job, sessions, dates);
+            ((ObjectNode) active.path("sessions").get(2)).put("type","REGULAR")
+                    .put("expiringIndexContractsEnd",sessions.getLast().to().toString())
+                    .put("end",sessions.getLast().to().plusSeconds(900).toString());
+            evidence(responses,job,"COMPLETE",active);
+            assertThat(realized.isEmpty()).as("Expiring contract has three complete verified days").isFalse();
+            var initial = JSON.readValue(realized.readValue(), VolatilityCutWork.Envelope.class);
+            assertThat(initial.payload().status().name()).isEqualTo("COMPLETE");
+            assertThat(initial.payload().returns()).isEqualTo(2);
+            assertThat(initial.payload().closeToClose().annualVolatility())
+                    .isCloseTo(expectedDailyVol(100, 101, 102), offset(1e-14));
+            assertThat(initial.payload().yangZhang()).isNotNull();
+            assertThat(initial.payload().window().expected().getLast().end()).isEqualTo(sessions.getLast().to());
+        }
+    }
+
     private final TestClock clock = new TestClock();
 
     private static final class TestClock extends Clock {
@@ -208,6 +261,10 @@ class CandleEvidenceTopologyTest {
     }
 
     private TopologyTestDriver launch(ReferenceSnapshot reference, String frame, double periods, String... sources) {
+        return launch(reference,plan,frame,periods,sources);
+    }
+
+    private TopologyTestDriver launch(ReferenceSnapshot reference, RoutingPlan plan, String frame, double periods, String... sources) {
         var coordinator = new ChainCutCoordinator(new com.qfae.pricing.service.AlignedOptionValuation(
                 new com.qfae.pricing.iv.BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5)));
         var topology = new ShadowTopology(JSON, reference, plan, topics, clock,

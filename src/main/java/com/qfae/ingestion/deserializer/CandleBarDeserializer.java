@@ -86,19 +86,20 @@ public class CandleBarDeserializer {
                 );
             }
 
-            long volume = NormalizedTickDeserializer.extractLongOrDefault(payloadNode, "volume", 0L);
+            long volume = NormalizedTickDeserializer.extractLongOrDefault(payloadNode, "volume", -1L);
             Long openInterest = NormalizedTickDeserializer.extractNullableLong(payloadNode, "openInterest");
             if (openInterest != null && openInterest < 0L) {
                 return CandleDeserializationOutcome.invalid("Negative openInterest in candle payload: " + openInterest);
             }
-            int tickCount = (int) NormalizedTickDeserializer.extractLongOrDefault(payloadNode, "tickCount", 0L);
+            int tickCount = Math.toIntExact(NormalizedTickDeserializer.extractLongOrDefault(payloadNode, "tickCount", -1L));
+            if (volume < 0 || tickCount < 0) return CandleDeserializationOutcome.invalid("Missing or negative candle counts");
 
-            boolean isClosed = readBooleanField(payloadNode, "isClosed", "closed", true);
-            boolean isSynthetic = readBooleanField(payloadNode, "isSynthetic", "synthetic", (tickCount == 0));
+            boolean isClosed = readBooleanField(payloadNode, "isClosed", "closed");
+            boolean isSynthetic = readBooleanField(payloadNode, "isSynthetic", "synthetic");
 
             Instant generatedAt = NormalizedTickDeserializer.extractNullableInstant(payloadNode, "generatedAt");
             if (generatedAt == null) {
-                generatedAt = bucketEnd;
+                return CandleDeserializationOutcome.invalid("Missing candle generation timestamp");
             }
 
             CandleBarPayload candle = new CandleBarPayload(
@@ -125,16 +126,13 @@ public class CandleBarDeserializer {
         }
     }
 
-    private boolean readBooleanField(JsonNode node, String primaryName, String secondaryName, boolean defaultVal) {
-        JsonNode child = node.get(primaryName);
-        if (child != null && !child.isNull()) {
-            return child.asBoolean(defaultVal);
-        }
-        JsonNode alt = node.get(secondaryName);
-        if (alt != null && !alt.isNull()) {
-            return alt.asBoolean(defaultVal);
-        }
-        return defaultVal;
+    private boolean readBooleanField(JsonNode node, String primaryName, String secondaryName) {
+        var child = node.get(primaryName);
+        var alt = node.get(secondaryName);
+        if (child == null) child = alt;
+        if (child == null || !child.isBoolean() || alt != null && !child.equals(alt))
+            throw new IllegalArgumentException("Missing or conflicting " + primaryName);
+        return child.booleanValue();
     }
 
     public static String normalizeTimeFrameCode(String rawTimeframe, String fallbackCode) {

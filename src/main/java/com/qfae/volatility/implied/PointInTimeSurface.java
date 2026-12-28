@@ -177,7 +177,7 @@ public final class PointInTimeSurface {
         return new Interval(new Value(Math.sqrt(w / years), w, Origin.INTERPOLATED), List.of());
     }
 
-    private static boolean eligible(Cut cut, AlignedOptionValuation.Result r) {
+    static boolean eligible(Cut cut, AlignedOptionValuation.Result r) {
         return r.inputQuality() == Reason.ACCEPTED && r.input() != null && r.option() != null && r.context() != null
                 && r.terms() != null && cut.underlying().equals(r.option().instrument().underlyingId())
                 && cut.generation().equals(r.option().quality().referenceGeneration())

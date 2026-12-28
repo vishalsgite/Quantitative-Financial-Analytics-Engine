@@ -62,9 +62,11 @@ public record IncomingMarketEvent(
 
     public enum UpstreamTimestampSource {
         EXCHANGE_WIRE,
+        LAST_TRADED_FALLBACK,
         INGRESS_FALLBACK,
         CLAMPED_SKEW,
-        MISSING;
+        MISSING,
+        UNKNOWN;
 
         public static UpstreamTimestampSource fromString(String value) {
             if (value == null || value.isBlank()) {
@@ -75,7 +77,7 @@ public record IncomingMarketEvent(
                     return src;
                 }
             }
-            return MISSING;
+            return UNKNOWN;
         }
     }
 

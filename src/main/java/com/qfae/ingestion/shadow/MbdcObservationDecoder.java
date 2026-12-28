@@ -3,6 +3,7 @@ package com.qfae.ingestion.shadow;
 import static com.qfae.ingestion.shadow.CanonicalObservation.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.qfae.ingestion.deserializer.MarketEventEnvelopeDeserializer;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -82,6 +83,8 @@ final class MbdcObservationDecoder {
             } else {
                 return reject(input, value, eventId, schema, Reason.IDENTITY_CONFLICT);
             }
+            Wire wire = null;
+            String instance = MarketEventEnvelopeDeserializer.instance(metadata);
             Body body;
             Instant effectiveAt;
             Instant marketAt;
@@ -90,11 +93,19 @@ final class MbdcObservationDecoder {
             Instant upstreamReceipt = null;
             TimestampSource clockSource = TimestampSource.MISSING;
             if (expected.equals("TICK_NORMALIZED")) {
+                if (payload.hasNonNull("wireObservation")) {
+                    wire = wire(payload.path("wireObservation"));
+                    provider = "kite";
+                }
                 body = quote(payload);
                 upstreamReceipt = requiredTime(payload, "systemIngressTimestamp");
                 exchangeAt = time(payload, "exchangeTimestamp");
                 lastTrade = time(payload, "lastTradedTimestamp");
-                clockSource = TimestampSource.valueOf(requiredText(payload, "timestampSource"));
+                try {
+                    clockSource = TimestampSource.valueOf(requiredText(payload, "timestampSource"));
+                } catch (IllegalArgumentException unsupported) {
+                    return reject(input, value, eventId, schema, Reason.CLOCK_UNVERIFIED);
+                }
                 marketAt = switch (clockSource) {
                     case EXCHANGE_WIRE, LAST_TRADED_FALLBACK -> exchangeAt;
                     case CLAMPED_SKEW, INGRESS_FALLBACK, MISSING -> null;
@@ -122,7 +133,9 @@ final class MbdcObservationDecoder {
                 marketAt = corrected.bucketEndTime();
             } else {
                 var bar = candle(payload, token);
-                require(FRAMES.get(expected).equals(bar.timeFrame()));
+                if ("CANDLE_HIGHER_TIMEFRAME".equals(expected)) {
+                    require(List.of("THREE_MINUTE","TEN_MINUTE","THIRTY_MINUTE","ONE_HOUR","ONE_DAY").contains(bar.timeFrame()));
+                } else require(FRAMES.get(expected).equals(bar.timeFrame()));
                 body = bar;
                 effectiveAt = bar.bucketStartTime();
                 marketAt = bar.bucketEndTime();
@@ -154,6 +167,8 @@ final class MbdcObservationDecoder {
                         || correction.correctedCandle().generatedAt().isAfter(correction.appliedAt().plusSeconds(2)))) {
                 return reject(input, value, eventId, schema, Reason.MALFORMED);
             }
+            if (!"kite".equals(resolved.binding().provider()))
+                return reject(input, value, eventId, schema, Reason.UNSUPPORTED);
             Reason policy = resolved.reason();
             if (policy == Reason.ACCEPTED && bar != null && !validCandleDuration(bar, resolved.binding(), receivedAt)) {
                 policy = Reason.BAR_NOT_ELIGIBLE;
@@ -168,8 +183,8 @@ final class MbdcObservationDecoder {
                 policy = Reason.BAR_NOT_ELIGIBLE;
             }
             var source = new Source(input.topic(), input.partition(), input.offset(), input.key(), eventId, expected,
-                    schema, token, text(metadata, "sourceInstanceId"), text(metadata, "traceId"),
-                    number(metadata, "producerEpochNanos", false));
+                    schema, token, instance, text(metadata, "traceId"),
+                    number(metadata, "producerEpochNanos", false), wire);
             var clocks = new Clocks(marketAt, exchangeAt, lastTrade, null, upstreamReceipt, publishedAt, kafkaAt,
                     receivedAt, receivedAt, receivedAt, clockSource);
             UUID id = UUID.nameUUIDFromBytes((resolved.binding().canonicalId() + "/" + expected + "/" + eventId)
@@ -251,6 +266,32 @@ final class MbdcObservationDecoder {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static Wire wire(JsonNode value) {
+        require("KITE_V3".equals(requiredText(value, "protocol")));
+        int packet = integer(value, "packetIndex", true);
+        var item = value.path("delivery");
+        Delivery delivery = null;
+        if (value.hasNonNull("delivery")) {
+            require("KITE".equals(requiredText(item, "provider")) && integer(item, "packet", true) == packet);
+            delivery = new Delivery("KITE", uuid(requiredText(item, "generation")), number(item, "frame", true),
+                    packet, integer(item, "component", true));
+            require(delivery.frame() > 0);
+        }
+        var fields = value.path("fields");
+        return new Wire("KITE_V3", optionalUuid(text(value, "masterVersion")), packet, delivery,
+                integer(fields, "packetLength", true), integer(fields, "divisorPowerOfTen", true),
+                price(fields, "dayOpen", false), price(fields, "dayHigh", false), price(fields, "dayLow", false),
+                price(fields, "close", false), signed(fields, "indexChangeRaw"), number(fields, "exchangeSeconds", false),
+                number(fields, "lastTradeSeconds", false), signed(fields, "extensionRaw"));
+    }
+
+    private static Integer signed(JsonNode fields, String name) {
+        if (!fields.hasNonNull(name)) return null;
+        var value = fields.path(name);
+        require(value.isIntegralNumber() && value.canConvertToInt());
+        return value.intValue();
     }
 
     private static Quote quote(JsonNode node) {
@@ -367,9 +408,9 @@ final class MbdcObservationDecoder {
     private boolean validCandleDuration(Candle bar, Binding binding, Instant knownAt) {
         long seconds = Candle.nominalSeconds(bar.timeFrame());
         Instant start = bar.bucketStartTime();
+        if (seconds == 0 || !references.aligned(binding, start, seconds, knownAt)) return false;
         if ("ONE_DAY".equals(bar.timeFrame())) return bar.bucketEndTime().isBefore(start.plusSeconds(seconds))
                 && references.closesSession(binding, start, bar.bucketEndTime(), knownAt);
-        if (seconds == 0 || start.getNano() != 0 || Math.floorMod(start.getEpochSecond(), seconds) != 0) return false;
         Instant nominalEnd = start.plusSeconds(seconds);
         return nominalEnd.equals(bar.bucketEndTime()) || (bar.bucketEndTime().isBefore(nominalEnd)
                 && references.closesSession(binding, start, bar.bucketEndTime(), knownAt));

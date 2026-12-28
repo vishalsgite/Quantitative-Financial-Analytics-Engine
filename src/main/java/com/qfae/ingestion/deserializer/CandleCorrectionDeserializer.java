@@ -55,7 +55,7 @@ public class CandleCorrectionDeserializer {
             }
 
             long token = NormalizedTickDeserializer.extractLongOrDefault(payloadNode, "instrumentToken", envelopeInstrumentToken);
-            if (token <= 0L) {
+            if (token <= 0L || token != envelopeInstrumentToken) {
                 return CandleCorrectionDeserializationOutcome.invalid("Invalid non-positive instrumentToken in candle correction payload: " + token);
             }
 
@@ -85,11 +85,16 @@ public class CandleCorrectionDeserializer {
             String reason = NormalizedTickDeserializer.extractNullableText(payloadNode, "reason");
             Instant appliedAt = NormalizedTickDeserializer.extractNullableInstant(payloadNode, "appliedAt");
             if (appliedAt == null) {
-                appliedAt = Instant.now();
+                return CandleCorrectionDeserializationOutcome.invalid("Missing appliedAt");
             }
 
             CandleBarPayload original = originalOutcome.payload();
             CandleBarPayload corrected = correctedOutcome.payload();
+            if (!bucketStart.equals(original.bucketStartTime()) || !bucketStart.equals(corrected.bucketStartTime())
+                    || !original.bucketEndTime().equals(corrected.bucketEndTime())
+                    || !timeFrameCode.equals(original.timeFrameCode()) || !timeFrameCode.equals(corrected.timeFrameCode())
+                    || appliedAt.isBefore(corrected.bucketEndTime()))
+                return CandleCorrectionDeserializationOutcome.invalid("Correction bucket or time mismatch");
             var revision = payloadNode.get("correctionSequence");
             if (revision != null && (!revision.isIntegralNumber() || !revision.canConvertToInt() || revision.intValue() < 1)) {
                 return CandleCorrectionDeserializationOutcome.invalid("Invalid candle correction sequence");

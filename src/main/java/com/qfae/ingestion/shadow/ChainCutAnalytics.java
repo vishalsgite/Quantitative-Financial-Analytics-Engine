@@ -13,6 +13,7 @@ import com.qfae.pricing.blackscholes.BlackScholesFormula;
 import com.qfae.pricing.service.AlignedOptionValuation;
 import com.qfae.pricing.service.PremiumAttribution;
 import com.qfae.volatility.implied.PointInTimeSurface;
+import com.qfae.volatility.implied.QuotedSurface;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.nio.charset.StandardCharsets;
@@ -29,11 +30,28 @@ import java.util.UUID;
 /** Bounded worker for a configured universe. It never converts shard positions into source watermarks. */
 final class ChainCutAnalytics {
     private final String config;
-    private static final Duration FRESH = Duration.ofSeconds(5);
-    private static final Duration SKEW = Duration.ofSeconds(1);
     private static final MathContext DECIMAL = MathContext.DECIMAL128;
-    private static final AlignedOptionValuation.Policy POLICY =
-            new AlignedOptionValuation.Policy(FRESH, FRESH, SKEW, FRESH, new BigDecimal("50"), true, false);
+    record Display(BigDecimal bandBps, long sweepUnits) {
+        Display {
+            if (bandBps.signum() < 0 || sweepUnits < 1) throw new IllegalArgumentException("Invalid display units");
+        }
+    }
+    record Policy(AlignedOptionValuation.Policy pricing, Duration baselineAge, int fitSweeps, Display display, BigDecimal concentrationShare) {
+        Policy {
+            Objects.requireNonNull(pricing);
+            if (concentrationShare != null && (concentrationShare.signum() <= 0 || concentrationShare.compareTo(BigDecimal.ONE)>0))
+                throw new IllegalArgumentException("Invalid concentration threshold");
+            if (baselineAge.isNegative() || baselineAge.compareTo(pricing.maxOptionAge()) < 0
+                    || fitSweeps < 0 || fitSweeps > 100_000) throw new IllegalArgumentException("Invalid chain policy");
+        }
+        static Policy defaults() {
+            Duration fresh = Duration.ofSeconds(5);
+            return new Policy(new AlignedOptionValuation.Policy(fresh, fresh, Duration.ofSeconds(1), fresh,
+                    new BigDecimal("50"), true, false), Duration.ofMinutes(5), 2048, null, null);
+        }
+    }
+    private final Policy policy;
+    Policy policy() { return policy; }
     private final AlignedOptionValuation valuation;
     private final DepthImbalanceCalculator imbalance = new DepthImbalanceCalculator();
     private final MicropriceCalculator microprice = new MicropriceCalculator();
@@ -44,29 +62,42 @@ final class ChainCutAnalytics {
     }
 
     ChainCutAnalytics(AlignedOptionValuation valuation, LiveIvHistory.Policy historyPolicy) {
+        this(valuation, historyPolicy, Policy.defaults());
+    }
+
+    ChainCutAnalytics(AlignedOptionValuation valuation, LiveIvHistory.Policy historyPolicy, Policy policy) {
         this.valuation = valuation;
-        this.config = CutIdentity.hash("chain-live-shadow-v3", POLICY, valuation.numericalPolicy(),
-                FRESH, SKEW, "configured-membership", historyPolicy);
+        this.policy = policy;
+        this.config = CutIdentity.hash("chain-live-shadow-v5", policy, valuation.numericalPolicy(),
+                QuotedSurface.VERSION, "configured-membership", historyPolicy);
     }
 
     record Input(UUID observationId, UUID instrumentId, String provider, String topic, int partition,
-                 String offset, Instant eventAt, Instant knownAt) {
+                 String offset, Instant eventAt, Instant knownAt, String instanceId, Delivery delivery, UUID masterVersion) {
+        Input(UUID observationId, UUID instrumentId, String provider, String topic, int partition,
+              String offset, Instant eventAt, Instant knownAt) {
+            this(observationId, instrumentId, provider, topic, partition, offset, eventAt, knownAt, null, null, null);
+        }
         static Input of(CanonicalObservation observation) {
             var source = observation.source();
             return new Input(observation.id(), observation.instrument().canonicalId(), observation.instrument().provider(),
                     source.topic(), source.partition(), Long.toString(source.offset()),
-                    observation.clocks().marketAt(), observation.clocks().knownAt());
+                    observation.clocks().marketAt(), observation.clocks().knownAt(), source.instanceId(),
+                    source.wire() == null ? null : source.wire().delivery(),
+                    source.wire() == null ? null : source.wire().masterVersion());
         }
     }
     record Premium(String source, String observedInrPerUnit, Double impliedVolatilityDecimal, String convergence,
                    Double residualInrPerUnit, Double halfTickVolatilityUncertainty,
                    com.qfae.pricing.iv.ImpliedVolatilityResult.MarketPolicy marketPolicy,
-                   BlackScholesFormula.Greeks rawGreeksPerUnit) {}
+                   BlackScholesFormula.Greeks rawGreeksPerUnit, int iterations, Double bracketLow, Double bracketHigh) {}
     record Book(String status, String bidInrPerUnit, String askInrPerUnit, String midInrPerUnit,
                 String spreadInrPerUnit, String relativeSpread, String spreadTicks,
                 String bidVisibleQuantity, String askVisibleQuantity, int bidLevels, int askLevels,
-                Double topImbalance, Double visibleImbalance, String micropriceInrPerUnit, long ageMillis) {}
-    record Changes(String rawOiChange, String rawVolumeDelta, String volumeStatus, long intervalMillis, Input baseline) {}
+                Double topImbalance, Double visibleImbalance, String micropriceInrPerUnit, long ageMillis,
+                DisplayedBook.Snapshot displayed) {}
+    record Changes(String rawOiChange, String rawVolumeDelta, String volumeStatus, long intervalMillis, Input baseline,
+                   String oiChangePercent, String priceOiDirection, DisplayedBook.Change quoteChange) {}
     record Leg(UUID contract, String strikeInr, Side side, String specVersion, Integer lotSize, String tickSize,
                String lastTradedInrPerUnit, Instant lastTradedAt, String rawOpenInterest, String rawCumulativeVolume,
                Reason valuationQuality, List<Premium> premiums, Book book, Input input, Changes changes) {}
@@ -75,12 +106,16 @@ final class ChainCutAnalytics {
                        Input baselineFuture, Input baselineSpot) {}
     record Future(UUID contract, Instant maturity, Instant tradedAt, String futuresInrPerUnit, String spotInrPerUnit, String basisInrPerUnit,
                   String relativeBasis, Double annualizedLogCarry, Double theoreticalForwardInrPerUnit,
-                  String spreadFromPriorMaturityInrPerUnit, Input input, String contractVersion, BasisChange basisChange) {}
+                  String spreadFromPriorMaturityInrPerUnit, Input input, String contractVersion, BasisChange basisChange,
+                  String carryConvention, Double fairValueResidualInrPerUnit, BigDecimal openInterestUnits,
+                  Rollover observedPair) {}
+    record Rollover(UUID previousObservedMaturity, BigDecimal deferredShareOfCombinedUnits) {}
     record Coverage(int expected, int observed, int eligible, int missingShards, int unknownOpenInterest,
                     int unknownVolume, boolean sourcePrefixVerified, String cohortScope) {}
     record Exposure(Side side, int eligible, int expected, String coordinate, String rule, String unitReference,
                     BigDecimal grossAbsoluteDelta, BigDecimal grossGamma, BigDecimal grossVegaPerPoint,
-                    BigDecimal grossThetaPerYear) {}
+                    BigDecimal grossThetaPerYear, BigDecimal grossAbsoluteVannaPerPoint,
+                    BigDecimal grossAbsoluteCharmPerYear) {}
     record ScenarioSet(UUID contract, String origin, List<PremiumAttribution.Scenario> results) {}
     record AttributionPoint(UUID contract, String specVersion, BlackScholesFormula.Input input, double volatility,
                             String marketPremiumInrPerUnit, Input option, Input context) {}
@@ -107,7 +142,8 @@ final class ChainCutAnalytics {
                    List<ShardPosition> observedShardPositions, List<Exposure> grossExposures, List<ScenarioSet> scenarios,
                    List<Attribution> attributions, String surfaceCompleteness, CausalPrefix causalPrefix,
                    String comparableVolumePcr, SettlementPayoffCalculator.Minimum maxPain,
-                   Double volatilityRiskReversal25, Double volatilityButterfly25) {}
+                   Double volatilityRiskReversal25, Double volatilityButterfly25, List<UUID> outsideSession,
+                   QuotedSurface.Fit estimatedSurface, ChainDiagnostics.Slice diagnostics) {}
     record Envelope(int schemaVersion, String eventType, UUID eventId, String logicalKey, UUID revisionId,
                     UUID supersedesEventId,
                     String authority, Instant eventAt, Instant cutoffAt, Instant knowledgeCut, Instant inputKnownAt,
@@ -153,7 +189,7 @@ final class ChainCutAnalytics {
             var quote = (Quote) observation.body();
             var result = valuation.calculate(new ShardHistory(List.of(observation)), binding.canonicalId(),
                     new ShardHistory(spot == null ? List.of() : List.of(spot)), cut.underlying(), BLACK_SCHOLES_MERTON,
-                    cut.marketCut(), cut.knowledgeCut(), cut.carry().terms(cut, binding), POLICY, null);
+                    cut.marketCut(), cut.knowledgeCut(), cut.carry().terms(cut, binding), policy.pricing(), null);
             if (result.calibrations().containsKey(MID)) priceResults.add(result);
             if (quote.openInterest() == null) missingOi++;
             else oi.merge(binding.side(), BigDecimal.valueOf(quote.openInterest()), BigDecimal::add);
@@ -165,7 +201,8 @@ final class ChainCutAnalytics {
                         var value = calibrated.marketCalibratedReprice();
                         return new Premium(cell.getKey().name(), decimal(calibrated.observedPremium()),
                                 iv.impliedVolatility(), iv.status().name(), iv.finalPriceResidual(),
-                                iv.halfTickVolatilityUncertainty(), iv.marketPolicy(), value == null ? null : value.greeks());
+                                iv.halfTickVolatilityUncertainty(), iv.marketPolicy(), value == null ? null : value.greeks(),
+                                iv.iterations(), iv.bracketLow(), iv.bracketHigh());
                     }).toList();
             legs.add(new Leg(binding.canonicalId(), decimal(binding.strike()), binding.side(), binding.specVersion(),
                     binding.lotSize(), decimal(binding.tickSize()), decimal(quote.lastPrice()),
@@ -185,7 +222,9 @@ final class ChainCutAnalytics {
                     && part.options().stream().allMatch(prefix::covers)
                     && part.baselines().stream().allMatch(prefix::covers)
                     && part.futures().stream().allMatch(prefix::covers));
-        var coverage = new Coverage(active.contracts().size(), legs.size(), (int) priceResults.stream()
+        var rejected = captures.stream().flatMap(c -> c.outsideSession().stream()).filter(id -> !options.containsKey(id))
+                .distinct().sorted().toList();
+        var coverage = new Coverage(active.contracts().size(), legs.size() + rejected.size(), (int) priceResults.stream()
                 .filter(r -> r.calibrations().get(MID).inversion().isSuccess()).count(), missingRoutes.size(),
                 missingOi, missingVolume, fenced, "CONFIGURED_MANIFEST");
         var ce = oi.get(Side.CE);
@@ -195,7 +234,7 @@ final class ChainCutAnalytics {
         var atm = spotPrice == null ? null : options.values().stream().map(o -> o.instrument().strike())
                 .min(Comparator.comparing((BigDecimal k) -> k.subtract(spotPrice).abs()).thenComparing(BigDecimal::compareTo))
                 .orElse(null);
-        var points = attributionPoints(atm, priceResults);
+        var points = attributionPoints(priceResults);
         var attributions = forwardProgress ? attributions(cut, prior, points) : List.<Attribution>of();
         var result = new Summary(cut.underlying(), cut.expiry(), cut.exchange(), cut.segment(), coverage, List.copyOf(legs),
                 futures, parity(priceResults, cut), compatibleRawOi && pe != null && ce != null && ce.signum() > 0
@@ -207,9 +246,17 @@ final class ChainCutAnalytics {
                 exposures(cut, priceResults, active.expectedCalls(), active.contracts().size() - active.expectedCalls()),
                 scenarios(cut, atm, priceResults), attributions, "PARTIAL", fenced ? prefix : null,
                 comparableVolumePcr(legs, active.contracts().size()), maxPain(cut, options, fenced, spotPrice, active.contracts().size()),
-                surface.riskReversal25(), surface.butterfly25());
+                surface.riskReversal25(), surface.butterfly25(), rejected,
+                fenced && coverage.eligible() == coverage.expected() && active.contracts().size() == priceResults.size()
+                        ? QuotedSurface.estimate(surface.cut(), priceResults, policy.pricing().maxSkew(),
+                                policy.fitSweeps(), valuation.solver())
+                        : QuotedSurface.withheld(),
+                fenced && compatibleRawOi && coverage.eligible() == coverage.expected()
+                        ? ChainDiagnostics.summarize(cut, priceResults, spotPrice, surface.forward(), policy.concentrationShare())
+                        : null);
         var reasons = new ArrayList<String>();
         if (!fenced) reasons.add("SOURCE_PREFIX_UNATTESTED");
+        if (!rejected.isEmpty()) reasons.add("OUTSIDE_SESSION");
         if (!missingRoutes.isEmpty()) reasons.add("MISSING_SHARDS");
         if (spots.size() != 1) reasons.add("MISSING_OR_CONFLICTING_SPOT");
         if (options.size() != active.contracts().size()) reasons.add("MISSING_CONSTITUENTS");
@@ -279,9 +326,8 @@ final class ChainCutAnalytics {
                 "COMPLETE".equals(completeness), result, members, cut.carry(), cut.revisionAuthority());
     }
 
-    private static List<AttributionPoint> attributionPoints(BigDecimal atm, List<AlignedOptionValuation.Result> results) {
-        if (atm == null) return List.of();
-        return results.stream().filter(result -> atm.compareTo(result.option().instrument().strike()) == 0)
+    private static List<AttributionPoint> attributionPoints(List<AlignedOptionValuation.Result> results) {
+        return results.stream()
                 .filter(result -> result.calibrations().get(MID).inversion().isSuccess())
                 .map(result -> {
                     var cell = result.calibrations().get(MID);
@@ -292,14 +338,15 @@ final class ChainCutAnalytics {
                 }).toList();
     }
 
-    private static List<Attribution> attributions(ChainCut cut, Prior prior, List<AttributionPoint> points) {
+    private List<Attribution> attributions(ChainCut cut, Prior prior, List<AttributionPoint> points) {
         if (prior == null || prior.eventId() == null || !prior.referenceGeneration().equals(cut.generation())
-                || Duration.between(prior.marketCut(), cut.marketCut()).compareTo(Duration.ofMinutes(5)) > 0) return List.of();
+                || Duration.between(prior.marketCut(), cut.marketCut()).compareTo(policy.baselineAge()) > 0) return List.of();
         var results = new ArrayList<Attribution>();
         for (var end : points) {
             var start = prior.points().stream().filter(point -> point.contract().equals(end.contract())
                     && point.specVersion().equals(end.specVersion())).findFirst().orElse(null);
-            if (start == null) continue;
+            if (start == null || !consistent(start.option(),end.option()) || !consistent(start.context(),end.context()))
+                continue;
             var change = PremiumAttribution.change(start.input(), start.volatility(), end.input(), end.volatility());
             double observed = new BigDecimal(end.marketPremiumInrPerUnit())
                     .subtract(new BigDecimal(start.marketPremiumInrPerUnit())).doubleValue();
@@ -310,8 +357,31 @@ final class ChainCutAnalytics {
         return List.copyOf(results);
     }
 
-    private static Changes changes(CanonicalObservation prior, CanonicalObservation current) {
+    private static boolean consistent(Input a, Input b) {
+        return a.provider().equals(b.provider()) && a.instrumentId().equals(b.instrumentId())
+                && Objects.equals(a.instanceId(), b.instanceId()) && Objects.equals(a.masterVersion(), b.masterVersion())
+                && (a.delivery() == null ? b.delivery() == null : b.delivery() != null
+                    && a.delivery().generation().equals(b.delivery().generation()));
+    }
+
+    static boolean comparable(CanonicalObservation a, CanonicalObservation b) {
+        var x = a.source();
+        var y = b.source();
+        if (!a.instrument().equals(b.instrument()) || !Objects.equals(x.instanceId(), y.instanceId())
+                || !Objects.equals(a.quality().referenceGeneration(), b.quality().referenceGeneration())
+                || !x.topic().equals(y.topic())) return false;
+        if (x.wire() == null || y.wire() == null) return x.wire() == y.wire();
+        var before = x.wire().delivery();
+        var after = y.wire().delivery();
+        return Objects.equals(x.wire().masterVersion(), y.wire().masterVersion())
+                && before != null && after != null && before.generation().equals(after.generation())
+                && (after.frame() > before.frame() || after.frame() == before.frame() && after.packet() > before.packet());
+    }
+
+    private Changes changes(CanonicalObservation prior, CanonicalObservation current) {
         if (prior == null) return null;
+        if (!comparable(prior, current)) return new Changes(null, null, "SOURCE_RESET",
+                Duration.between(prior.clocks().marketAt(), current.clocks().marketAt()).toMillis(), Input.of(prior), null, null, null);
         var before = (Quote) prior.body();
         var after = (Quote) current.body();
         Long oi = after.openInterest() == null || before.openInterest() == null ? null
@@ -320,7 +390,30 @@ final class ChainCutAnalytics {
                 : after.totalVolume() - before.totalVolume();
         String status = volume == null ? "MISSING" : volume < 0 ? "RESET_OR_REVISED" : "OBSERVED_DIFFERENCE";
         return new Changes(count(oi), volume == null || volume < 0 ? null : count(volume), status,
-                Duration.between(prior.clocks().marketAt(), current.clocks().marketAt()).toMillis(), Input.of(prior));
+                Duration.between(prior.clocks().marketAt(), current.clocks().marketAt()).toMillis(), Input.of(prior),
+                oi == null || before.openInterest() == 0 ? null : decimal(BigDecimal.valueOf(oi).movePointRight(2)
+                        .divide(BigDecimal.valueOf(before.openInterest()), DECIMAL)),
+                oi == null || before.lastPrice() == null || after.lastPrice() == null ? null :
+                        "PRICE_" + direction(after.lastPrice().compareTo(before.lastPrice())) + "_OI_" + direction(oi),
+                policy.display() == null ? null : quoteChange(before.marketDepth(), after.marketDepth()));
+    }
+
+    private static String direction(long sign) { return sign > 0 ? "UP" : sign < 0 ? "DOWN" : "FLAT"; }
+
+    private static List<DisplayedBook.Level> levels(List<Level> side) {
+        var result = new ArrayList<DisplayedBook.Level>();
+        for (Level row : side)
+            result.add(new DisplayedBook.Level(result.size()+1, row.price(), row.quantity(), row.orderCount()));
+        return result;
+    }
+
+    private static DisplayedBook.Change quoteChange(Depth before, Depth after) {
+        if (before == null || after == null) return null;
+        try {
+            return DisplayedBook.change(levels(before.bids()), levels(before.asks()), levels(after.bids()), levels(after.asks()), 5);
+        } catch (IllegalArgumentException invalidLevel) {
+            return null;
+        }
     }
 
     private static String comparableVolumePcr(List<Leg> legs, int expected) {
@@ -387,6 +480,7 @@ final class ChainCutAnalytics {
         var all = new ArrayList<Exposure>();
         for (Side side : Side.values()) {
             BigDecimal delta = BigDecimal.ZERO, gamma = BigDecimal.ZERO, vega = BigDecimal.ZERO, theta = BigDecimal.ZERO;
+            BigDecimal vanna = BigDecimal.ZERO, charm = BigDecimal.ZERO;
             int eligible = 0;
             for (var result : results) {
                 var observation = result.option();
@@ -401,11 +495,13 @@ final class ChainCutAnalytics {
                 gamma = gamma.add(quantity.multiply(BigDecimal.valueOf(g.gamma())));
                 vega = vega.add(quantity.multiply(BigDecimal.valueOf(g.vegaPerPoint())));
                 theta = theta.add(quantity.multiply(BigDecimal.valueOf(g.theta())));
+                vanna = vanna.add(quantity.multiply(BigDecimal.valueOf(Math.abs(g.vannaPerPoint()))));
+                charm = charm.add(quantity.multiply(BigDecimal.valueOf(Math.abs(g.charm()))));
                 eligible++;
             }
             if (eligible > 0) all.add(new Exposure(side, eligible, side == Side.CE ? expectedCalls : expectedPuts,
                     "SPOT", "UNSIGNED_OI_TIMES_GREEK",
-                    units.reference(), delta, gamma, vega, theta));
+                    units.reference(), delta, gamma, vega, theta, vanna, charm));
         }
         return List.copyOf(all);
     }
@@ -419,8 +515,8 @@ final class ChainCutAnalytics {
             for (var observation : part.futures()) {
                 var traded = observation.clocks().lastTradeAt();
                 if (traded == null || traded.isAfter(observation.clocks().marketAt())
-                        || Duration.between(traded, cut.marketCut()).compareTo(FRESH) > 0
-                        || Duration.between(traded, spot.clocks().marketAt()).abs().compareTo(SKEW) > 0
+                        || Duration.between(traded, cut.marketCut()).compareTo(policy.pricing().maxTradeAge()) > 0
+                        || Duration.between(traded, spot.clocks().marketAt()).abs().compareTo(policy.pricing().maxSkew()) > 0
                         || observation.quality().effectiveExpiry() == null) continue;
                 var peers = byExpiry.computeIfAbsent(observation.quality().effectiveExpiry(), ignored -> new ArrayList<>());
                 if (!peers.contains(observation)) peers.add(observation);
@@ -440,13 +536,33 @@ final class ChainCutAnalytics {
             double theoretical = spotPrice.doubleValue() * Math.exp((cut.carry().rate() - cut.carry().yield()) * years);
             var basisPoint = new PriorBasis(obs.instrument().canonicalId(), maturity.getKey(), obs.instrument().specVersion(),
                     decimal(basis), tradedAt, Input.of(obs));
+            var unit = cut.quantityEvidence();
+            var multiplier = unit == null || !unit.appliesAt(cut.marketCut(), cut.knowledgeCut())
+                    ? null : unit.verifiedMultiplier(obs.instrument());
+            var oi = ((Quote) obs.body()).openInterest();
+            var units = multiplier == null || multiplier <= 0 || oi == null || oi < 0 ? null
+                    : BigDecimal.valueOf(oi).multiply(BigDecimal.valueOf(multiplier));
+            boolean aligned = prior != null && prior.input().provider().equals(obs.instrument().provider())
+                    && prior.input().instanceId() != null && prior.input().instanceId().equals(obs.source().instanceId())
+                    && Objects.equals(prior.input().masterVersion(), basisPoint.input().masterVersion())
+                    && Duration.between(prior.tradedAt(), tradedAt).abs().compareTo(policy.pricing().maxSkew()) <= 0;
+            Rollover pair = null;
+            if (aligned && units != null && prior.openInterestUnits() != null
+                    && Duration.between(prior.input().eventAt(), obs.clocks().marketAt()).abs()
+                            .compareTo(policy.pricing().maxSkew()) <= 0) {
+                var combined = units.add(prior.openInterestUnits());
+                if (combined.signum() > 0) pair = new Rollover(prior.contract(), units.divide(combined, DECIMAL));
+            }
+            boolean validCarry = Double.isFinite(theoretical) && theoretical > 0
+                    && Double.isFinite(future.doubleValue() - theoretical);
             output.add(new Future(obs.instrument().canonicalId(), maturity.getKey(), tradedAt, decimal(future), decimal(spotPrice),
                     decimal(basis), decimal(basis.divide(spotPrice, DECIMAL)),
                     remaining.compareTo(Duration.ofMinutes(5)) < 0 ? null : carry.calculate(spotPrice, future, years),
-                    Double.isFinite(theoretical) && theoretical > 0 ? theoretical : null,
-                    prior == null || Duration.between(prior.tradedAt(), tradedAt).abs().compareTo(SKEW) > 0
-                            ? null : decimal(future.subtract(new BigDecimal(prior.futuresInrPerUnit()))), basisPoint.input(),
-                    basisPoint.contractVersion(), basisChange(cut, baseline, Input.of(spot), basisPoint)));
+                    validCarry ? theoretical : null,
+                    aligned ? decimal(future.subtract(new BigDecimal(prior.futuresInrPerUnit()))) : null, basisPoint.input(),
+                    basisPoint.contractVersion(), basisChange(cut, baseline, Input.of(spot), basisPoint),
+                    "FLAT_ANNUAL_CONTINUOUS_CUT_ACT365F", validCarry ? future.doubleValue() - theoretical : null,
+                    units, pair));
             prior = output.getLast();
         }
         return List.copyOf(output);
@@ -471,7 +587,7 @@ final class ChainCutAnalytics {
         return null;
     }
 
-    private static List<ParityForwardCalculator.Band> parity(List<AlignedOptionValuation.Result> results, ChainCut cut) {
+    private List<ParityForwardCalculator.Band> parity(List<AlignedOptionValuation.Result> results, ChainCut cut) {
         var pairs = new TreeMap<BigDecimal, List<AlignedOptionValuation.Result>>();
         results.forEach(result -> pairs.computeIfAbsent(result.option().instrument().strike(),
                 ignored -> new ArrayList<>()).add(result));
@@ -480,7 +596,7 @@ final class ChainCutAnalytics {
             if (pair.size() != 2 || pair.getFirst().input().call() == pair.getLast().input().call()) continue;
             var call = pair.getFirst().input().call() ? pair.getFirst() : pair.getLast();
             var put = pair.getFirst().input().call() ? pair.getLast() : pair.getFirst();
-            var band = ParityForwardCalculator.calculate(call, put, cut.knowledgeCut(), SKEW);
+            var band = ParityForwardCalculator.calculate(call, put, cut.knowledgeCut(), policy.pricing().maxSkew());
             if (band != null) bands.add(band);
         }
         return List.copyOf(bands);
@@ -502,6 +618,15 @@ final class ChainCutAnalytics {
         boolean valid = twoSided && spread.signum() >= 0;
         BigDecimal mid = valid ? bid.price().add(ask.price()).divide(BigDecimal.valueOf(2)) : null;
         var tick = observation.instrument().tickSize();
+        DisplayedBook.Snapshot snapshot = null;
+        if (valid && tick != null && policy.display() != null) {
+            var display = policy.display();
+            try {
+                snapshot = DisplayedBook.measure(5,levels(depth.bids()),levels(depth.asks()),tick,display.bandBps(),display.sweepUnits());
+            } catch (IllegalArgumentException invalidLevel) {
+                return unavailableBook("INVALID_RANK_OR_LEVEL",age);
+            }
+        }
         return new Book(!twoSided ? "ONE_OR_BOTH_SIDES_MISSING" : !valid ? "CROSSED"
                 : spread.signum() == 0 ? "LOCKED" : "TWO_SIDED",
                 bid == null ? null : decimal(bid.price()), ask == null ? null : decimal(ask.price()), decimal(mid),
@@ -511,7 +636,7 @@ final class ChainCutAnalytics {
                 bids.size(), asks.size(), valid ? imbalance.calculateFromIntegers(bid.quantity(), ask.quantity()) : null,
                 valid ? imbalance.calculateFromQuantities(totalBid, totalAsk) : null,
                 valid ? decimal(microprice.calculate(bid.price(), bid.quantity(), ask.price(), ask.quantity(), mid).microprice()) : null,
-                age);
+                age, snapshot);
     }
 
     private static TreeMap<BigDecimal, Level> side(List<Level> levels, Comparator<BigDecimal> order) {
@@ -525,7 +650,7 @@ final class ChainCutAnalytics {
     }
 
     private static Book unavailableBook(String status, long age) {
-        return new Book(status, null, null, null, null, null, null, null, null, 0, 0, null, null, null, age);
+        return new Book(status, null, null, null, null, null, null, null, null, 0, 0, null, null, null, age, null);
     }
 
     private static String decimal(BigDecimal value) { return value == null ? null : value.toPlainString(); }

@@ -150,8 +150,16 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
     record Capture(ChainCut cut, String route, List<String> requiredRoutes, List<UUID> expectedContracts,
                    List<CanonicalObservation> options, CanonicalObservation spot,
                    List<CanonicalObservation> futures, List<CanonicalObservation> baselines, long observedShardPrefix,
-                   int expectedCalls) {
+                   int expectedCalls, List<UUID> outsideSession) {
+        Capture(ChainCut cut, String route, List<String> requiredRoutes, List<UUID> expectedContracts,
+                List<CanonicalObservation> options, CanonicalObservation spot, List<CanonicalObservation> futures,
+                List<CanonicalObservation> baselines, long observedShardPrefix, int expectedCalls) {
+            this(cut, route, requiredRoutes, expectedContracts, options, spot, futures, baselines,
+                    observedShardPrefix, expectedCalls, List.of());
+        }
         Capture {
+            outsideSession = outsideSession == null ? List.of() : List.copyOf(outsideSession);
+            if (!expectedContracts.containsAll(outsideSession)) throw new IllegalArgumentException("Unknown rejected member");
             requiredRoutes = List.copyOf(requiredRoutes);
             expectedContracts = List.copyOf(expectedContracts);
             options = List.copyOf(options);

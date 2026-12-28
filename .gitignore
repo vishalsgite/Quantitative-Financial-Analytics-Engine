@@ -56,6 +56,12 @@ logs/
 *.parquet
 *.arrow
 *.csv
+# Reviewed synthetic expectations and sanitized traceability only.
+!/src/test/resources/paired-surface.csv
+!/docs/verification/VYT-E2E-QFAE-01/03-REQUIREMENTS.csv
+!/docs/verification/VYT-E2E-QFAE-01/05-INPUTS.csv
+!/docs/verification/VYT-E2E-QFAE-01/22-ACCEPTANCE.csv
+!/docs/verification/VYT-E2E-QFAE-01/26-DECISIONS.csv
 *.pdf
 *.zip
 *.7z

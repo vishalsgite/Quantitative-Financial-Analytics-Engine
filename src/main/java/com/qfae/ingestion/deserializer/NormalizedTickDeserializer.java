@@ -70,7 +70,12 @@ public class NormalizedTickDeserializer {
                 );
             }
 
-            // Strictly nullable numerical fields: missing or JSON null stays Java null, NEVER 0
+            if (tsSource == UpstreamTimestampSource.UNKNOWN)
+                return TickDeserializationOutcome.invalid("Unsupported tick clock");
+            if (tsSource == UpstreamTimestampSource.LAST_TRADED_FALLBACK
+                    && (exchangeTimestamp == null || !exchangeTimestamp.equals(
+                        extractNullableInstant(payloadNode, "lastTradedTimestamp"))))
+                return TickDeserializationOutcome.invalid("Unverified last-trade clock");
             Integer lastTradedQuantity = extractNullableInteger(payloadNode, "lastTradedQuantity");
             Long totalVolume = extractNullableLong(payloadNode, "totalVolume");
             BigDecimal averagePrice = extractNullableBigDecimal(payloadNode, "averagePrice");
@@ -88,6 +93,10 @@ public class NormalizedTickDeserializer {
                 return TickDeserializationOutcome.invalid("Negative openInterest in tick payload: " + openInterest);
             }
 
+            if (lastTradedQuantity != null && lastTradedQuantity < 0 || totalBuyQuantity != null && totalBuyQuantity < 0
+                    || totalSellQuantity != null && totalSellQuantity < 0 || oiDayHigh != null && oiDayHigh < 0
+                    || oiDayLow != null && oiDayLow < 0 || averagePrice != null && averagePrice.signum() < 0)
+                return TickDeserializationOutcome.invalid("Negative tick evidence");
             OrderBookDepthPayload depthPayload = parseOrderBookDepth(payloadNode.get("marketDepth"));
 
             NormalizedTickPayload tick = new NormalizedTickPayload(
@@ -115,74 +124,42 @@ public class NormalizedTickDeserializer {
     }
 
     private OrderBookDepthPayload parseOrderBookDepth(JsonNode depthNode) {
-        if (depthNode == null || depthNode.isNull() || !depthNode.isObject()) {
-            return null;
-        }
-        JsonNode bidsNode = depthNode.get("bids");
-        JsonNode asksNode = depthNode.get("asks");
-        if (bidsNode == null || !bidsNode.isArray() || asksNode == null || !asksNode.isArray()) {
-            return null;
-        }
-
-        List<DepthLevelPayload> bids = parseDepthSide(bidsNode);
-        List<DepthLevelPayload> asks = parseDepthSide(asksNode);
-        if (bids.isEmpty() && asks.isEmpty()) {
-            return null;
-        }
-        return new OrderBookDepthPayload(bids, asks);
+        if (depthNode == null || depthNode.isNull()) return null;
+        return new OrderBookDepthPayload(parseDepthSide(depthNode.path("bids")), parseDepthSide(depthNode.path("asks")));
     }
 
-    private List<DepthLevelPayload> parseDepthSide(JsonNode arrayNode) {
-        int limit = Math.min(5, arrayNode.size());
-        List<DepthLevelPayload> levels = new ArrayList<>(limit);
-        for (int i = 0; i < limit; i++) {
-            JsonNode item = arrayNode.get(i);
-            if (item == null || item.isNull()) {
-                levels.add(new DepthLevelPayload(0, BigDecimal.ZERO, 0));
-                continue;
+    private List<DepthLevelPayload> parseDepthSide(JsonNode side) {
+        if (!side.isArray() || side.size() > 5) throw new IllegalArgumentException("Expected a Kite depth side");
+        var levels = new ArrayList<DepthLevelPayload>(side.size());
+        for (JsonNode row : side) {
+            Integer quantity = extractNullableInteger(row, "quantity");
+            Integer orders = extractNullableInteger(row, "orderCount");
+            BigDecimal price = extractNullableBigDecimal(row, "price");
+            if (price == null || quantity == null || orders == null || quantity < 0 || orders < 0
+                    || price.signum() < 0 || price.signum() == 0 && (quantity != 0 || orders != 0)) {
+                throw new IllegalArgumentException("Invalid or incomplete depth level");
             }
-            int qty = item.path("quantity").asInt(0);
-            BigDecimal price = extractNullableBigDecimal(item, "price");
-            int orders = item.path("orderCount").asInt(0);
-            levels.add(new DepthLevelPayload(
-                    Math.max(0, qty),
-                    price != null && price.compareTo(BigDecimal.ZERO) >= 0 ? price : BigDecimal.ZERO,
-                    Math.max(0, orders)
-            ));
+            levels.add(new DepthLevelPayload(quantity, price, orders));
         }
         return levels;
     }
 
     static long extractLongOrDefault(JsonNode node, String field, long defaultVal) {
-        JsonNode child = node.get(field);
-        if (child == null || child.isNull()) {
-            return defaultVal;
-        }
-        return child.asLong(defaultVal);
+        Long value = extractNullableLong(node, field);
+        return value == null ? defaultVal : value;
     }
 
     static Integer extractNullableInteger(JsonNode node, String field) {
-        JsonNode child = node.get(field);
-        if (child == null || child.isNull()) {
-            return null;
-        }
-        if (child.isNumber()) {
-            return child.intValue();
-        }
-        String text = child.asText();
-        return (text == null || text.isBlank()) ? null : Integer.parseInt(text.trim());
+        Long value = extractNullableLong(node, field);
+        return value == null ? null : Math.toIntExact(value);
     }
 
     static Long extractNullableLong(JsonNode node, String field) {
         JsonNode child = node.get(field);
-        if (child == null || child.isNull()) {
-            return null;
-        }
-        if (child.isNumber()) {
-            return child.longValue();
-        }
-        String text = child.asText();
-        return (text == null || text.isBlank()) ? null : Long.parseLong(text.trim());
+        if (child == null || child.isNull()) return null;
+        if (child.isIntegralNumber() && child.canConvertToLong()) return child.longValue();
+        if (child.isTextual()) return Long.parseLong(child.textValue().trim());
+        throw new IllegalArgumentException("Expected an exact integer for " + field);
     }
 
     static BigDecimal extractNullableBigDecimal(JsonNode node, String field) {
@@ -220,12 +197,11 @@ public class NormalizedTickDeserializer {
         }
         if (child.isNumber()) {
             // Jackson JavaTimeModule can serialize Instant as epoch seconds (decimal) or epoch millis
-            double val = child.doubleValue();
-            if (val > 1e11) {
-                return Instant.ofEpochMilli(child.longValue());
-            }
-            long seconds = (long) val;
-            long nanos = Math.round((val - seconds) * 1_000_000_000L);
+            BigDecimal val = child.decimalValue();
+            if (val.abs().compareTo(BigDecimal.valueOf(100_000_000_000L)) > 0)
+                return Instant.ofEpochMilli(val.longValueExact());
+            long seconds = val.toBigInteger().longValueExact();
+            long nanos = val.subtract(BigDecimal.valueOf(seconds)).movePointRight(9).longValueExact();
             return Instant.ofEpochSecond(seconds, nanos);
         }
         return null;

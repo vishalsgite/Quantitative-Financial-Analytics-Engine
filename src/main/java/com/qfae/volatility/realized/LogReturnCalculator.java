@@ -29,8 +29,14 @@ public class LogReturnCalculator {
             BigDecimal close,
             long volume,
             boolean isClosed,
-            boolean isSynthetic
+            boolean isSynthetic,
+            boolean qualifiedSource
     ) {
+        public OhlcBarObservation(long token, String frame, Instant start, Instant end, BigDecimal open,
+                                  BigDecimal high, BigDecimal low, BigDecimal close, long volume,
+                                  boolean closed, boolean synthetic) {
+            this(token,frame,start,end,open,high,low,close,volume,closed,synthetic,true);
+        }
         public OhlcBarObservation {
             Objects.requireNonNull(timeframeCode, "timeframeCode cannot be null");
             Objects.requireNonNull(bucketStartTime, "bucketStartTime cannot be null");
@@ -46,7 +52,7 @@ public class LogReturnCalculator {
         }
 
         public boolean isValidRealTradedBar() {
-            return isClosed
+            return qualifiedSource && isClosed
                     && !isSynthetic
                     && bucketStartTime.isBefore(bucketEndTime)
                     && finitePositive(open) && finitePositive(high) && finitePositive(low) && finitePositive(close)

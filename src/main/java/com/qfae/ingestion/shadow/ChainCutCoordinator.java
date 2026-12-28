@@ -38,7 +38,13 @@ final class ChainCutCoordinator {
     }
 
     ChainCutCoordinator(AlignedOptionValuation valuation, LiveIvHistory.Policy historyPolicy) {
-        analytics = new ChainCutAnalytics(valuation, historyPolicy);
+        this(valuation, historyPolicy, ChainCutAnalytics.Policy.defaults());
+    }
+
+    ChainCutAnalytics.Policy policy() { return analytics.policy(); }
+
+    ChainCutCoordinator(AlignedOptionValuation valuation, LiveIvHistory.Policy historyPolicy, ChainCutAnalytics.Policy policy) {
+        analytics = new ChainCutAnalytics(valuation, historyPolicy, policy);
         this.historyPolicy = historyPolicy;
     }
 

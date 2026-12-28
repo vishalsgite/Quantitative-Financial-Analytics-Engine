@@ -34,6 +34,11 @@ class ShadowFoundationTest {
     static final UUID CALL = UUID.fromString("00000000-0000-4000-8000-000000000201");
     static final UUID PUT = UUID.fromString("00000000-0000-4000-8000-000000000202");
     static final UUID OTHER = UUID.fromString("00000000-0000-4000-8000-000000000301");
+    // The broker compares record timestamps with host time. Bound disk by bytes and tear down every broker.
+    static String frozenRetention() {
+        return Long.toString(Math.max(0, System.currentTimeMillis() - START.toEpochMilli()) + java.time.Duration.ofDays(2).toMillis());
+    }
+
     static final ObjectMapper JSON = ShadowConfiguration.codec(new ObjectMapper().findAndRegisterModules());
     static final Instant START = Instant.parse("2026-12-10T04:15:00Z");
     static final LocalDate EXPIRY = LocalDate.parse("2026-12-29");

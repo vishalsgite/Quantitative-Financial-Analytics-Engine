@@ -53,4 +53,61 @@ class MarketDataHistoricalCandleClientTest {
         assertFalse(candles.getFirst().isValidRealTradedBar());
         server.verify();
     }
+
+    @Test
+    void tokenOnlyEvidenceCannotGrantAnalyticsAndQualifiedReadRequiresIndependentProof() throws Exception {
+        String fixture="""
+          [{"instrumentToken":123,"bucketStartTime":"2026-01-05T03:45:00Z","bucketEndTime":"2026-01-05T03:46:00Z",
+            "timeFrame":"ONE_MINUTE","open":100.0,"high":101.0,"low":99.0,"close":100.5,"volume":500,
+            "openInterest":0,"tickCount":1,"isClosed":true,"isSynthetic":false,"generatedAt":"2026-01-05T03:46:00Z"}]
+          """;
+        String[] row={fixture};
+        var server=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/api/v1/historical/candles/123", x->{
+         byte[] bytes=row[0].getBytes(java.nio.charset.StandardCharsets.UTF_8);
+         x.getResponseHeaders().set("Content-Type","application/json");
+         x.getResponseHeaders().set("X-MBDC-Candle-Scope","UNVERIFIED_V1");
+         x.sendResponseHeaders(200,bytes.length);x.getResponseBody().write(bytes);x.close();
+        });
+        var id = java.util.UUID.randomUUID();
+        var proof = java.util.UUID.randomUUID();
+        var header = new java.util.concurrent.atomic.AtomicReference<>("LOCAL_INVENTORY_V1");
+        server.createContext("/api/v1/historical/qualified-candle", x -> {
+            String envelope = """
+                {"coverage":"RECOVERED_ORIGINAL","availability":"AVAILABLE","alignment":"FULL",
+                "evidence":["%s"],"evidenceAt":"2026-01-05T03:46:01Z","eligibleCandle":%s}
+                """.formatted(proof,fixture.strip().substring(1,fixture.strip().length()-1));
+            byte[] bytes=envelope.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            x.getResponseHeaders().set("Content-Type","application/json");
+            x.getResponseHeaders().set("X-MBDC-Candle-Scope",header.get());
+            x.sendResponseHeaders(200,bytes.length);
+            x.getResponseBody().write(bytes);
+            x.close();
+        });
+        server.start();
+        try {
+            var client=new MarketDataHistoricalCandleClient("http://127.0.0.1:"+server.getAddress().getPort(),"",3000,5000);
+            var start=Instant.parse("2026-01-05T03:45:00Z");
+            var first=client.fetchCandles(123,start,start.plusSeconds(60),"1m").getFirst();
+            assertEquals(500,first.volume());
+            assertFalse(first.isSynthetic());
+            assertFalse(first.isValidRealTradedBar());
+            for(var invalid:java.util.List.of(fixture.replace("123","321"),fixture.replace("500,","null,"),
+                    fixture.replace("ONE_MINUTE","FIVE_MINUTE"),fixture.replace("500,","500.75,"))) {
+                row[0]=invalid;
+                org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () ->
+                        client.fetchCandles(123,start,start.plusSeconds(60),"1m"));
+            }
+            var known=start.plusSeconds(120);
+            var qualified=client.qualified(id,123,"1m",start,start.plusSeconds(60),known);
+            assertEquals(java.util.List.of(proof),qualified.receipts());
+            assertEquals(0L,qualified.candle().openInterest());
+            assertEquals("100.5",qualified.candle().close().toPlainString());
+            header.set("UNVERIFIED_V1");
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () ->
+                    client.qualified(id,123,"1m",start,start.plusSeconds(60),known));
+        } finally {
+            server.stop(0);
+        }
+    }
 }

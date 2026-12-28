@@ -1,0 +1,57 @@
+package com.qfae.ingestion.shadow;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.Duration;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.listener.KafkaMessageListenerContainer;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** Separate read-only consumer role. The broker ACL and the explicit topic grant are prerequisites. */
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnProperty(prefix = "qfae.evidence", name = "enabled", havingValue = "true")
+class ReferenceProjection {
+    private final String brokers;
+    private final Map<Integer,String> topics;
+    private final Duration budget;
+    private final SourceLedger inputs;
+    private final JdbcTemplate jdbc;
+    private final PlatformTransactionManager tx;
+
+    ReferenceProjection(@Value("${qfae.evidence.servers}") String brokers,
+                        @Value("${qfae.evidence.dhan-v1}") String ordinary,
+                        @Value("${qfae.evidence.dhan-v2}") String wide,
+                        @Value("${qfae.evidence.notice-v1}") String notices,
+                        @Value("${qfae.evidence.policy}") String policy,
+                        @Value("${qfae.shadow.projection-proof-budget:PT30S}") Duration budget,
+                        JdbcTemplate jdbc, ObjectMapper mapper, PlatformTransactionManager tx) {
+        for (String topic : Set.of(ordinary,wide,notices)) {
+            if (!topic.matches("[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,248}") || topic.startsWith("qfae-shadow")
+                    || topic.endsWith(".v2-chain") || topic.endsWith(".v2-contract"))
+                throw new IllegalArgumentException("Invalid evidence topic grant");
+        }
+        if (brokers.isBlank() || policy.isBlank()) throw new IllegalArgumentException("Missing evidence grant");
+        this.topics = Map.of(0,notices,1,ordinary,2,wide);
+        this.brokers = brokers;
+        this.jdbc = jdbc;
+        this.tx = tx;
+        this.budget = budget;
+        this.inputs = new SourceLedger(jdbc,mapper,policy);
+    }
+
+    private KafkaMessageListenerContainer<String,String> reader(int schema) {
+        return ShadowChainProjection.listener(topics.get(schema),brokers,
+                new ProjectionProof(brokers,jdbc,new TransactionTemplate(tx),budget),
+                r -> inputs.accept(schema,r));
+    }
+
+    @Bean KafkaMessageListenerContainer<String,String> noticeEvidence() { return reader(0); }
+    @Bean KafkaMessageListenerContainer<String,String> ordinaryEvidence() { return reader(1); }
+    @Bean KafkaMessageListenerContainer<String,String> wideEvidence() { return reader(2); }
+}

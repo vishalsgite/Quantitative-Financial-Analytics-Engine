@@ -59,7 +59,16 @@ class ShadowConfiguration {
                       List<RoutingPlan.Placement> placements, ReferenceSnapshot.Manifest references,
                       Map<String, String> topicIds, List<ChainCut.Automatic> autoCuts,
                       List<VolatilityCutWork.Policy> volatilityWindows, LiveIvHistory.Policy ivHistory,
-                      ScopedLiveUniverse liveScope) {}
+                      ScopedLiveUniverse liveScope, ChainCutAnalytics.Policy analytics) {
+        Deployment(String epoch, int partitions, BigDecimal strikeBucketWidth,
+                   List<RoutingPlan.Placement> placements, ReferenceSnapshot.Manifest references,
+                   Map<String, String> topicIds, List<ChainCut.Automatic> autoCuts,
+                   List<VolatilityCutWork.Policy> volatilityWindows, LiveIvHistory.Policy ivHistory,
+                   ScopedLiveUniverse liveScope) {
+            this(epoch, partitions, strikeBucketWidth, placements, references, topicIds, autoCuts,
+                    volatilityWindows, ivHistory, liveScope, null);
+        }
+    }
 
     static ObjectMapper codec(ObjectMapper base) {
         return base.copy()
@@ -116,9 +125,9 @@ class ShadowConfiguration {
         var topics = ShadowTopology.Topics.from(settings.namespace(), config.epoch());
         // Include state-shaping policies so inconsistent workers cannot share an active epoch.
         String fingerprint = MbdcObservationDecoder.digest(json.writeValueAsBytes(List.of(
-                "source-event-dedup-v3|candle-correction-lineage-v1", manifestDigest, settings.quoteHistory(), settings.dedupRetention().toMillis(),
+                "source-event-dedup-v3|candle-correction-lineage-v1|contract-clock-v2", manifestDigest, settings.quoteHistory(), settings.dedupRetention().toMillis(),
                 settings.sourceTopics().stream().sorted().toList())));
-        if (cutsEnabled) fingerprint = MbdcObservationDecoder.digest((fingerprint + "|chain-cuts-v7|" + causalEnabled
+        if (cutsEnabled) fingerprint = MbdcObservationDecoder.digest((fingerprint + "|chain-cuts-v9|" + causalEnabled
                 + "|" + CutIdentity.hash(solver.numericalPolicy()))
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (refreshEnabled) {
@@ -143,7 +152,8 @@ class ShadowConfiguration {
         var sourceTopics = settings.sourceTopics().toArray(String[]::new);
         var additional = cutsEnabled ? ShadowTopology.CutTopics.from(settings.namespace(), config.epoch()) : null;
         Topology topology = cutsEnabled ? builder.buildCuts(additional, new ChainCutCoordinator(new AlignedOptionValuation(solver),
-                        config.ivHistory() == null ? LiveIvHistory.DEFAULT : config.ivHistory()),
+                        config.ivHistory() == null ? LiveIvHistory.DEFAULT : config.ivHistory(),
+                        config.analytics() == null ? ChainCutAnalytics.Policy.defaults() : config.analytics()),
                 config.autoCuts() == null ? List.of() : config.autoCuts(),
                 volatility, causalEnabled, candleEvidenceEnabled, volatilityCertification, sourceTopics)
                 : builder.build(sourceTopics);
