@@ -1,0 +1,17 @@
+{
+  "resolvedSnapshotId": 101, "truncated": false,
+  "page": {
+    "page": 0, "size": 1, "totalElements": 1, "totalPages": 1,
+    "items": [{
+      "recordId": "row-1", "rollingSeriesId": "r2", "datasetCategory": "ATM_RELATIVE_ROLLING_OPTION",
+      "sourceProvider": "DHAN", "underlyingSecurityId": "13", "exchangeSegment": "NSE_FNO",
+      "instrumentType": "OPTIDX", "expiryFlag": "WEEK", "expiryCode": 1,
+      "strikeLabel": "ATM+1", "optionType": "CE", "intervalMinutes": 1,
+      "observationTime": "2026-01-02T03:45:00Z", "open": 99.05, "high": 112.10, "low": 88.00,
+      "close": 105.05, "volume": 4294967295, "openInterest": 0, "actualStrike": 25000.00,
+      "underlyingSpot": 24950.25, "impliedVolatility": 14.13256789,
+      "sourceJobId": "job-1", "sourceChunkId": "chunk-1",
+      "ingestedAt": "2026-01-03T04:00:00.000000001Z", "schemaVersion": 1
+    }]
+  }
+}

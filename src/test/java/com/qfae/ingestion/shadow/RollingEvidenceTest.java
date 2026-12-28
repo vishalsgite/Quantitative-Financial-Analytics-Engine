@@ -69,4 +69,36 @@ class RollingEvidenceTest {
             assertEquals(4,calls.get());
         } finally {server.stop(0);}
     }
+
+    @Test void nonNullRollingPageAndStableEvidenceDigest() throws Exception {
+        var from=Instant.parse("2026-01-02T03:45:00Z");
+        var request=new RollingEvidence.Request("r2","13","NSE_FNO","OPTIDX","WEEK",1,"ATM+1",Side.CE,
+                1,from,from.plusSeconds(60),1,1);
+        var bytes=java.nio.file.Files.readAllBytes(java.nio.file.Path.of("src/test/resources/mbdc/rolling-reference.json"));
+        var server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/api/v1/historical/rolling-options/data",e -> {
+            e.getResponseHeaders().add("Content-Type","application/json");
+            e.sendResponseHeaders(200,bytes.length);
+            try(var out=e.getResponseBody()){out.write(bytes);}
+        });
+        server.start();
+        try {
+            var client=new MarketDataHistoricalCandleClient("http://127.0.0.1:"+server.getAddress().getPort(),"",3000,5000);
+            var item=client.rolling(request).observations().getFirst();
+            assertEquals(101,item.snapshot());
+            assertEquals(4294967295L,item.volume());
+            assertEquals(0L,item.oi());
+            assertEquals(Instant.parse("2026-01-03T04:00:00.000000001Z"),item.ingested());
+            assertEquals(0,new BigDecimal("25000.00").compareTo(item.actualStrike()));
+            assertEquals(new BigDecimal("24950.25"),item.spot());
+            assertEquals(new BigDecimal("14.13256789"),item.vendorIv());
+            var expected=java.util.Map.of("open","99.05","high","112.10","low","88.00","close","105.05");
+            expected.forEach((name,value)->assertEquals(0,new BigDecimal(value).compareTo(item.row().required(name).decimalValue())));
+            assertFalse(item.analyticsEligible());
+            String original=item.digest();
+            ((com.fasterxml.jackson.databind.node.ObjectNode)item.row()).put("actualStrike",26000);
+            assertEquals(original,item.digest(),"a reader changed the evidence digest");
+            assertEquals(0,item.actualStrike().compareTo(item.row().required("actualStrike").decimalValue()));
+        } finally { server.stop(0); }
+    }
 }

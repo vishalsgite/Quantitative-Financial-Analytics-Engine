@@ -32,6 +32,11 @@ class ShadowConfiguration {
     @Value("${qfae.shadow.cut-evidence-limit:65536}")
     private int cutLimit=ShadowTopology.DEFAULT_CUT_LIMIT;
 
+    @Value("${qfae.shadow.pending-bytes-per-task:67108864}")
+    private long pendingBytes = ChainCutCoordinator.Budget.DEFAULT.pendingBytes();
+    @Value("${qfae.shadow.maintenance-rows:128}")
+    private int maintenanceRows = ChainCutCoordinator.Budget.DEFAULT.sweepRows();
+
     @ConfigurationProperties("qfae.shadow")
     record Settings(String bootstrapServers,
                     @DefaultValue("qfae-shadow") String namespace,
@@ -152,12 +157,16 @@ class ShadowConfiguration {
         }
         var builder = new ShadowTopology(json, references, routing, topics, Clock.systemUTC(), metrics,
                 fingerprint, settings.quoteHistory(), settings.dedupRetention());
-        if (cutsEnabled) builder.cutEvidenceLimit(cutLimit);
+        var budget = new ChainCutCoordinator.Budget(pendingBytes, maintenanceRows);
+        if (cutsEnabled) {
+            builder.cutEvidenceLimit(cutLimit);
+            builder.maintenanceBatch(budget.sweepRows());
+        }
         var sourceTopics = settings.sourceTopics().toArray(String[]::new);
         var additional = cutsEnabled ? ShadowTopology.CutTopics.from(settings.namespace(), config.epoch()) : null;
         Topology topology = cutsEnabled ? builder.buildCuts(additional, new ChainCutCoordinator(new AlignedOptionValuation(solver),
                         config.ivHistory() == null ? LiveIvHistory.DEFAULT : config.ivHistory(),
-                        config.analytics() == null ? ChainCutAnalytics.Policy.defaults() : config.analytics()),
+                        config.analytics() == null ? ChainCutAnalytics.Policy.defaults() : config.analytics(), budget),
                 config.autoCuts() == null ? List.of() : config.autoCuts(),
                 volatility, causalEnabled, candleEvidenceEnabled, volatilityCertification, sourceTopics)
                 : builder.build(sourceTopics);

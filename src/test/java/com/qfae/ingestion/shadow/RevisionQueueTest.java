@@ -171,7 +171,7 @@ class RevisionQueueTest {
             var db=new JdbcTemplate(new DriverManagerDataSource(test,"postgres",""));
             try (var files=Files.list(Path.of("src/main/resources/db/migration"))) {
                 for (var file:files.filter(p->p.getFileName().toString().matches(
-                        "V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25|26)__.*"))
+                        "V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25|26|27)__.*"))
                         .sorted(Comparator.comparingInt(p->Integer.parseInt(p.getFileName().toString().split("__")[0].substring(1)))).toList())
                     db.execute(Files.readString(file));
             }
@@ -182,6 +182,7 @@ class RevisionQueueTest {
             broker.afterPropertiesSet();
             String servers=broker.getBrokersAsString();
             execute(db,servers,test,dir,reader);
+            transitiveCalendar(db,servers);
             statusTimeline(db);
             realized(db);
             // The independent process gap still brackets the pre-halt market time.
@@ -370,6 +371,71 @@ class RevisionQueueTest {
         }
         assertEquals(18,total);
         assertEquals(17,distinct.size());
+    }
+
+    private static void transitiveCalendar(JdbcTemplate db, String servers) throws Exception {
+        db.execute("""
+            INSERT INTO shadow_result_target(target,family,original)
+            SELECT md5('node-'||i)::uuid, CASE WHEN i IN (4,5) THEN 'CONTRACT' ELSE 'CHAIN' END, '{}'::jsonb
+            FROM generate_series(1,6) i;
+            INSERT INTO shadow_result_parent(target,parent)
+            SELECT md5('node-'||child)::uuid, md5('node-'||parent)::uuid
+            FROM (VALUES (2,1),(3,2),(4,3),(4,1),(5,3)) edges(child,parent);
+            INSERT INTO shadow_dependency(target,canonical,segment,first_ns,last_ns)
+            SELECT md5('node-'||i)::uuid,md5('contract-'||i)::uuid,'NSE_FNO',
+                   shadow_ns('2026-12-08T04:00:00Z'), shadow_ns('2026-12-08T04:00:00Z')
+            FROM (VALUES (1),(6)) parents(i);
+            INSERT INTO shadow_input_evidence(event_key,stream_key,kind,available_at,captured_at,wire,evidence,canonical,body)
+            VALUES('cause','calendar/one','CALENDAR_REVISION','2026-12-08 05:00Z','2026-12-08 05:00Z','fixture','{}',
+                md5('contract-1')::uuid,
+                jsonb_build_object('kind','CALENDAR_REVISION','schedule',jsonb_build_object(
+                    'day','2026-12-08','canonical',md5('contract-1')::uuid,'known_at','2026-12-08T05:00:00.000000001Z')));
+            """);
+        long boundary = Instant.parse("2026-12-08T05:00:00Z").getEpochSecond();
+        assertEquals(List.of(1,2,3,4,5), db.queryForList("""
+                SELECT i FROM generate_series(1,6) i JOIN shadow_pending_revision p
+                  ON p.target=md5('node-'||i)::uuid WHERE p.notice_key='cause' ORDER BY i
+                """,Integer.class));
+        for (int n : List.of(0,1,2)) {
+            assertEquals(n>0, db.queryForObject("""
+                    SELECT shadow_dependency_withheld(md5('node-5')::uuid,?,?)
+                    """,Boolean.class,boundary,n));
+            assertEquals(n>0, db.queryForObject("""
+                    SELECT shadow_source_impacted(jsonb_build_object('eventId',md5('node-3')::uuid,
+                        'eventAt','2026-12-09T04:00:00Z'),?,?)
+                    """,Boolean.class,boundary,n));
+        }
+        var tp = new TopicPartition(TOPIC,0);
+        var expected = new HashSet<>(db.queryForList(
+                "SELECT md5('node-'||i)::uuid::text FROM generate_series(1,5) i",String.class));
+        try (var reader=new KafkaConsumer<>(Map.of("bootstrap.servers",servers,"isolation.level","read_committed",
+                     "enable.auto.commit",false),new StringDeserializer(),new StringDeserializer());
+             var writer=producer(servers)) {
+            reader.assign(List.of(tp));
+            reader.seek(tp,reader.endOffsets(Set.of(tp)).get(tp));
+            for (int i=0;i<5;i++) assertTrue(queue(db).calculate());
+            assertFalse(queue(db).calculate());
+            for (int i=0;i<5;i++) assertTrue(queue(db).seal(TOPIC));
+            for (int i=0;i<5;i++) assertTrue(queue(db).deliver((topic,k,v)->send(writer,k,v)));
+            assertFalse(queue(db).deliver((topic,k,v)->send(writer,k,v)));
+            var end=reader.endOffsets(Set.of(tp)).get(tp);
+            long limit=System.nanoTime()+Duration.ofSeconds(15).toNanos();
+            while (reader.position(tp)<end && System.nanoTime()<limit) {
+                for (var rec : reader.poll(Duration.ofMillis(250))) {
+                    var doc=JSON.readTree(rec.value());
+                    assertTrue(expected.remove(rec.key()));
+                    assertEquals(rec.key(),doc.path("predecessor").asText());
+                    assertEquals("WITHDRAWN",doc.path("status").asText());
+                    assertFalse(doc.path("liveEligible").asBoolean(true));
+                    assertEquals(rec.value(),db.queryForObject(
+                            "select wire from shadow_private_delivery where revision_id=?::uuid",
+                            String.class,doc.path("revisionId").asText()));
+                }
+            }
+        }
+        assertTrue(expected.isEmpty());
+        assertFalse(db.queryForObject(
+                "select shadow_dependency_withheld(md5('node-6')::uuid,?,2)",Boolean.class,boundary));
     }
 
     static KafkaProducer<String,String> producer(String servers) {

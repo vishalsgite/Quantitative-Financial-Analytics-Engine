@@ -34,6 +34,11 @@ import org.springframework.boot.actuate.health.Status;
 @EnabledIfSystemProperty(named = "qfae.shadow.load-test", matches = "true")
 class ShadowLoadTest {
     @TempDir Path state;
+    private static final boolean MOVING = Boolean.getBoolean("qfae.shadow.moving");
+
+    private static java.time.Instant market(int i) {
+        return java.time.Instant.parse("2026-12-10T04:15:02Z").plusMillis(MOVING ? 2L * (i / 2) : 0);
+    }
 
     @Test
     void pacedSpotFanoutReachesBothShards() throws Exception {
@@ -84,7 +89,11 @@ class ShadowLoadTest {
                 reader.seekToBeginning(partitions);
                 var events = prebuild(count);
                 long[] sentAt = new long[count];
-                long[] lastShardSeen = new long[count];
+                long[] planned = new long[count], economic = new long[count];
+                for (int i = 0; i < count; i++) {
+                    planned[i] = (long) i * 1_000_000_000L / rate;
+                    economic[i] = market(i).toEpochMilli();
+                }
                 int[] shardsSeen = new int[count];
                 var journalIds = new UUID[count];
                 var progressIds = new UUID[count];
@@ -114,17 +123,14 @@ class ShadowLoadTest {
                 long deadline = start + Duration.ofSeconds(90).toNanos()
                         + (long) count * 1_000_000_000L / rate;
                 // Preserve the original deadline verdict even if a later drain becomes complete.
-                boolean late = false;
+                var witness = new DeadlineWitness(count, deadline - start);
                 long observationEnd = deadline + Duration.ofSeconds(90).toNanos();
                 while (System.nanoTime() < observationEnd && (journals < count || committedShards < 2 * count)) {
-                    if (!late && System.nanoTime() >= deadline) {
-                        late = true;
-                        System.out.printf("SHADOW_DEADLINE journals=%d shards=%d complete=%d%n",
-                                journals, committedShards, completed);
-                    }
                     while (sent < count && System.nanoTime() >= start + (long) sent * 1_000_000_000L / rate) {
                         sentAt[sent] = System.nanoTime();
                         producer.send(new ProducerRecord<>(TICKS, 0, NOW.toEpochMilli(), SPOT.toString(), events.get(sent)));
+                        long submitted = System.nanoTime() - start;
+                        witness.record(sent, DeadlineWitness.Step.SUBMIT, submitted, submitted);
                         sent++;
                         highWater = Math.max(highWater,sent-completed);
                         if (sent == count) {
@@ -133,7 +139,9 @@ class ShadowLoadTest {
                             coordinatesAtLastSubmission = completed;
                         }
                     }
-                    for (var record : reader.poll(Duration.ofMillis(1))) {
+                    var poll = reader.poll(Duration.ofMillis(1));
+                    long arrived = System.nanoTime() - start;
+                    for (var record : poll) {
                         if (record.topic().equals(topics.journal())) {
                             var row = JSON.readValue(record.value(),ShadowTopology.JournalEntry.class).observation();
                             var src = row.source();
@@ -146,7 +154,14 @@ class ShadowLoadTest {
                             journalIds[at] = row.id();
                             assertThat(row.instrument().canonicalId()).isEqualTo(SPOT);
                             assertThat(((CanonicalObservation.Quote)row.body()).lastPrice()).isEqualByComparingTo("101.05");
+                            if (MOVING) {
+                                var body = (CanonicalObservation.Quote) row.body();
+                                assertThat(row.clocks().marketAt()).isEqualTo(market(at));
+                                assertThat(body.marketDepth().bids().getFirst().quantity()).isEqualTo(10 + at % 53);
+                                assertThat(body.totalVolume()).isEqualTo(1200L + at % 5000);
+                            }
                             journals++;
+                            witness.record(at, DeadlineWitness.Step.JOURNAL, arrived, System.nanoTime() - start);
                             journalBytes += record.serializedValueSize();
                             continue;
                         }
@@ -178,13 +193,22 @@ class ShadowLoadTest {
                                 completed++;
                             }
                             committedShards++;
-                            lastOutput = lastShardSeen[index] = observedAt;
+                            witness.record(index, shardsSeen[index] == 1 ? DeadlineWitness.Step.FIRST_ROUTE
+                                    : DeadlineWitness.Step.SECOND_ROUTE, arrived, System.nanoTime() - start);
+                            lastOutput = observedAt;
                         }
                     }
                     if (sent < count) {
                         LockSupport.parkNanos(100_000);
                     }
                 }
+                var snapshot = witness.snapshot();
+                boolean late = snapshot.complete() != count;
+                System.out.printf("SHADOW_DEADLINE journals=%d shards=%d complete=%d validated=%d polled=%d submitted=%d moving=%b%n",
+                        snapshot.journals(), snapshot.routes(), snapshot.pairs(), snapshot.complete(),
+                        snapshot.visible(), snapshot.submitted(), MOVING);
+                long[] offered = java.util.Arrays.stream(sentAt).map(t -> t - start).toArray();
+                witness.audit(System.getProperty("qfae.shadow.audit"), planned, offered, economic, outside, firstRoute);
                 assertThat(journals).isEqualTo(count);
                 assertThat(journalIds).doesNotContainNull().containsExactly(progressIds);
                 System.out.printf("SHADOW_INPUT identities=%d journal_at_last_submit=%d peak_pending_pairs=%d "
@@ -197,7 +221,8 @@ class ShadowLoadTest {
                 long sourceBytes = events.stream().mapToLong(value -> value.length).sum();
                 long[] latency = new long[count];
                 for (int i = 0; i < count; i++) {
-                    latency[i] = lastShardSeen[i] - sentAt[i];
+                    lastOutput = Math.max(lastOutput, start + witness.completion(i));
+                    latency[i] = witness.completion(i) - offered[i];
                 }
                 java.util.Arrays.sort(latency);
                 long cpu = ProcessHandle.current().info().totalCpuDuration().orElse(Duration.ZERO).toMillis() - cpuStart;
@@ -296,6 +321,16 @@ class ShadowLoadTest {
         var metadata = (ObjectNode) fixture.get("metadata");
         for (int i = 0; i < count; i++) {
             metadata.put("eventId", new UUID(0, i + 1L).toString());
+            if (MOVING) {
+                var stamp = market(i);
+                var p = (ObjectNode) fixture.get("payload");
+                metadata.put("timestamp", stamp.plusMillis(250).toString());
+                p.put("exchangeTimestamp", stamp.toString());
+                p.put("systemIngressTimestamp", stamp.plusMillis(100).toString());
+                p.put("lastTradedTimestamp", stamp.minusMillis(400).toString());
+                ((ObjectNode) p.at("/marketDepth/bids/0")).put("quantity", 10 + i % 53);
+                p.put("totalVolume", 1200 + i % 5000);
+            }
             events.add(JSON.writeValueAsBytes(fixture));
         }
         return events;

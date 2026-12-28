@@ -36,43 +36,98 @@ final class ShardQuoteStore {
         this.capacity = capacity;
     }
 
+    // This task is the only writer. Keep just the first ordered page of keys for
+    // the last instrument. On reassignment, a cache miss or an empty page, seek
+    // the restored store. The page never holds prices or decides eligibility.
+    private final java.util.TreeSet<String> page = new java.util.TreeSet<>();
+    private String owner;
+    private String sweepCursor;
+
+    private String oldest(String instrument, long count) {
+        if (!instrument.equals(owner) || page.isEmpty()) {
+            owner = instrument;
+            page.clear();
+            try (var rows = quotes.range(prefix(instrument), upperBound(instrument))) {
+                while (page.size() < capacity && rows.hasNext()) page.add(rows.next().key);
+            }
+            if (page.size() != Math.min(capacity, count)) {
+                throw new IllegalStateException("Quote history count disagrees with stored observations");
+            }
+        }
+        return page.first();
+    }
+
+    private void add(String instrument, long count, String row, byte[] routed) {
+        quotes.put(row, routed);
+        if (instrument.equals(owner) && !page.isEmpty()
+                && (page.size() == count || row.compareTo(page.last()) < 0)) {
+            page.add(row);
+            if (page.size() > capacity) page.pollLast();
+        }
+    }
+
+    private void evict(String key) {
+        quotes.delete(key);
+        page.remove(key);
+    }
+
+    private long retire(String instrument, long count, String fence, int budget) {
+        long original = count;
+        while (count > capacity && budget-- > 0) {
+            String first = oldest(instrument, count);
+            if (first.compareTo(fence) >= 0) break;
+            evict(first);
+            count--;
+        }
+        if (original != count) counts.put(instrument, count);
+        return count;
+    }
+
+    // Bounded, fair maintenance also visits instruments which have gone quiet.
+    void sweep(int budget) {
+        if (protection == null) return;
+        var selected = new ArrayList<String>();
+        try (var it = counts.range(sweepCursor, null)) {
+            while (selected.size() < budget && it.hasNext()) {
+                String key = it.next().key;
+                if (!key.equals(sweepCursor)) selected.add(key);
+            }
+        }
+        String cutoff = timeKey(clock.instant().minus(protection));
+        for (String key : selected) {
+            sweepCursor = key;
+            long count = counts.get(key);
+            long retained = retire(key, count, prefix(key) + cutoff, budget);
+            budget -= Math.max(1, Math.toIntExact(count - retained));
+            if (budget <= 0) return;
+        }
+        sweepCursor = null;
+    }
+
     Reason put(String instrument, CanonicalObservation observation, byte[] routed) {
         String row = prefix(instrument) + orderKey(observation);
-        if (quotes.get(row) != null) {
-            return Reason.DUPLICATE;
-        }
-        Long count = counts.get(instrument);
-        if (count == null || count < capacity) {
-            quotes.put(row, routed);
-            counts.put(instrument, count == null ? 1L : count + 1);
+        if (quotes.get(row) != null) return Reason.DUPLICATE;
+        Long stored = counts.get(instrument);
+        long count = stored == null ? 0 : stored;
+        if (count < capacity) {
+            add(instrument, count, row, routed);
+            counts.put(instrument, count + 1);
             return Reason.ACCEPTED;
         }
-        String oldest;
-        try (var rows = quotes.range(prefix(instrument), upperBound(instrument))) {
-            if (!rows.hasNext()) {
-                throw new IllegalStateException("Quote history count has no stored observations");
-            }
-            oldest = rows.next().key;
+        String fence = protection == null ? null : prefix(instrument) + timeKey(clock.instant().minus(protection));
+        if (fence != null) count = retire(instrument, count, fence, capacity);
+        String first = oldest(instrument, count);
+        // Unexpired evidence may still be needed by a queued, earlier cut.
+        if (fence != null && first.compareTo(fence) >= 0 && row.compareTo(fence) >= 0) {
+            if (count >= limit) throw new IllegalStateException("Unexpired quote evidence reached the configured limit");
+            add(instrument, count, row, routed);
+            counts.put(instrument, count + 1);
+            return Reason.ACCEPTED;
         }
-        // A future market observation is not a substitute at an earlier cut.
-        // Extend the ordered RocksDB range only for still-admissible cut work.
-        // At the hard bound fail the Streams transaction before its input can
-        // advance. Replaying the input after expiry can only yield a late cut.
-        if (protection!=null) {
-            String fence=prefix(instrument)+timeKey(clock.instant().minus(protection));
-            if (oldest.compareTo(fence)>=0 && row.compareTo(fence)>=0) {
-                if (count>=limit) throw new IllegalStateException("Unexpired quote evidence reached the configured limit");
-                quotes.put(row,routed);
-                counts.put(instrument,count+1);
-                return Reason.ACCEPTED;
-            }
-        }
-        if (row.compareTo(oldest) > 0) {
-            quotes.put(row, routed);
-            quotes.delete(oldest);
-            return Reason.RETAINED_WITH_EVICTION;
-        }
-        return Reason.OUTSIDE_QUOTE_HISTORY;
+        if (row.compareTo(first) <= 0) return Reason.OUTSIDE_QUOTE_HISTORY;
+        evict(first);
+        add(instrument, count - 1, row, routed);
+        return Reason.RETAINED_WITH_EVICTION;
     }
 
     static ShardHistory readHistory(ReadOnlyKeyValueStore<String, byte[]> store, String instrument, ObjectMapper json) {

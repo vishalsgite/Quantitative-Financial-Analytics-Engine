@@ -97,6 +97,11 @@ final class ShadowTopology {
     static final int DEFAULT_CUT_LIMIT = 65_536;
     private int cutLimit = DEFAULT_CUT_LIMIT;
     private Duration protection;
+    private int maintenanceBatch = ChainCutCoordinator.Budget.DEFAULT.sweepRows();
+
+    void maintenanceBatch(int size) {
+        maintenanceBatch = size;
+    }
 
     void cutEvidenceLimit(int limit) {
         if (limit < history) throw new IllegalArgumentException("Insufficient cut evidence limit");
@@ -437,11 +442,11 @@ final class ShadowTopology {
             if (!source.eventId().toString().equals(record.key())) {
                 throw new IllegalStateException("Journal record is not keyed by source event UUID");
             }
-            Reason decision = apply(observation, record.timestamp());
+            Reason decision = apply(observation, record.timestamp(), record.value());
             progress("", original, original, observation.id(), decision, record.timestamp());
         }
 
-        private Reason apply(CanonicalObservation observation, long ts) {
+        private Reason apply(CanonicalObservation observation, long ts, byte[] journal) {
             String key = observation.source().eventId().toString();
             var clocks = observation.clocks();
             String content = MbdcObservationDecoder.digest(encode(java.util.Arrays.asList(observation.instrument(),
@@ -466,8 +471,10 @@ final class ShadowTopology {
                 }
                 route(List.of(shard), observation, null, ts);
             } else {
-                send("context-sink-v1", observation.instrument().underlyingId().toString(),
-                        new JournalEntry(1, fingerprint, observation), ts);
+                // The journal passed key, schema, epoch, identity and eligibility checks.
+                // Only repartition the immutable record. Do not encode the same body again.
+                context().forward(new Record<>(observation.instrument().underlyingId().toString(), journal, ts),
+                        "context-sink-v1");
             }
             return Reason.ACCEPTED;
         }
@@ -543,6 +550,10 @@ final class ShadowTopology {
             super.init(context);
             quotes = new ShardQuoteStore(context.getStateStore(TIMELINES), context.getStateStore(QUOTE_COUNTS),
                     history,Math.max(history,cutLimit),clock,protection);
+            if (protection != null) {
+                context.schedule(Duration.ofSeconds(1), org.apache.kafka.streams.processor.PunctuationType.WALL_CLOCK_TIME,
+                        ignored -> quotes.sweep(maintenanceBatch));
+            }
             candles = context.getStateStore(CANDLES);
             if (dailyWindows) {
                 dailyCandles = context.getStateStore(DAILY_CANDLES);

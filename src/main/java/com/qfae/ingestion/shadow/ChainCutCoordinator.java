@@ -27,7 +27,19 @@ final class ChainCutCoordinator {
     static final String PRIOR = "prior-chain-valuation-v1";
     static final String REVISIONS = "live-chain-revision-heads-v2";
     static final String REFERENCE_REVISION_HEADER = "qfae-reference-revision-v1";
-    private static final int MAX_ACTIVE = 16;
+    /** Per task. Payload bytes include UTF-8 UUID keys, not RocksDB/replication overhead. */
+    record Budget(long pendingBytes, int sweepRows) {
+        static final Budget DEFAULT = new Budget(64L << 20, 128);
+
+        Budget {
+            if (pendingBytes < (1L << 20) || pendingBytes > (1L << 34)
+                    || sweepRows < 1 || sweepRows > 4096) {
+                throw new IllegalArgumentException("Invalid shadow pending byte or sweep budget");
+            }
+        }
+    }
+
+    private final Budget budget;
     private static final int MAX_RETAINED_REPLACEMENTS = 32;
     private static final int MAX_REPLAY_BYTES = 256 * 1024;
     private final ChainCutAnalytics analytics;
@@ -44,6 +56,12 @@ final class ChainCutCoordinator {
     ChainCutAnalytics.Policy policy() { return analytics.policy(); }
 
     ChainCutCoordinator(AlignedOptionValuation valuation, LiveIvHistory.Policy historyPolicy, ChainCutAnalytics.Policy policy) {
+        this(valuation, historyPolicy, policy, Budget.DEFAULT);
+    }
+
+    ChainCutCoordinator(AlignedOptionValuation valuation, LiveIvHistory.Policy historyPolicy,
+                        ChainCutAnalytics.Policy policy, Budget budget) {
+        this.budget = budget;
         analytics = new ChainCutAnalytics(valuation, historyPolicy, policy);
         this.historyPolicy = historyPolicy;
     }
@@ -120,7 +138,7 @@ final class ChainCutCoordinator {
     ContextualProcessor<String, byte[], String, byte[]> worker(ObjectMapper json, Clock clock, MeterRegistry metrics,
                                                                String outputTopic, String contractTopic) {
         return new ContextualProcessor<>() {
-            private KeyValueStore<String, byte[]> pending;
+            private PendingWork pending;
             private WindowStore<String, byte[]> finished;
             private KeyValueStore<String, byte[]> prior;
             private WindowStore<String, byte[]> revisions;
@@ -130,7 +148,7 @@ final class ChainCutCoordinator {
             @Override
             public void init(ProcessorContext<String, byte[]> context) {
                 super.init(context);
-                pending = context.getStateStore(PENDING);
+                pending = new PendingWork(context.getStateStore(PENDING), budget);
                 finished = context.getStateStore(FINISHED);
                 prior = context.getStateStore(PRIOR);
                 revisions = context.getStateStore(REVISIONS);
@@ -170,18 +188,13 @@ final class ChainCutCoordinator {
                 if (finished.fetch(key, window) != null) return;
                 byte[] stored = pending.get(key);
                 if (cut.revisionAuthority() != null && (part.requiredRoutes().isEmpty()
-                        || (stored == null && (clock.instant().isAfter(cut.deadline()) || atCapacity())))) {
+                        || (stored == null && clock.instant().isAfter(cut.deadline())))) {
                     publish(key, new Pending(cut, List.of(), part.expectedContracts(), new TreeMap<>(), false,
                             part.expectedCalls()), clock.millis());
                     return;
                 }
                 if (stored == null && clock.instant().isAfter(cut.deadline())) {
                     lifecycle(cut, "EXPIRED", "WORK_DEADLINE", record.timestamp());
-                    finished.put(key, new byte[]{1}, window);
-                    return;
-                }
-                if (stored == null && atCapacity()) {
-                    lifecycle(cut, "REJECTED", "WORK_CAPACITY", record.timestamp());
                     finished.put(key, new byte[]{1}, window);
                     return;
                 }
@@ -214,7 +227,7 @@ final class ChainCutCoordinator {
                 if (conflict || captures.size() == next.expected().size() || clock.instant().isAfter(cut.deadline())) {
                     publish(key, next, clock.millis());
                 } else {
-                    pending.put(key, encode(next));
+                    pending.put(key, encode(next), stored);
                     if (stored == null) lifecycle(cut, "ACCEPTED", "WAITING_FOR_SHARDS", record.timestamp());
                 }
             }
@@ -228,26 +241,15 @@ final class ChainCutCoordinator {
                 metrics.counter("qfae.shadow.cut.work.lifecycle", "disposition", disposition).increment();
             }
 
-            private boolean atCapacity() {
-                try (var entries = pending.all()) {
-                    int count = 0;
-                    while (entries.hasNext() && count < MAX_ACTIVE) {
-                        entries.next();
-                        count++;
-                    }
-                    return count == MAX_ACTIVE;
-                }
-            }
-
             private void expire(long now) {
-                var expired = new ArrayList<Pending>();
-                try (var entries = pending.all()) {
-                    while (entries.hasNext()) {
-                        var active = decode(entries.next().value, Pending.class);
-                        if (clock.instant().isAfter(active.cut().deadline())) expired.add(active);
-                    }
+                // No bulk materialization. Registration, partial capture, publication and
+                // deletion share the input task's EOS transaction and existing changelog.
+                for (var key : pending.nextPage()) {
+                    var stored = pending.get(key);
+                    if (stored == null) continue;
+                    var active = decode(stored, Pending.class);
+                    if (clock.instant().isAfter(active.cut().deadline())) publish(key, active, now);
                 }
-                for (Pending active : expired) publish(active.cut().id().toString(), active, now);
             }
 
             private void sweepIvHistory(long now) {

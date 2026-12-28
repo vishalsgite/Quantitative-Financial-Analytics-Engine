@@ -31,6 +31,13 @@ public final class RollingEvidence {
     public record Observation(String recordId, String series, long snapshot, String underlying, String segment,
                               String instrument, Side side, Instant market, Instant until, Instant ingested, Instant received,
                               BigDecimal actualStrike, BigDecimal spot, BigDecimal vendorIv, Long volume, Long oi, JsonNode row) {
+        public Observation {
+            // The archived row and the typed values must remain a single snapshot.
+            row = row.deepCopy();
+        }
+
+        @Override public JsonNode row() { return row.deepCopy(); }
+
         public String digest() { return CutIdentity.hash("rolling-v1",snapshot,row); }
 
         public Binding associate(ReferenceSnapshot reference, Mapping mapping, Instant knowledge) {
@@ -83,7 +90,7 @@ public final class RollingEvidence {
             observations.add(new Observation(text(r,"recordId"),q.series,snapshot,q.underlying,q.segment,q.instrument,q.side,
                     market,until,ingested,receipt,value(r,"actualStrike"),value(r,"underlyingSpot"),value(r,"impliedVolatility"),
                     r.hasNonNull("volume")?integer(r.get("volume")):null,
-                    r.hasNonNull("openInterest")?integer(r.get("openInterest")):null,r.deepCopy()));
+                    r.hasNonNull("openInterest")?integer(r.get("openInterest")):null,r));
         }
         return new Page(snapshot,total,List.copyOf(observations));
     }

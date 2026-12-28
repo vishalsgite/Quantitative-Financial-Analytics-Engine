@@ -32,6 +32,9 @@ final class ProjectionArchive {
     private final Path location;
     private final String pin;
     private final String epoch;
+    // Bounded by this deployment's one pinned manifest. Only remember a
+    // successful complete fold. Never memoize file availability or its digest.
+    private final java.util.Set<Segment> folded = java.util.concurrent.ConcurrentHashMap.newKeySet();
     static final ProjectionArchive NONE=new ProjectionArchive("","","");
 
     ProjectionArchive(@Value("${qfae.archive.manifest:}") String manifest,
@@ -70,8 +73,20 @@ final class ProjectionArchive {
                         && segment.file.matches("[A-Za-z0-9_-]+[.]ndjson"));
                 Path path=location.resolveSibling(segment.file);
                 check(Files.isRegularFile(path,java.nio.file.LinkOption.NOFOLLOW_LINKS));
+                if (folded.contains(segment)) {
+                    // A reassignment in this JVM can skip parsing the same bytes.
+                    // Re-open and re-hash the full segment even if size and mtime match.
+                    try (var stream=new java.security.DigestInputStream(
+                            Files.newInputStream(path,java.nio.file.LinkOption.NOFOLLOW_LINKS),digest)) {
+                        stream.transferTo(java.io.OutputStream.nullOutputStream());
+                    }
+                    check(HexFormat.of().formatHex(digest.digest()).equals(segment.sha256));
+                    hash=segment.terminal;
+                    next=segment.until;
+                    continue;
+                }
                 long count=0;
-                try (var stream=new java.security.DigestInputStream(Files.newInputStream(path),digest);
+                try (var stream=new java.security.DigestInputStream(Files.newInputStream(path,java.nio.file.LinkOption.NOFOLLOW_LINKS),digest);
                      var reader=new java.io.BufferedReader(new java.io.InputStreamReader(stream,
                              java.nio.charset.StandardCharsets.UTF_8.newDecoder()))) {
                     for(String line;(line=reader.readLine())!=null;) {
@@ -86,6 +101,7 @@ final class ProjectionArchive {
                 // permit a checkpoint immediately after a witnessed application record.
                 check(next==segment.until && count>0 && count==segment.records && hash.equals(segment.terminal)
                         && HexFormat.of().formatHex(digest.digest()).equals(segment.sha256));
+                folded.add(segment);
             }
             check(next==start);
             return new Prefix(next,hash);
