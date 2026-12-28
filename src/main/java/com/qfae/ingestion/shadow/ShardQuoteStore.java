@@ -7,12 +7,17 @@ import java.time.Instant;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.TreeSet;
 import org.apache.kafka.streams.state.KeyValueStore;
 import org.apache.kafka.streams.state.ReadOnlyKeyValueStore;
 
 /** Ordered per-observation rows, with one bounded count per shard-local instrument. */
 final class ShardQuoteStore {
     private static final HexFormat HEX = HexFormat.of();
+    static final int DEFAULT_INDEX_PAGES = 16;
+    private final int pageLimit;
+    private final LinkedHashMap<String, TreeSet<String>> pages = new LinkedHashMap<>(16, 0.75f, true);
 
     private final KeyValueStore<String, byte[]> quotes;
     private final KeyValueStore<String, Long> counts;
@@ -27,6 +32,17 @@ final class ShardQuoteStore {
 
     ShardQuoteStore(KeyValueStore<String,byte[]> quotes, KeyValueStore<String,Long> counts,
                     int capacity,int limit,java.time.Clock clock,Duration protection) {
+        this(quotes,counts,capacity,limit,clock,protection,DEFAULT_INDEX_PAGES);
+    }
+
+    static int validatePages(int pages) {
+        if (pages < 1 || pages > 1024) throw new IllegalArgumentException("Quote index pages must be in [1,1024]");
+        return pages;
+    }
+
+    ShardQuoteStore(KeyValueStore<String,byte[]> quotes, KeyValueStore<String,Long> counts,
+                    int capacity,int limit,java.time.Clock clock,Duration protection,int pageLimit) {
+        this.pageLimit=validatePages(pageLimit);
         if (limit<capacity) throw new IllegalArgumentException("Quote limit below hot history");
         this.limit=limit;
         this.clock=clock;
@@ -36,17 +52,19 @@ final class ShardQuoteStore {
         this.capacity = capacity;
     }
 
-    // This task is the only writer. Keep just the first ordered page of keys for
-    // the last instrument. On reassignment, a cache miss or an empty page, seek
-    // the restored store. The page never holds prices or decides eligibility.
-    private final java.util.TreeSet<String> page = new java.util.TreeSet<>();
-    private String owner;
+    // This task is the only writer. Index just the first ordered keys for
+    // recently used instruments. On reassignment, eviction or an empty page
+    // seek the restored store. No page holds prices or decides eligibility.
     private String sweepCursor;
 
     private String oldest(String instrument, long count) {
-        if (!instrument.equals(owner) || page.isEmpty()) {
-            owner = instrument;
-            page.clear();
+        var page = pages.get(instrument);
+        if (page == null) {
+            if (pages.size() == pageLimit) pages.pollFirstEntry();
+            page = new TreeSet<>();
+            pages.put(instrument, page);
+        }
+        if (page.isEmpty()) {
             try (var rows = quotes.range(prefix(instrument), upperBound(instrument))) {
                 while (page.size() < capacity && rows.hasNext()) page.add(rows.next().key);
             }
@@ -59,16 +77,17 @@ final class ShardQuoteStore {
 
     private void add(String instrument, long count, String row, byte[] routed) {
         quotes.put(row, routed);
-        if (instrument.equals(owner) && !page.isEmpty()
+        var page = pages.get(instrument);
+        if (page != null && !page.isEmpty()
                 && (page.size() == count || row.compareTo(page.last()) < 0)) {
             page.add(row);
             if (page.size() > capacity) page.pollLast();
         }
     }
 
-    private void evict(String key) {
+    private void evict(String instrument, String key) {
         quotes.delete(key);
-        page.remove(key);
+        pages.get(instrument).remove(key);
     }
 
     private long retire(String instrument, long count, String fence, int budget) {
@@ -76,7 +95,7 @@ final class ShardQuoteStore {
         while (count > capacity && budget-- > 0) {
             String first = oldest(instrument, count);
             if (first.compareTo(fence) >= 0) break;
-            evict(first);
+            evict(instrument, first);
             count--;
         }
         if (original != count) counts.put(instrument, count);
@@ -125,7 +144,7 @@ final class ShardQuoteStore {
             return Reason.ACCEPTED;
         }
         if (row.compareTo(first) <= 0) return Reason.OUTSIDE_QUOTE_HISTORY;
-        evict(first);
+        evict(instrument, first);
         add(instrument, count - 1, row, routed);
         return Reason.RETAINED_WITH_EVICTION;
     }

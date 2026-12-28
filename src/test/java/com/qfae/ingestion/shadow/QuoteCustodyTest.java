@@ -37,6 +37,57 @@ class QuoteCustodyTest {
                 new Quality(true,Reason.ACCEPTED,true,"fixture",false),null);
     }
 
+    @Test void alternatingSymbolsDoNotScanAnEntireProtectedPagePerInput() {
+        try (var driver = driver()) {
+            KeyValueStore<String, byte[]> disk = driver.getKeyValueStore(ShadowTopology.TIMELINES);
+            @SuppressWarnings("unchecked")
+            KeyValueStore<String, byte[]> rows = org.mockito.Mockito.mock(KeyValueStore.class,
+                    org.mockito.AdditionalAnswers.delegatesTo(disk));
+            KeyValueStore<String, Long> counts = driver.getKeyValueStore(ShadowTopology.QUOTE_COUNTS);
+            var store = new ShardQuoteStore(rows, counts, 32, 256,
+                    Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMinutes(5));
+            var symbols = java.util.List.of("ce", "pe", "future");
+            for (int n = 0; n < 256; n++) {
+                for (String key : symbols) {
+                    var event = quote(n, NOW.minusSeconds(n % 60));
+                    assertThat(store.put(key, event, new byte[]{(byte) n})).isEqualTo(Reason.ACCEPTED);
+                }
+            }
+            for (var symbol : symbols) assertThat(counts.get(symbol)).isEqualTo(256L);
+            org.mockito.Mockito.verify(rows, org.mockito.Mockito.times(3))
+                    .range(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+        }
+    }
+
+    @Test void evictedIndexPagesAndTaskRestorationLeaveExactlyTheSameOrderedRows() {
+        assertThatThrownBy(() -> ShardQuoteStore.validatePages(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ShardQuoteStore.validatePages(1025)).isInstanceOf(IllegalArgumentException.class);
+        try (var driver = driver()) {
+            KeyValueStore<String, byte[]> rows = driver.getKeyValueStore(ShadowTopology.TIMELINES);
+            KeyValueStore<String, Long> counts = driver.getKeyValueStore(ShadowTopology.QUOTE_COUNTS);
+            var order = new java.util.ArrayList<Integer>();
+            for (int i=0; i<160; i++) order.add(i);
+            java.util.Collections.shuffle(order, new java.util.Random(12147));
+            var keys = java.util.List.of("ce", "pe", "future");
+            for (var half : java.util.List.of(order.subList(0,80), order.subList(80,160))) {
+                var store = new ShardQuoteStore(rows, counts, 32, 32, null, null, 2);
+                for (int i : half) {
+                    for (String key : keys) {
+                        int rank = key.equals("pe") ? 159 - i : i;
+                        store.put(key, quote(rank, NOW.plusSeconds(rank / 2)), new byte[]{(byte) rank});
+                    }
+                }
+            }
+            for (String key : keys) {
+                assertThat(counts.get(key)).isEqualTo(32L);
+                try (var it = rows.range(key+"/",key+"0")) {
+                    for (int i=128; i<160; i++) assertThat(it.next().value).containsExactly((byte)i);
+                    assertThat(it.hasNext()).isFalse();
+                }
+            }
+        }
+    }
+
     @Test void protectedSurplusRetiresWithoutConsumingTheNextSessionBudget() {
         try (var driver = driver()) {
             KeyValueStore<String, byte[]> rows = driver.getKeyValueStore(ShadowTopology.TIMELINES);

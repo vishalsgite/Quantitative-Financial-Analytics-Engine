@@ -34,6 +34,8 @@ class ShadowConfiguration {
 
     @Value("${qfae.shadow.pending-bytes-per-task:67108864}")
     private long pendingBytes = ChainCutCoordinator.Budget.DEFAULT.pendingBytes();
+    @Value("${qfae.shadow.quote-index-pages:" + ShardQuoteStore.DEFAULT_INDEX_PAGES + "}")
+    private int quoteIndexPages = ShardQuoteStore.DEFAULT_INDEX_PAGES;
     @Value("${qfae.shadow.maintenance-rows:128}")
     private int maintenanceRows = ChainCutCoordinator.Budget.DEFAULT.sweepRows();
 
@@ -157,6 +159,7 @@ class ShadowConfiguration {
         }
         var builder = new ShadowTopology(json, references, routing, topics, Clock.systemUTC(), metrics,
                 fingerprint, settings.quoteHistory(), settings.dedupRetention());
+        builder.quoteIndexPages(quoteIndexPages);
         var budget = new ChainCutCoordinator.Budget(pendingBytes, maintenanceRows);
         if (cutsEnabled) {
             builder.cutEvidenceLimit(cutLimit);

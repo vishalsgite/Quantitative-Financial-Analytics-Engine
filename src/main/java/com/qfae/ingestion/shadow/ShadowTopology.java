@@ -99,6 +99,12 @@ final class ShadowTopology {
     private Duration protection;
     private int maintenanceBatch = ChainCutCoordinator.Budget.DEFAULT.sweepRows();
 
+    private int quoteIndexPages = ShardQuoteStore.DEFAULT_INDEX_PAGES;
+
+    void quoteIndexPages(int pages) {
+        quoteIndexPages = ShardQuoteStore.validatePages(pages);
+    }
+
     void maintenanceBatch(int size) {
         maintenanceBatch = size;
     }
@@ -549,7 +555,7 @@ final class ShadowTopology {
         public void init(ProcessorContext<String, byte[]> context) {
             super.init(context);
             quotes = new ShardQuoteStore(context.getStateStore(TIMELINES), context.getStateStore(QUOTE_COUNTS),
-                    history,Math.max(history,cutLimit),clock,protection);
+                    history,Math.max(history,cutLimit),clock,protection,quoteIndexPages);
             if (protection != null) {
                 context.schedule(Duration.ofSeconds(1), org.apache.kafka.streams.processor.PunctuationType.WALL_CLOCK_TIME,
                         ignored -> quotes.sweep(maintenanceBatch));
