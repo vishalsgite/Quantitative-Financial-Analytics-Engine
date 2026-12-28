@@ -35,6 +35,7 @@ import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
@@ -55,8 +56,9 @@ class CausalCutControl {
     private static final String PROGRESS_HINT_HEADER = "qfae-automatic-progress-hint-v1";
     @Bean
     Admission causalCutAdmission(ShadowRuntime runtime, ObjectMapper mapper, MeterRegistry metrics,
-                                 ObjectProvider<ShadowReferenceRefresh> referenceRefresh) {
-        return new Admission(runtime, ShadowConfiguration.codec(mapper), metrics, referenceRefresh.getIfAvailable());
+                                 ObjectProvider<ShadowReferenceRefresh> referenceRefresh,
+                                 @Value("${qfae.shadow.proof-fetch-wait-ms:75}") int fetchWaitMs) {
+        return new Admission(runtime, ShadowConfiguration.codec(mapper), metrics, referenceRefresh.getIfAvailable(), fetchWaitMs);
     }
 
     @Bean
@@ -107,10 +109,22 @@ class CausalCutControl {
         private record Request(ConsumerRecord<String, byte[]> record, ChainCut original, ChainCut bound) {}
 
         Admission(ShadowRuntime runtime, ObjectMapper json, MeterRegistry metrics) {
-            this(runtime, json, metrics, null);
+            this(runtime, json, metrics, null, BrokerCutAttestor.PROOF_POLL_MS);
         }
 
-        Admission(ShadowRuntime runtime, ObjectMapper json, MeterRegistry metrics, ShadowReferenceRefresh referenceRefresh) {
+        // After a seek, an outstanding empty fetch can delay the next proof even when its
+        // partition already has data. Bound that wait to the existing tail/gap poll interval.
+        static Map<String, Object> proofReaderConfig(String brokers, int fetchWaitMs) {
+            if (fetchWaitMs <= 0 || fetchWaitMs > BrokerCutAttestor.PROOF_POLL_MS) {
+                throw new IllegalArgumentException("proof-fetch-wait-ms must be positive and within the proof poll interval");
+            }
+            return Map.of("bootstrap.servers", brokers, "isolation.level", "read_committed",
+                    "enable.auto.commit", false, "auto.offset.reset", "none", "max.poll.records", 64,
+                    "fetch.max.wait.ms", fetchWaitMs, "fetch.max.bytes", 262144, "max.partition.fetch.bytes", 131072);
+        }
+
+        Admission(ShadowRuntime runtime, ObjectMapper json, MeterRegistry metrics,
+                  ShadowReferenceRefresh referenceRefresh, int fetchWaitMs) {
             this.runtime = runtime;
             this.json = json;
             this.metrics = metrics;
@@ -121,11 +135,10 @@ class CausalCutControl {
             String epoch = runtime.plan().epoch();
             topics = ShadowTopology.CutTopics.from(settings.namespace(), epoch);
             String brokers = settings.bootstrapServers();
+            var readerConfig = proofReaderConfig(brokers, fetchWaitMs);
             admin = Admin.create(Map.of("bootstrap.servers", brokers,
                     "request.timeout.ms", 2000, "default.api.timeout.ms", 2000));
-            reader = new KafkaConsumer<>(Map.of("bootstrap.servers", brokers, "isolation.level", "read_committed",
-                    "enable.auto.commit", false, "auto.offset.reset", "none", "max.poll.records", 64,
-                    "fetch.max.bytes", 262144, "max.partition.fetch.bytes", 131072),
+            reader = new KafkaConsumer<>(readerConfig,
                     new ByteArrayDeserializer(), new ByteArrayDeserializer());
             producerConfig = Map.of("bootstrap.servers", brokers, "acks", "all", "enable.idempotence", true,
                     "transactional.id", settings.namespace() + "-cut-admission-" + UUID.randomUUID(),

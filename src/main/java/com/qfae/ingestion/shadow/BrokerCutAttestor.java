@@ -24,6 +24,7 @@ import org.apache.kafka.common.KafkaFuture;
 /** Bounded control-plane reader. Sequential committed fences compose across the existing EOS stages. */
 final class BrokerCutAttestor {
     static final int MAX_PROOF_PARTITIONS = 128;
+    static final int PROOF_POLL_MS = 75;
     private static final Duration BROKER_DEADLINE = Duration.ofSeconds(2);
     private final String group;
     private final Map<String, String> topicIds;
@@ -281,7 +282,7 @@ final class BrokerCutAttestor {
         }
         var remaining = new ArrayList<>(brokerFences);
         while (!remaining.isEmpty() && budget.remainingNanos() > 0) {
-            var records = reader.poll(budget.limit(Duration.ofMillis(75)));
+            var records = reader.poll(budget.limit(Duration.ofMillis(PROOF_POLL_MS)));
             var finished = new ArrayList<CausalPrefix.Fence>();
             for (var fence : remaining) {
                 var partition = fence.coordinate();
@@ -350,7 +351,7 @@ final class BrokerCutAttestor {
                 reader.assign(probe);
                 reader.resume(probe);
                 for (var partition : probe) reader.seek(partition, lastProbe.get(partition));
-                var pending = timed("visible_gap_poll", () -> reader.poll(budget.limit(Duration.ofMillis(75))));
+                var pending = timed("visible_gap_poll", () -> reader.poll(budget.limit(Duration.ofMillis(PROOF_POLL_MS))));
                 for (var partition : probe) {
                     long target = ends.get(partition).offset();
                     // A visible record before the stable boundary still needs committed processor progress.

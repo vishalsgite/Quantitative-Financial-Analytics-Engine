@@ -31,6 +31,21 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class BrokerCutAttestorTest {
+    @Test
+    void quietTailFetchCannotOutliveProofPollOrBypassCommittedIsolation() {
+        for (int wait : List.of(1, 25, BrokerCutAttestor.PROOF_POLL_MS)) {
+            var config = CausalCutControl.Admission.proofReaderConfig("localhost", wait);
+            assertThat(config).containsEntry("fetch.max.wait.ms", wait)
+                    .containsEntry("isolation.level", "read_committed")
+                    .containsEntry("enable.auto.commit", false)
+                    .containsEntry("auto.offset.reset", "none");
+        }
+        for (int wait : List.of(-1, 0, BrokerCutAttestor.PROOF_POLL_MS + 1, 500)) {
+            assertThatThrownBy(() -> CausalCutControl.Admission.proofReaderConfig("localhost", wait))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
     private static final Instant CUT = Instant.parse("2026-06-01T06:30:00Z");
     private static final ChainCut REQUEST = new ChainCut("test", SPOT, "NSE", "TEST", CUT.plusSeconds(3600),
             CUT, CUT, CUT.plusSeconds(25), "pinned", new ChainCut.Carry(0, 0,
