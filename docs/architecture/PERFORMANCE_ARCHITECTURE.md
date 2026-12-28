@@ -1,5 +1,10 @@
 # Performance architecture
 
+## VYT-E2E-QFAE-01-R2
+
+The [matched observer](../verification/VYT-E2E-QFAE-01-R2/07-PERFORMANCE-BEFORE-AFTER.md) measures completion after independent validation of the journal and both mandatory routes per identity. Fourteen one-minute 1,000/s synthetic trials passed their fixed 90-second drain gate. All fourteen still had backlog at 60 seconds. Keep this result separate from sustained financial, SQL and application capacity. A task-local ordered page avoids repeated oldest-row seeks. Archive reassignment still reads and verifies each pinned segment digest.
+
+
 **Current interpretation.** These measurements are planning and diagnostic evidence. Sustained eligible Kafka and SQL capacity, live demand and complete eligible recovery are unqualified. The relevant NIFTY baseline is the 48-instrument synthetic sequence below. Use the [release gate tracker](../11-roadmap/EXECUTION_TRACKER.md#controlled-live-test-gates), rather than any of the former throughput targets, to decide what can be claimed.
 
 

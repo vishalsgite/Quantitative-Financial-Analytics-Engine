@@ -1,5 +1,10 @@
 # Implementation gap analysis
 
+## VYT-E2E-QFAE-01-R2
+
+The [wiring matrix](../verification/VYT-E2E-QFAE-01-R2/15-MATHEMATICAL-WIRING.tsv) separates certified outputs, diagnostic requests, missing inputs and research. R2 changes execution and evidence handling without changing pricing kernels, units or tolerances. Registered dependencies can now propagate beyond two edges. A withdrawal cannot recreate missing historical books. Automatic recertification of every prior valuation remains unproved.
+
+
 ## VYT-E2E-QFAE-01-R1
 
 The [R1 register](../verification/VYT-E2E-QFAE-01-R1/16-DEFECTS.md) supersedes the earlier cache, temporal scope and delivery findings. Registered research windows support reviewed replacement. Impacted quote analyses are withdrawn until independently recertified. Universal historical parity, automatic acquisition of new authority, physical power-loss qualification and external consumption remain unproven.

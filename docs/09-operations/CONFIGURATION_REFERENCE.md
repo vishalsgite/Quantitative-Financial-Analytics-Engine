@@ -1,5 +1,19 @@
 # Existing configuration and verification
 
+## VYT-E2E-QFAE-01-R2
+
+Apply additive V27 after V26 in the private schema before running R2 projections. Stop old writers during the migration and take a recoverable backup. Keep source proof, epoch and deployment pins unchanged for a restart.
+
+| Spring property | Default | Inclusive range | Scope |
+|---|---:|---:|---|
+| qfae.shadow.proof-fetch-wait-ms | 75 | 1–75 | Maximum empty broker fetch wait for the private causal proof reader. Applies on listener restart. Lower values may increase idle broker traffic. No change to proof, control or financial deadlines. |
+| qfae.shadow.pending-bytes-per-task | 67108864 | 1048576–17179869184 | Current serialized waiting values plus UUID keys per coordinator task |
+| qfae.shadow.maintenance-rows | 128 | 1–4096 | Bounded work per maintenance visit |
+| qfae.shadow.quote-index-pages | 16 | 1–1024 | Recently used instrument pages per shard task. Each holds up to quote-history keys. Restart to change. No change to retention, market authority or pending work. |
+
+Reserve additional storage for the changelog, WAL, compaction and retained quote evidence. A growing over-budget write aborts the task. Check the backlog and disk, restore headroom and restart within source retention. Never truncate stores or advance offsets as a remedy. A configuration change requires restart. See [admission and recovery](../verification/VYT-E2E-QFAE-01-R2/08-ADMISSION-AND-BACKPRESSURE.md). The archive reassignment cache is process local. Keep independently pinned archive bytes accessible on every assignment.
+
+
 ## VYT-E2E-QFAE-01-R1
 
 Apply V24 through V26 after the private evidence migrations. Start the changed chain fingerprint with a fresh, pinned epoch and explicit cutover. Preserve the old topics and proofs. The per-instrument qfae.shadow.cut-evidence-limit defaults to 65536 and must cover normal history plus all evidence in the permitted cut and baseline horizon. Exhaustion stops processing before commit. Investigate backlog and retained input before recovery.

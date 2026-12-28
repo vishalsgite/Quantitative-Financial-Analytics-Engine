@@ -1,5 +1,10 @@
 # Testing and operational acceptance
 
+## VYT-E2E-QFAE-01-R2
+
+See the [R2 reproduction instructions](../verification/VYT-E2E-QFAE-01-R2/22-REPRODUCTION-INSTRUCTIONS.md). Keep the full integration gates and independent packaged exercises separate from the two-partition routing benchmark. Use qfae.shadow.moving=true on the new ShadowLoadTest for advancing time. Check each validated route against the planned end plus 90 s. The older R1 moving-clock source overlay belongs to the R1 checkout only. In the separate mixed workload require the full instrument-dependent mask, positive prefix proof, one result per due identity and timely calculation. Preserve partial traces of failed financial runs as failed even if every route arrived.
+
+
 ## VYT-E2E-QFAE-01-R1
 
 Use [the isolated verification driver](../verification/VYT-E2E-QFAE-01-R1/17-18-REPRODUCTION.md). RevisionQueueTest exercises child exits on either side of SQL commit and after Kafka acknowledgement. ProjectionProofTest uses its own disposable topic for retention tests. Preserve the separate 60000-input deadline result alongside the short opt-in smoke run. Never exercise prefix deletion on shared infrastructure.

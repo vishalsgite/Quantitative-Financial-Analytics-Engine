@@ -1,0 +1,74 @@
+source	path	types	nonnull	null	handling	verification
+calendar	exceptions[].action	str	1	0	Schedule exception, retain event, time and uncertainty	sessions.py / dated fixture, open end remains null
+calendar	exceptions[].end	NoneType	0	1	Schedule exception, retain event, time and uncertainty	sessions.py / dated fixture, open end remains null
+calendar	exceptions[].event	str	1	0	Schedule exception, retain event, time and uncertainty	sessions.py / dated fixture, open end remains null
+calendar	exceptions[].knownAt	str	1	0	Schedule exception, retain event, time and uncertainty	sessions.py / dated fixture, open end remains null
+calendar	exceptions[].start	str	1	0	Schedule exception, retain event, time and uncertainty	sessions.py / dated fixture, open end remains null
+selection	decision.kiteSession	NoneType	0	2	Control-plane metadata only	Decision export only, no serving inference
+selection	decision.selection.selected.DAY.clock	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.clocks.exchange	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.clocks.knownAt	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.clocks.lastTrade	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.clocks.providerUpdate	NoneType	0	2	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.clocks.receipt	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.delivery.component	int	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.delivery.frame	int	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.delivery.generation	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.delivery.packet	int	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.delivery.provider	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.expiresAt	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.HIGH.number	Decimal	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.HIGH.type	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.LOW.number	Decimal	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.LOW.type	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.OPEN.number	int	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.OPEN.type	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.PRIOR_CLOSE.number	int	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.fields.PRIOR_CLOSE.type	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.canonical	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.generation	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.master	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.provider	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.role	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.securityId	int	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.segment	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.session	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.scope.venue	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.source	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.selected.DAY.unit	str	2	0	Kite reference group only. Keep clock and delivery distinct from price.	Members.java, six reference decisions including CE with DAY
+selection	decision.selection.withheld.BOOK	str	4	0	No current reference for this group	Exact reason checked in hybrid export
+selection	decision.selection.withheld.OI	str	4	0	No current reference for this group	Exact reason checked in hybrid export
+selection	decision.selection.withheld.PRICE	str	1	0	No current reference for this group	Exact reason checked in hybrid export
+selection	decision.selection.withheld.VOLUME	str	8	0	No current reference for this group	Exact reason checked in hybrid export
+selection	decision.specialist.provider	str	2	0	Requested capacity, excludes simultaneous specialist authority	Both withheld depth decisions checked
+selection	decision.specialist.requested	int	2	0	Requested capacity, excludes simultaneous specialist authority	Both withheld depth decisions checked
+selection	decision.specialist.simultaneous	bool	2	0	Requested capacity, excludes simultaneous specialist authority	Both withheld depth decisions checked
+selection	decision.specialist.status	str	2	0	Requested capacity, excludes simultaneous specialist authority	Both withheld depth decisions checked
+selection	decision.specialist.unit	str	2	0	Requested capacity, excludes simultaneous specialist authority	Both withheld depth decisions checked
+selection	policy.constituents[]	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.context	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.depth200[]	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.depth20[]	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.history	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.mode	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.approval	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.compare	bool	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.enabled	bool	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.kiteContext	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.kiteSpot	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].day	NoneType	0	6	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].depth	str	6	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].freshness	int	6	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].group	str	6	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].oi	NoneType,str	1	5	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].price	str	6	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].priceFallback	bool	6	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.rules[].volume	NoneType,str	1	5	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.transitionDelay	Decimal	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.policy.version	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.roster	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.sideValidity	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.spot	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	policy.underlying	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+selection	recordedAt	str	1	0	Control-plane metadata only	Decision export only, no serving inference
+wide	observations[].fields.DAY_CLOSE.number	Decimal	5	0	Native INR reference only, no new trade	Five FULL CE packets, financial.py byte 50 and readback.py SQL value

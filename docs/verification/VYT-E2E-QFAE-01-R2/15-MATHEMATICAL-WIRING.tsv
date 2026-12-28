@@ -1,0 +1,51 @@
+id	requirement	priority	R2 mode	entry and result	evidence	limitation
+FR01	Effective identity and actual clock	P0	AUTOMATIC	MbdcObservationDecoder > ReferenceSnapshot > cut	ContractDayTest, bridge	No inferred contract or future authority
+FR02	BSM and fixed-F Black-76	P0	AUTOMATIC AND REQUEST	AlignedOptionValuation > chain leg / ResearchBatch	financial, coordinates, compare, AlignedOptionValuationTest, marks.py	BSM on chain, fixed F and signed controls on request, no arbitrary latest trade
+FR03	Market IV with conditioning and width	P0	AUTOMATIC AND REQUEST	AlignedOptionValuation > chain leg / ResearchBatch	financial, coordinates, compare, AlignedOptionValuationTest, marks.py	BSM on chain, fixed F and signed controls on request, no arbitrary latest trade
+FR04	Matched forward basis and independently dated carry	P0	AUTOMATIC AND REQUEST	ChainCutAnalytics futures and parity / DatedCarry request	ShadowFoundationTest, DatedCarryTest, ResearchBatchTest, series.py	Comparable reference and maturity required, a fitted forward is not an observed future
+FR05	Eight derivatives in the model coordinate	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+FR06	Calendar-pinned historical windows	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+FR07	Displayed depth and signed quote changes	P0	AUTOMATIC AND REFERENCE ONLY	ChainCutAnalytics leg book / DisplayedBook	financial, SpecialistSessionTest, FinancialDiagnosticsTest, marks.py	Kite displayed depth only for private analytics, Dhan separate reference
+FR08	Repricing and Taylor attribution	P0	AUTOMATIC AND REQUEST	ChainCutAnalytics attribution / PremiumAttribution > LegDiagnostics	PremiumAttributionTest, BoundaryWitness, structures, series.py	No attribution across contract rolls
+FR09	Expected universe OI volume PCR settlement pain	P0	AUTOMATIC	ChainCutAnalytics > configured coverage, comparable PCR, pain and concentration	QuotedChainTest, BoundaryWitness, ShadowFoundationTest, series.py	No full-universe inference
+FR10	Original knowledge and revision identity	P0	AUTOMATIC AND PINNED REPLAY	RevisionQueue > private outbox > committed consumer	RevisionQueueTest, revisions, BrokerWitness	Reconstruction requires pinned evidence
+FR11	Raw smile and separate constrained estimates	P1	AUTOMATIC AND REQUEST	PointInTimeSurface > strict and QuotedSurface > separate estimate / ResearchBatch term comparison	GridWitness, projection, term	No cross-expiry extrapolation or synthetic wing
+FR12	Prior-compatible IV and RV	P1	AUTOMATIC WHEN COHORT EXISTS	LiveIvHistory > ContractCutObservation and matched volatility comparisons	LiveIvHistoryTest, ColdSeries, series.py, FinancialDiagnosticsTest	Up to 47 prior inputs per history. No proof of arbitrary later revisions.
+FR13	Gross by contract and cohort	P1	AUTOMATIC WITH UNITS	ChainCutAnalytics exposures and ChainDiagnostics	QuotedChainTest, FinancialDiagnosticsTest	No assumed multiplier or signed dealer position
+FR14	Context and vintage	P1	REFERENCE ONLY	VixEvidence and VolatilityAnalyticsService	VixEvidenceTest, financial	No exchange replication
+FR15	CRR evaluation	P2	RESEARCH ONLY	No approved worker	26-DECISIONS.csv	Deferred by design
+FR16	Advanced models	P2	RESEARCH ONLY	No approved worker	26-DECISIONS.csv	Deferred by design
+FR17	Ownership and recovery	P0	AUTOMATIC	ProjectionProof > SQL and application ownership	ProjectionProofTest, ShadowKafkaRuntimeTest, BrokerWitness	No target-host power guarantee
+FR18	Trading and forecasting excluded. Signed payoff diagnostics only	outside	EXPLICIT REQUEST	ResearchBatch > LegDiagnostics	structures, RequestFixture	Mathematical payoff only, no live promotion
+M01	European value	P0	AUTOMATIC AND REQUEST	AlignedOptionValuation > chain leg / ResearchBatch	financial, coordinates, compare, AlignedOptionValuationTest, marks.py	BSM on chain, fixed F and signed controls on request, no arbitrary latest trade
+M02	Forward link	P0	AUTOMATIC AND REQUEST	AlignedOptionValuation > chain leg / ResearchBatch	financial, coordinates, compare, AlignedOptionValuationTest	BSM on chain, fixed F and signed controls on request, no arbitrary latest trade
+M03	Boundaries	P0	AUTOMATIC AND REQUEST	AlignedOptionValuation > chain leg / ResearchBatch	financial, coordinates, compare, AlignedOptionValuationTest	BSM on chain, fixed F and signed controls on request, no arbitrary latest trade
+M04	Put-call parity	P0	AUTOMATIC AND REQUEST	ChainCutAnalytics futures and parity / DatedCarry request	ShadowFoundationTest, DatedCarryTest, ResearchBatchTest	Comparable reference and maturity required, a fitted forward is not an observed future
+M05	Delta	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M06	Gamma	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M07	Theta	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M08	Vega	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M09	Rho	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M10	Vanna	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M11	Volga	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M12	Charm	P0	AUTOMATIC AND REQUEST	European kernels > rawGreeksPerUnit or scenario diagnostics	compare, coordinates, financial, marks.py	Fixed forward and spot coordinates separate
+M13	Implied volatility	P0	AUTOMATIC AND REQUEST	AlignedOptionValuation > chain leg / ResearchBatch	financial, coordinates, compare, AlignedOptionValuationTest, marks.py	BSM on chain, fixed F and signed controls on request, no arbitrary latest trade
+M14	CRR tree	P2	RESEARCH ONLY	No approved worker	26-DECISIONS.csv	Deferred by design
+M15	Selected Taylor terms	P0	AUTOMATIC AND REQUEST	ChainCutAnalytics attribution / PremiumAttribution > LegDiagnostics	PremiumAttributionTest, BoundaryWitness, structures, series.py	No attribution across contract rolls
+M16	Attribution	P0	AUTOMATIC AND REQUEST	ChainCutAnalytics attribution / PremiumAttribution > LegDiagnostics	PremiumAttributionTest, BoundaryWitness, structures, series.py	No attribution across contract rolls
+M17	Close-to-close	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+M18	Parkinson	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+M19	Garman–Klass	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+M20	Rogers–Satchell	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+M21	Yang–Zhang	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+M22	Realized variance	P0	AUTOMATIC AND PINNED REPLAY	PointInTimeVolatility > live window / HistoricalReplay > RevisionQueue	WindowParityTest, DailyWitness, realized	Closed valid predecessor chain only
+M23	Comparable history	P1	AUTOMATIC WHEN COHORT EXISTS	LiveIvHistory > ContractCutObservation and matched volatility comparisons	LiveIvHistoryTest, ColdSeries, series.py, FinancialDiagnosticsTest	Up to 47 prior inputs per history. No proof of arbitrary later revisions.
+M24	Smile	P1	AUTOMATIC AND REQUEST	PointInTimeSurface > strict and QuotedSurface > separate estimate / ResearchBatch term comparison	GridWitness, projection, term	No cross-expiry extrapolation or synthetic wing
+M25	Curve and surface	P1	AUTOMATIC AND REQUEST	PointInTimeSurface > strict and QuotedSurface > separate estimate / ResearchBatch term comparison	GridWitness, projection, term	No cross-expiry extrapolation or synthetic wing
+M26	India VIX	P1	REFERENCE ONLY	VixEvidence and VolatilityAnalyticsService	VixEvidenceTest, financial	No exchange replication
+M27	GARCH reference	outside	OUTSIDE QFAE	No worker	ownership review	Forecast model fitting assigned downstream
+M28	Basis and roll	P0	AUTOMATIC AND REQUEST	ChainCutAnalytics futures and parity / DatedCarry request	ShadowFoundationTest, DatedCarryTest, ResearchBatchTest, series.py	Comparable reference and maturity required, a fitted forward is not an observed future
+M29	Chain analytics	P0	AUTOMATIC	ChainCutAnalytics > configured coverage, comparable PCR, pain and concentration	QuotedChainTest, BoundaryWitness, ShadowFoundationTest, series.py	No full-universe inference
+M30	Book	P0	AUTOMATIC AND REFERENCE ONLY	ChainCutAnalytics leg book / DisplayedBook	financial, SpecialistSessionTest, FinancialDiagnosticsTest, marks.py	Kite displayed depth only for private analytics, Dhan separate reference
+M31	Exposures	P1	AUTOMATIC WITH UNITS	ChainCutAnalytics exposures and ChainDiagnostics	QuotedChainTest, FinancialDiagnosticsTest	No assumed multiplier or signed dealer position
+M32	Payoff reference	outside	EXPLICIT REQUEST	ResearchBatch > LegDiagnostics	structures, RequestFixture	Mathematical payoff only, no live promotion

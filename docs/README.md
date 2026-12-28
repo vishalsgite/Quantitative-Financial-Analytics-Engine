@@ -1,5 +1,10 @@
 # QFAE documentation index
 
+## VYT-E2E-QFAE-01-R2
+
+See the [offline engineering record](verification/VYT-E2E-QFAE-01-R2/) for the R2 admission, retention, revision and recovery changes, matched performance trials, acceptance matrix and open integration gates.
+
+
 The first deployment is a NIFTY-only qualification of a reusable engine. The installed default still serves legacy analytics. Use the current architecture and the evidence ledger to distinguish implemented private runtime from production authority.
 
 | Domain | Canonical entry points |

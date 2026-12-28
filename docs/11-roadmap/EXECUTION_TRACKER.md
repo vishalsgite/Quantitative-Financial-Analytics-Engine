@@ -1,5 +1,10 @@
 # Execution tracker
 
+## VYT-E2E-QFAE-01-R2
+
+The [R2 record](../verification/VYT-E2E-QFAE-01-R2/) supersedes R1 for routing, duplicate burst admission, protected-history cleanup and transitive private invalidation. The sustained route deadline and the independent 96-cut gate pass separately. Three further mixed runs each matched 96 eligible chains, 384 contracts and the private SQL projection. One required cold reassignment. General financial throughput, full OPS-09 closure and historical input coverage remain open. See the [research backlog](../verification/VYT-E2E-QFAE-01-R2/21-QFAE-FUTURE-IMPLEMENTATION-BACKLOG.tsv) before expanding scope.
+
+
 ## VYT-E2E-QFAE-01-R1
 
 The [qualification record](../verification/VYT-E2E-QFAE-01-R1/) covers private revision delivery, cold replay, bounded hot evidence and prefix proofs. The 90-second sustained dispatch gate remains open. Approval for external serving, live permissions and physical host qualification remain separate.

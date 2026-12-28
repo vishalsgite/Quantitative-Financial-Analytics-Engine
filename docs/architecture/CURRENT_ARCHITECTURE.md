@@ -1,5 +1,12 @@
 # Current Service 2 architecture
 
+## VYT-E2E-QFAE-01-R2
+
+Unfinished certified cuts stay in the existing per-task changelog until a terminal decision. A bounded byte budget replaces the sixteen-cut refusal. Ready cuts run as their evidence arrives. The task indexes a bounded set of ordered key pages for recently active instruments. A miss seeks the authoritative store. Page eviction never removes an observation or changes the eligibility window. Maintenance reclaims expired surplus even on quiet instruments. The router forwards the validated journal representation to context shards.
+
+V27 extends private revision discovery and the knowledge-time read fence through recorded parent chains. Reviewed historical windows can recalculate. Unreconstructible affected outputs withdraw. Legacy serving, producer authority and mathematical policies are unchanged. See the [R2 dependency and delivery contract](../verification/VYT-E2E-QFAE-01-R2/10-DEPENDENCY-PROPAGATION.md).
+
+
 ## VYT-E2E-QFAE-01-R1
 
 R1 adds a private dependency index and durable delivery worker alongside the existing certified cut path. Kafka Streams still owns calculations and offsets for live-shaped cuts. PostgreSQL tracks impacted materializations and pinned research windows across source and worker restarts. Revisions cannot refresh quotes or change public serving authority. See the [revision contract](DATA_AND_EVENT_CONTRACTS.md#private-analytical-revisions) and [R1 evidence](../verification/VYT-E2E-QFAE-01-R1/).
