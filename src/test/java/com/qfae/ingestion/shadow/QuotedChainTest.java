@@ -83,6 +83,65 @@ class QuotedChainTest {
         }
     }
 
+    static ChainCutCoordinator.Pending withHistory(ChainCutCoordinator.Pending pending,
+                                                   List<CanonicalObservation> previous) {
+        // Offset 0 is the context, 1..6 are the baselines and 7..12 the current six legs.
+        var c = pending.captures().get("r");
+        var now = c.options().stream().map(o -> {
+            var s = o.source();
+            var src = new Source(s.topic(),s.partition(),s.offset()+6,s.key(),s.eventId(),s.eventType(),
+                    s.schemaVersion(),s.instrumentToken(),s.instanceId(),s.traceId(),s.producerEpochNanos(),s.wire());
+            return new CanonicalObservation(o.version(),o.id(),src,o.instrument(),o.clocks(),o.quality(),o.body());
+        }).toList();
+        var original = c.cut();
+        var prefix = new CausalPrefix(T, original.prefix().fences().stream()
+                .map(f -> new CausalPrefix.Fence(f.stage(),f.topic(),f.partition(),f.topicId(),0,13,13)).toList());
+        var cut = new ChainCut(original.epoch(),original.underlying(),original.exchange(),original.segment(),
+                original.expiry(),T,T,original.deadline(),original.generation(),original.carry(),
+                original.scenarios(),original.quantityEvidence(),prefix);
+        var capture = new ChainCut.Capture(cut,c.route(),c.requiredRoutes(),c.expectedContracts(),
+                now,c.spot(),c.futures(),previous,13,c.expectedCalls());
+        var cuts = new TreeMap<String,ChainCut.Capture>();
+        cuts.put("r",capture);
+        return new ChainCutCoordinator.Pending(cut,c.requiredRoutes(),pending.contracts(),cuts,false,3);
+    }
+
+    @Test void decimalNotationSurvivesReplayWithoutResettingVolume() throws Exception {
+        var pending = fixture(grids().getFirst().split(","),Case.EXACT,true);
+        var c = pending.captures().get("r");
+        var base = new ArrayList<CanonicalObservation>();
+        for (var now : c.options()) {
+            int n = Math.toIntExact(now.source().offset());
+            // Current volume 123. Calls increased by 10 each, puts by 20 each.
+            var json = ShadowFoundationTest.JSON;
+            var tree = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(
+                    json.writeValueAsString(now).replace(T.toString(),T.minusSeconds(1).toString()));
+            tree.put("id",new UUID(41,n).toString());
+            tree.withObject("/source").put("eventId",new UUID(42,n).toString());
+            tree.withObject("/instrument").put("strike",now.instrument().strike().setScale(2))
+                    .put("tickSize",new BigDecimal("0.0500"));
+            tree.withObject("/body").put("totalVolume",n%2==1 ? 113 : 103);
+            base.add(json.treeToValue(tree,CanonicalObservation.class));
+        }
+        var summary = WORKER.calculate(withHistory(pending,base),T,null,TOPIC).event().payload();
+        assertTrue(summary.coverage().sourcePrefixVerified());
+        assertEquals("2",summary.comparableVolumePcr());
+        assertTrue(summary.legs().stream().allMatch(l -> l.changes().volumeStatus().equals("OBSERVED_DIFFERENCE")));
+
+        var left = c.options().getFirst().instrument();
+        var right = base.getFirst().instrument();
+        assertNotEquals(left.strike().scale(),right.strike().scale());
+        assertEquals(left,right);
+        assertEquals(left.hashCode(),right.hashCode());
+        var json = ShadowFoundationTest.JSON;
+        var tree = json.valueToTree(right);
+        for (String name : List.of("strike","tickSize","lotSize","providerToken")) {
+            var altered = (com.fasterxml.jackson.databind.node.ObjectNode) tree.deepCopy();
+            altered.put(name,111);
+            assertNotEquals(left,json.treeToValue(altered,Binding.class));
+        }
+    }
+
     static List<String> grids() throws Exception {
         return Files.readAllLines(Path.of("src/test/resources/paired-surface.csv")).stream().skip(1).toList();
     }

@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Internal v1 observation. Source facts and S2 eligibility are independent. */
@@ -31,7 +32,30 @@ public record CanonicalObservation(
 
     public record Binding(UUID canonicalId, UUID underlyingId, String provider, long providerToken,
                           String exchange, String segment, String symbol, Product product, LocalDate expiry,
-                          BigDecimal strike, Side side, BigDecimal tickSize, Integer lotSize, String specVersion) {}
+                          BigDecimal strike, Side side, BigDecimal tickSize, Integer lotSize, String specVersion) {
+        // JSON, database and manifest readers can supply different scales for the
+        // same terms. Preserve the source numbers, comparing their economic values.
+        private static BigDecimal numeric(BigDecimal value) {
+            return value == null ? null : value.stripTrailingZeros();
+        }
+
+        @Override public boolean equals(Object other) {
+            if (this == other) return true;
+            return other instanceof Binding b && providerToken == b.providerToken
+                    && Objects.equals(canonicalId, b.canonicalId) && Objects.equals(underlyingId, b.underlyingId)
+                    && Objects.equals(provider, b.provider) && Objects.equals(exchange, b.exchange)
+                    && Objects.equals(segment, b.segment) && Objects.equals(symbol, b.symbol)
+                    && product == b.product && Objects.equals(expiry, b.expiry) && side == b.side
+                    && Objects.equals(numeric(strike), numeric(b.strike))
+                    && Objects.equals(numeric(tickSize), numeric(b.tickSize))
+                    && Objects.equals(lotSize, b.lotSize) && Objects.equals(specVersion, b.specVersion);
+        }
+
+        @Override public int hashCode() {
+            return Objects.hash(canonicalId, underlyingId, provider, providerToken, exchange, segment,
+                    symbol, product, expiry, numeric(strike), side, numeric(tickSize), lotSize, specVersion);
+        }
+    }
 
     public enum Product { SPOT, FUTURE, OPTION }
     public enum Side { CE, PE }
