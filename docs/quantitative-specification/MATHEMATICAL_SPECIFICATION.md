@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-06 observed liquidity and field continuity
+
+The [liquidity definitions](../verification/VYT-E2E-QFAE-06/method.md) distinguish rank changes, visible quantity at a price, sampled delivery, transaction classifications and evaluation-only price responses. Use independent quantity proof cohorts for positioning. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
+
 ## QFAE-05 positioning
 
 The [positioning definitions](../verification/VYT-E2E-QFAE-05/method.md) govern QF-054 through QF-067. Use independently evidenced underlying units and actual economic elapsed seconds. Standard PCR uses put over call OI. Settlement scenarios use the full minimizing interval. Both roll definitions name their included maturities. Price/OI classifications are descriptive proxies with no ownership or forecast implication.

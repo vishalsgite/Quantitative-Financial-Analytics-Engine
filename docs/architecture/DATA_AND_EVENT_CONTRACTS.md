@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-06 observed liquidity and field continuity
+
+Bucket.origin.logical is a stable contract and time slot. Bucket.id is a semantic v2 revision over current evidence and direct dependencies. Retain the immutable parent digest for exact capture identity. Consumers of older payloads must treat missing origin as v1. Optional reconstruction.liquidity reports per-lane points, trade classifications, evaluation-only responses and matched comparisons. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
+
 ## Optional positioning-v1
 
 With positionRules, a compatible Changes record may carry positioning. The outer leg, source, baseline, carry, prefix and revision retain provenance. Missing rules preserve the previous wire shape. Historical policy.positioning requests a versioned reconstruction.positioning report with ordered cuts, baselines, membership, instrument, chain, expiry and futures metrics. Source bar IDs resolve to physical records through V28. OI is outstanding at the endpoint. Volume is a flow or separately qualified session counter. Use the [policy and eligibility matrix](../verification/VYT-E2E-QFAE-05/run.md).

@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-06 observed liquidity and field continuity
+
+QF-069 through QF-082 now have bounded private observations and executable controls. Exact transaction measures require complete evidence. Dhan analytical grants, historical export and sustained qualification remain open. QFAE-04-F01 and QFAE-05-F01 are corrected. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
+
 ## QFAE-03
 
 [Operational boundaries](../verification/VYT-E2E-QFAE-03/activation.md) distinguish offline field qualification and present acquisition rights. Actual Dhan-only analytics and mixed-source certified pricing need a versioned upstream analytical grant, revocation and continuity contract and its QFAE consumer. Current Dhan and hybrid observations remain reference-only. Fixed and rolling archive consumers remain distinct. Exhaustive multi-session reconstruction stays in QFAE-04.

@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-06 observed liquidity and field continuity
+
+Implemented the bounded private liquidity path, transaction controls and the two reproduced identity and continuity corrections. OPS-09 live sessions, supported MBDC historical export, QFAE-12A authority, QFAE-13 scaling, QFAE-14 ingestion and QFAE-15 consolidated acceptance remain open. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
+
 ## QFAE-05
 
 [Private derivatives positioning and combined replay](../verification/VYT-E2E-QFAE-05/) completes bounded QF-054 through QF-067 measurements. Continue with QFAE-06 order flow and QFAE-07 advanced volatility under the existing authority limits. QFAE-08 Greeks, 09 exchange methods, 10 statistics and price discovery, 11 strategies, 12 advanced models, 12A authoritative Dhan integration, 13 sustained scale, 14 ingestion boundary and 15 consolidated acceptance retain their ownership. OPS-09 remains open for external and continuous cross-service qualification.

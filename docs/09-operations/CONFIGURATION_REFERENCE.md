@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-06 observed liquidity and field continuity
+
+Private history accepts optional tape.rules and tape.lanes. Configure side age, skew, gap, event and time bounds, shock and recovery thresholds, band and fill size, lag, response and regression duration, minimum sample and pair limit. No subscription or authority results from enabling this input. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
+
 ## Opt-in positioning
 
 Leave positionRules and historical policy.positioning absent for the prior deployment. [QFAE-05 policy fields and verification](../verification/VYT-E2E-QFAE-05/run.md) cover unit evidence, gap, independent ages, thresholds, calendar cohorts, expiry labels and resource controls. Enable only on compatible private captures.

@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-06 observed liquidity and field continuity
+
+HistoryBatch may pair separately captured tape evidence with revision-pinned research slices. MarketTape applies ProviderFields, provider rules, reference sessions and side clocks. Liquidity and TradeFlow run within the isolated HistoryWorker. The public server and live chain payload stay separate. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
+
 ## QFAE-05 positioning
 
 ChainCutAnalytics optionally applies Positioning.movement to comparable admitted option observations. HistoryAnalytics reuses the same movement rules and attaches bounded PositionChain and PositionFutures reports to the private revision. No additional mutable live state or public topic is introduced. The V28 outbox, input transaction and read-committed projection are unchanged. See [combined results](../verification/VYT-E2E-QFAE-05/).
