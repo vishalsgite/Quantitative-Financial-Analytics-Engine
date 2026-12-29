@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-12 Portfolio-v2 and model-study-v1
+
+Apply a historical shock once to each economic coordinate. Price discounted European claims under the declared conditional measure, check diffusion or jump generators and compare against explicit eligible observations. Recover Q density and local variance inside calibrated support only. Keep fitted Q prices, historical jump and tail diagnostics, and completed event outcomes separate. The linked specification defines probability, time, price and numerical error conventions. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/methods.md).
+
 ## QFAE-11 hypothetical portfolios
 
 For common expiry use the exact piecewise sum of signed European exercise and futures economic variation on the nonnegative price domain. Keep entry premium, declared cash and financing, incurred and hypothetical exit charges separate. Use conditional multi-date settlement and full surviving-leg repricing for calendars. Retain raw risk axes, labelled frozen-carry shocks, conditioned sensitivity hedges and observed-depth limits. For decimal p and n observations the empirical lower-tail rank is ceil(p n) in decimal, with only fractional remaining mass in ES. Opening evidence is anchored to the actual session. See [formulas and strategy recipes](../verification/VYT-E2E-QFAE-11/methods.md). See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).

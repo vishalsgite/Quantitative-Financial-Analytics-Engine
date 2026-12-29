@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-12 Advanced pricing acceptance boundary
+
+CRR, seeded paths, Heston, SABR, interior Dupire, Merton, finite-support density, Bates and Kou have synthetic numerical evidence. No empirical model selection, whole-law recovery, universal noise-robust detection, full-market stress execution, licensed sample or downstream forecast is established. Expected Q minus P requires an independently dated matched pair. Portfolio-v2 repairs the inconsistent common-forward shock. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/).
+
 ## QFAE-11 hypothetical portfolios
 
 QFAE-10-F01/F02 have reproduced and corrected controls. QF-097 has offline portfolio mathematics. QF-098 has deterministic path and hedge coverage with remaining limits on nonlinear cost roots, historical liquidity, discrete carry and invoice evidence. QF-087 has custom reference tests. QF-089 and QF-096 retain evidence limits for time at price and empirical regimes. No actual position, margin or recommendation is inferred. Preserve QF-044, authoritative export and Dhan grants, operational and downstream gates. See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).

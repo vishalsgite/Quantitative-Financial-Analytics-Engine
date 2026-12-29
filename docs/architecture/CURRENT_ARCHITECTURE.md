@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-12 Conditional model studies
+
+HistoryAnalytics optionally invokes ResearchStudy using completed bars, exact pricing chains, tape, qualified surfaces and portfolio cuts. Simulation and calibration use request-local inputs and bounded computation. Separate event outcomes remain evaluation-only. Existing private-history-v1 capture, transaction, read-committed projection and predecessor rules apply. No live listener or public topic is added. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).
+
 ## QFAE-11 hypothetical portfolios
 
 The opt-in history block binds signed hypothetical positions to approved dated terms. PortfolioStudy coordinates the existing chain, sensitivities, surfaces, exchange references and tape, with local caches and bounded payoff, shock, fee, hedge and INR risk calculations. The private history worker persists and replays each approved replacement. Existing live pricing and managed corrections retain their previous boundaries. No FE publication or per-tick grid. See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).

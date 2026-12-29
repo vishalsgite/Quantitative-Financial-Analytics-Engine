@@ -1,0 +1,15 @@
+com.qfae.ingestion.shadow.PortfolioTest.fixedForwardAndIndependentZeroVolatility	passed
+com.qfae.ingestion.shadow.PortfolioTest.hundredSynchronousHistoricalPnlChanges	passed
+com.qfae.ingestion.shadow.PortfolioTest.limitsAndStressDomain	passed
+com.qfae.ingestion.shadow.PortfolioTest.noFallbackForMissingLegOrUnsupportedAuthority	passed
+com.qfae.ingestion.shadow.PortfolioTest.payoffMetamorphisms	passed
+com.qfae.ingestion.shadow.PortfolioTest.revisionsAndFuturePerturbation	passed
+com.qfae.ingestion.shadow.PortfolioTest.settlementRequiresApprovedPublication	passed
+com.qfae.ingestion.shadow.PortfolioTest.simultaneousGreeksCostsAndDepth	passed
+com.qfae.ingestion.shadow.PortfolioTest.singularAndConditionedHedges	passed
+com.qfae.ingestion.shadow.PortfolioTest.survivingLegAndSubsequentExpiry	passed
+com.qfae.ingestion.shadow.SessionRiskTest.decimalRankThroughDailyStudy	passed
+com.qfae.ingestion.shadow.SessionRiskTest.exactTail	passed
+com.qfae.ingestion.shadow.SessionRiskTest.expiryAndSeasonalControl	passed
+com.qfae.ingestion.shadow.SessionRiskTest.profilesAndPatterns	passed
+com.qfae.ingestion.shadow.SessionRiskTest.sessionEvidenceSurvivesOnlyUnrelatedGaps	passed

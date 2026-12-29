@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-12 Private research admission
+
+Leave research absent to disable model studies. An approved request selects versioned laws, availability, exact cuts, model list, simulation streams, numerical and fitting policies, market monitoring and work, result-byte and cache ceilings. historyShock is optional with a portfolio. Its default preserves relative spot changes and point changes for exact forwards. The existing worker poll, capture, retention and outer envelope limits still apply. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).
+
 ## QFAE-11 hypothetical portfolios
 
 Enable by supplying a versioned portfolio request on an approved private history capture with pricingFrame and INR curves. Configure explicit cuts, hypothetical orders, templates, independent volatilities, scenario vectors, optional effective plan, depth proof, hedge targets, capital-independent loss tail and validated limits. No live switch or implicit charge table. Optional analytics.cohorts controls session type and spread strata. See [configuration and ceilings](../verification/VYT-E2E-QFAE-11/contracts.md). See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).

@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-12 QFAE-12 conditional pricing and market diagnostics
+
+QFAE-11-F01 corrected in portfolio-v2. QF-003 through 008 and 053 have bounded offline implementations. QF-040, 044, 096 and 098 retain individual limitations. Proceed to QFAE-12A for authorized exports and provider revocation, QFAE-13 for sustained capacity and recovery, QFAE-14 for FE boundaries and QFAE-15 for the consolidated audit and OPS-09. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/).
+
 ## QFAE-11 hypothetical portfolios
 
 The two QFAE-10 corrections and feasible custom indicator, profile and cohort checks have offline evidence. QF-097 and QF-098 have integrated private portfolio workflows. See individual acceptance gates. Continue QFAE-12 advanced models and remaining QF-044 evidence. QFAE-12A owns upstream authority, QFAE-13 scaling, QFAE-14 FE readiness and QFAE-15 consolidated acceptance and OPS-09. See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).

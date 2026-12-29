@@ -1,5 +1,9 @@
 # Input data requirements
 
+## QFAE-12 Advanced model evidence
+
+Require dated approved option terms, exact valuation and maturity, compatible spot or exact future, continuous carry and a known conditional law. Optional bands require independent qualified book evidence. Local volatility and density require admissible fitted slices and original nodes. Event windows require GMIE revision and publication, receipt and approval clocks. Expected variance requires separate qualified integrated log-QV inputs with identical horizon and calendar. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).
+
 ## QFAE-11 hypothetical strategy inputs
 
 Private replay requires the declared signed entries and availability, expected specification and lot, dated reference, approved close and aligned context. Model paths require matched pricing inputs. A settlement needs a published reference or a separately labelled scenario assumption per expiry. Dated cost rules and native size proof are independent requirements for net and displayed valuation. Read the [availability and execution matrix](../verification/VYT-E2E-QFAE-11/contracts.md).
