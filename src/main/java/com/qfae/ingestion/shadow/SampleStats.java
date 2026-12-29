@@ -1,6 +1,7 @@
 package com.qfae.ingestion.shadow;
 
 import java.util.*;
+import java.math.*;
 import static java.lang.Math.*;
 import static com.qfae.ingestion.shadow.HistoryBatch.check;
 
@@ -56,8 +57,31 @@ final class SampleStats {
     }
     // Returns are natural log returns. Tail risk is loss in the same unit.
     static Distribution describe(double[] x,double[] weights,double tail) {
+        check(Double.isFinite(tail),"TAIL");
+        return describe(x,weights,BigDecimal.valueOf(tail));
+    }
+    record Loss(int rank,double historicalVar,double expectedShortfall) {}
+    static void probability(BigDecimal p) {
+        check(p!=null && p.scale()<=1000 && p.precision()<=1000 && p.signum()>0
+                && p.compareTo(BigDecimal.valueOf(.5))<0,"TAIL");
+    }
+    // Ascending P&L or log returns. Only the weight of the boundary sample can be fractional.
+    static Loss loss(double[] sorted,BigDecimal tail) {
+        probability(tail);
+        check(sorted.length>0,"EMPTY_TAIL");
+        var mass=tail.multiply(BigDecimal.valueOf(sorted.length));
+        int rank=mass.setScale(0,RoundingMode.CEILING).intValueExact();
+        double boundary=-sorted[rank-1];
+        if(rank==1) return new Loss(rank,boundary,boundary);
+        var total=mass.subtract(BigDecimal.valueOf(rank-1)).multiply(BigDecimal.valueOf(boundary));
+        for(int i=0;i<rank-1;i++) total=total.subtract(BigDecimal.valueOf(sorted[i]));
+        return new Loss(rank,boundary,total.divide(mass,MathContext.DECIMAL128).doubleValue());
+    }
+    static Distribution describe(double[] x,double[] weights,BigDecimal probability) {
+        probability(probability);
+        double tail=probability.doubleValue();
         int n=x.length;
-        check(n>0 && (weights==null || weights.length==n) && tail>0 && tail<.5,"DISTRIBUTION_INPUT");
+        check(n>0 && (weights==null || weights.length==n),"DISTRIBUTION_INPUT");
         var sorted=x.clone();
         Arrays.sort(sorted);
         double median=quantile(sorted,.5),q1=quantile(sorted,.25),q3=quantile(sorted,.75),avg=mean(x);
@@ -92,13 +116,12 @@ final class SampleStats {
         check(Double.isFinite(m2+neg+pos+ad+wv),"DISTRIBUTION_RANGE");
         Arrays.sort(dev);
         double mad=quantile(dev,.5);
-        double mass=tail*n,loss=0;
-        for(int j=0;j<mass;j++) loss-=sorted[j]*min(1,mass-j);
+        var losses=loss(sorted,probability);
         return new Distribution(n,avg,w>0?avg+wv/w:null,Double.isFinite(expm1(avg))?expm1(avg):null,median,min,max,
                 max-min,m2/n,div(m2,n-1),n>1?sqrt(m2/(n-1)):null,sqrt(neg/n),neg,pos,ad/n,mad,q1,q3,q3-q1,
                 n>=3 && sd>0?m3/n:null,n>=4 && sd>0?m4/n-3:null,div(dx[n-1],sd),
                 div(x[n-1]-median,1.482602218505602*mad),rank/(double)n,quantile(sorted,tail),
-                quantile(sorted,1-tail),-sorted[(int)ceil(mass)-1],loss/mass,entropy(histogram,n),draw);
+                quantile(sorted,1-tail),losses.historicalVar,losses.expectedShortfall,entropy(histogram,n),draw);
     }
 
     record Alert(String field,double value,int observations,double center,double scale,double median,double mad,

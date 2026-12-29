@@ -14,7 +14,7 @@ final class DescriptiveStudy {
     enum Family { TECHNICAL, PROFILE, DISTRIBUTION, ALERTS, PAIRS, ECONOMETRICS, ASYNCHRONOUS }
     enum Field { CLOSE, RETURN, RANGE, VOLUME, OI, OI_CHANGE, GAP, VOLATILITY, IV, BASIS, BASIS_CONVERGENCE,
         SYNTHETIC_FORWARD, PARITY, SKEW, VIX, GAMMA, CONCENTRATION, SPREAD, IMBALANCE, DEPTH, OFI, IMPACT,
-        PRICE_VOLUME, PRICE_OI, VWAP_DISTANCE, CORRELATION, PEAK_LAG }
+        SEASONAL_VOLUME_RATIO, PRICE_VOLUME, PRICE_OI, VWAP_DISTANCE, CORRELATION, PEAK_LAG }
     record Ref(UUID instrument,Field field) {
         Ref { check(instrument!=null && field!=null,"PAIR_SERIES"); }
     }
@@ -31,11 +31,25 @@ final class DescriptiveStudy {
                     bytes>=1024 && bytes<=8000000,"ANALYTICS_LIMIT");
         }
     }
+    record Cohorts(String version,Instant known,Map<Instant,String> sessionTypes,Double spreadBoundaryBps) {
+        Cohorts {
+            sessionTypes=Map.copyOf(sessionTypes);
+            check(!version.isBlank() && known!=null && sessionTypes.size()<=1024
+                    && sessionTypes.values().stream().noneMatch(String::isBlank)
+                    && (spreadBoundaryBps==null || spreadBoundaryBps>0 && Double.isFinite(spreadBoundaryBps)),"COHORT_POLICY");
+        }
+        String spread(Double bps) {
+            return spreadBoundaryBps==null?"ALL":bps==null?"NO_BOOK":bps<=spreadBoundaryBps?"TIGHT":"WIDE";
+        }
+    }
     record Request(String version,List<Family> families,List<UUID> instruments,List<String> frames,List<Pair> pairs,
-                   int window,int minimum,int cadence,int lag,double decay,double tail,double threshold,
+                   int window,int minimum,int cadence,int lag,double decay,java.math.BigDecimal tail,double threshold,
                    boolean seasonal,Technicals.Settings indicators,PriceProfile.Policy profile,
-                   AsyncStudy.Clock clock,Econometrics.Policy tests,Limits limits) {
+                   AsyncStudy.Clock clock,Econometrics.Policy tests,Limits limits,
+                   @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                   Cohorts cohorts) {
         Request {
+            SampleStats.probability(tail);
             instruments=List.copyOf(instruments); frames=List.copyOf(frames); families=List.copyOf(families);
             pairs=List.copyOf(pairs);
             for(var values:List.of(instruments,frames,families,pairs))
@@ -43,8 +57,7 @@ final class DescriptiveStudy {
             check(!version.isBlank() && !frames.isEmpty() && !families.isEmpty() && !instruments.isEmpty()
                     && instruments.size()<=limits.instruments && pairs.size()<=limits.pairs &&
                     minimum>=3 && window>=minimum && window<=min(limits.observations,4096) &&
-                    cadence>=1 && lag>=0 && lag<=min(window-1,128) && decay>0 && decay<1 && tail>0 &&
-                    tail<.5 && threshold>0 && Double.isFinite(threshold) && indicators!=null &&
+                    cadence>=1 && lag>=0 && lag<=min(window-1,128) && decay>0 && decay<1 && threshold>0 && Double.isFinite(threshold) && indicators!=null &&
                     profile!=null && clock!=null && tests!=null,"STUDY_POLICY");
             for(var pair:pairs) check(instruments.contains(pair.x.instrument) && instruments.contains(pair.y.instrument)
                     && (pair.control==null || instruments.contains(pair.control.instrument)),"PAIR_OUTSIDE_SELECTION");
@@ -85,6 +98,7 @@ final class DescriptiveStudy {
 
     private DescriptiveStudy(HistoryBatch job) {
         this.job=job; r=job.analytics(); calendar=AdvancedVolatility.calendar(job);
+        check(r.cohorts==null || !r.cohorts.known.isAfter(job.knowledge()),"COHORT_NOT_KNOWN");
     }
     private void charge(long units) {
         work=Math.addExact(work,units);
@@ -163,7 +177,7 @@ final class DescriptiveStudy {
             if(r.enabled(Family.PAIRS)) for(var frame:r.frames) pair(i,p,frame);
             if(r.enabled(Family.ASYNCHRONOUS) && p.x.field==Field.CLOSE && p.y.field==Field.CLOSE) nativePair(i,p);
         }
-        var report=new Report("descriptive-v1",CutIdentity.hash(r),r,job.market(),job.knowledge(),List.copyOf(missing),
+        var report=new Report("descriptive-v2",CutIdentity.hash(r),r,job.market(),job.knowledge(),List.copyOf(missing),
                 List.copyOf(intervals),List.copyOf(profiles),List.copyOf(relationships),List.copyOf(nativePairs),List.copyOf(nativeAlerts),
                 List.copyOf(evaluations),work);
         check(HistoryWorker.bytes(report).length<=r.limits.bytes,"STUDY_BYTES");
@@ -210,7 +224,7 @@ final class DescriptiveStudy {
         final Map<Field,List<Double>> history=new EnumMap<>(Field.class);
         final Map<Field,SampleStats.Alert> alerts=new EnumMap<>(Field.class);
         List<SampleStats.Alert> add(Map<Field,Double> values) {
-            if(!r.enabled(Family.ALERTS)) return List.of();
+            if(!r.enabled(Family.ALERTS) && !r.seasonal) return List.of();
             history.keySet().retainAll(values.keySet());
             alerts.keySet().retainAll(values.keySet());
             for(var e:values.entrySet()) {
@@ -234,6 +248,7 @@ final class DescriptiveStudy {
         data.put(key,series);
         Bucket prior=null,start=null;
         Technicals engine=null;
+        Technicals.Opening opening=null;
         Monitor monitor=null;
         var seasons=new HashMap<List<?>,Monitor>();
         var returns=new ArrayList<Double>();
@@ -241,6 +256,9 @@ final class DescriptiveStudy {
         var visits=new ArrayList<PriceProfile.Visit>();
         var priorProfile=new HashMap<Instant,PriceProfile.Shape>();
         boolean dailyFrame=key.frame.equals("ONE_DAY");
+        var closes=new HashMap<Instant,Instant>();
+        for(var slice:job.slices()) if(slice.pin().contract().canonicalId().equals(key.id))
+            closes.put(slice.pin().opening(),slice.pin().closing());
         double high=0,low=0;
         for(int i=0;i<rows.size();i++) {
             var b=rows.get(i);
@@ -269,6 +287,10 @@ final class DescriptiveStudy {
             }
             var price=prices(b);
             var ta=engine.step(price);
+            if(!dailyFrame) {
+                if(opening==null || !opening.matches(b)) opening=new Technicals.Opening(b,r.indicators.opening());
+                ta=opening.apply(b,ta,closes.get(b.session()));
+            }
             charge(32L+6L*r.indicators.period()+3L*r.indicators.slow());
             high=max(high,price.h()); low=min(low,price.l());
             var v=new EnumMap<Field,Double>(Field.class);
@@ -298,11 +320,19 @@ final class DescriptiveStudy {
             boolean partial=!dailyFrame && length!=Candle.nominalSeconds(key.frame);
             var current=monitor;
             if(r.seasonal) {
-                var cohort=List.of(Duration.between(b.session(),b.start()),length,b.contract().expiry()!=null &&
+                var close=closes.get(b.session());
+                String type=r.cohorts==null?"SCHEDULE":r.cohorts.sessionTypes.getOrDefault(b.session(),"UNCLASSIFIED/"+b.session());
+                String spread=r.cohorts==null?"ALL":r.cohorts.spread(v.get(Field.SPREAD));
+                var cohort=List.of(type,spread,Duration.between(b.session(),b.start()),length,Duration.between(b.session(),close),
+                        b.session().atZone(ExchangeSessionCalendar.MARKET_ZONE).toLocalTime(),b.origin().mode(),b.contract().expiry()!=null &&
                         b.contract().expiry().equals(b.session().atZone(ExchangeSessionCalendar.MARKET_ZONE).toLocalDate()));
                 current=seasons.computeIfAbsent(cohort,k->new Monitor());
             }
             var alerts=partial?List.<SampleStats.Alert>of():current.add(v);
+            if(r.seasonal) for(var alert:alerts)
+                if(alert.field().equals("VOLUME") && alert.center()>0)
+                    v.put(Field.SEASONAL_VOLUME_RATIO,alert.value()/alert.center());
+            if(!r.enabled(Family.ALERTS)) alerts=List.of();
             if(last || ta.samples()%r.cadence==0) {
                 int n=min(returns.size(),r.window);
                 SampleStats.Distribution distribution=null;
@@ -321,10 +351,7 @@ final class DescriptiveStudy {
                 visits.add(new PriceProfile.Visit(b.start(),b.end(),b.low(),b.high(),b.open(),b.close(),
                         price.volume()==null?null:b.volume()));
                 if(last) {
-                    var day=daily.get(new Session(key.id,b.session()));
-                    var close=day==null?job.slices().stream().map(HistoryBatch.Slice::pin)
-                            .filter(p->p.contract().equals(b.contract()) && p.opening().equals(b.session()))
-                            .findFirst().orElseThrow().closing():day.end();
+                    var close=closes.get(b.session());
                     var profile=new PriceProfile(r.profile,b.contract().tickSize(),b.session(),close,false);
                     var panel=profile.panel(key.id,key.frame,visits,b.end(),yesterday==null?null:priorProfile.get(yesterday.session()));
                     emit(profiles,panel);
@@ -343,11 +370,15 @@ final class DescriptiveStudy {
             if(r.enabled(Family.ALERTS)) {
                 Monitor monitor=new Monitor();
                 int segment=-1;
+                String spread=null;
                 for(var x:s.points()) {
                     if(!x.valid()) continue;
-                    if(x.segment()!=segment) { segment=x.segment(); monitor=new Monitor(); }
-                    var v=new EnumMap<Field,Double>(Field.class);
                     var snap=x.band().snapshot();
+                    var condition=r.cohorts==null?"ALL":r.cohorts.spread(snap.spreadBps().doubleValue());
+                    if(x.segment()!=segment || !condition.equals(spread)) {
+                        segment=x.segment(); spread=condition; monitor=new Monitor();
+                    }
+                    var v=new EnumMap<Field,Double>(Field.class);
                     v.put(Field.DEPTH,(double)snap.bids().displayed()+snap.asks().displayed());
                     v.put(Field.SPREAD,snap.spreadBps().doubleValue());
                     v.put(Field.IMBALANCE,x.extra().topImbalance());

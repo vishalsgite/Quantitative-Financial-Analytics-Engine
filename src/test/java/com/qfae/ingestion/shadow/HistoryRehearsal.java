@@ -27,6 +27,7 @@ public class HistoryRehearsal {
         var jar=Path.of(argv[1]).toAbsolutePath();
         String url=argv[2];
         assertTrue(url.matches("jdbc:postgresql://127[.]0[.]0[.]1:[0-9]+/qfae_chain_test"));
+        boolean portfolio=argv.length==4 && "portfolio".equals(argv[3]);
         boolean analytics=argv.length==4 && "analytics".equals(argv[3]);
         boolean exchange=argv.length==4 && "exchange".equals(argv[3]);
         boolean risk=argv.length==4 && "exposure".equals(argv[3]);
@@ -34,6 +35,7 @@ public class HistoryRehearsal {
         boolean micro=argv.length==4 && "micro".equals(argv[3]);
         boolean enabled=micro || argv.length==4 && "positioning".equals(argv[3]);
         var job=enabled ? PositioningTest.matched() : example(4,3,2,0,null,0);
+        if(portfolio) job=PortfolioTest.job(0,null);
         if(analytics) job=StudyTest.job(0,null);
         if(exchange) job=ExchangeTest.job(0,null);
         if(risk) job=ExposureTest.job(0,null);
@@ -42,17 +44,26 @@ public class HistoryRehearsal {
         var initial=save(job,root);
         var second=example(4,3,2,1,initial,0);
         var next=enabled ? PositioningTest.enable(second,"ONE_DAY") : second;
+        if(portfolio) next=PortfolioTest.job(1,initial);
         if(analytics) next=StudyTest.job(1,initial);
         if(exchange) next=ExchangeTest.job(1,initial);
         if(risk) next=ExposureTest.job(1,initial);
         if(advanced) next=AdvancedTest.combined(1,initial);
         if(micro) next=MicroTest.attach(next,true);
         var corrected=save(next,root);
-        var revoked=change(example(4,3,2,2,corrected,0),x->{
+        var captures=new ArrayList<>(List.of(job,next));
+        var unique=new ArrayList<>(List.of(initial,corrected));
+        if(portfolio) for(int revision=2;revision<=4;revision++) {
+            var current=PortfolioTest.job(revision,unique.getLast());
+            captures.add(current);
+            unique.add(save(current,root));
+        }
+        var revoked=change(example(4,3,2,captures.size(),unique.getLast(),0),x->{
             x.put("withdraw",true);
             x.putArray("slices");
         });
-        var withdrawn=save(revoked,root);
+        captures.add(revoked);
+        unique.add(save(revoked,root));
         measure(root,job);
         var broker=new EmbeddedKafkaKraftBroker(1,1,INPUT,OUTPUT).brokerProperties(Map.of(
                 "transaction.state.log.replication.factor","1","transaction.state.log.min.isr","1",
@@ -76,11 +87,12 @@ public class HistoryRehearsal {
             var servers=broker.getBrokersAsString();
             var config=root.resolve("settings.json");
             Files.write(config,bytes(new HistoryApplication.Settings(servers,PREFIX,root,LIMITS,30000,1)));
-            var unique=List.of(initial,corrected,withdrawn);
+            var attempts=new ArrayList<>(unique);
+            attempts.addFirst(initial);
             try(var producer=new KafkaProducer<>(Map.of("bootstrap.servers",servers,"acks","all"),
                     new StringSerializer(),new StringSerializer())) {
                 int roll=0;
-                for(var hash:List.of(initial,initial,corrected,withdrawn)) {
+                for(var hash:attempts) {
                     var pb=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin","java").toString(),
                             "-Xmx400m","-XX:ActiveProcessorCount=2","-jar",jar.toString(),"--private-history="+config);
                     pb.environment().put("QFAE_HISTORY_JDBC_URL",url+"?currentSchema="+schema);
@@ -101,7 +113,7 @@ public class HistoryRehearsal {
                         where digest=?
                         """,hash));
                     Files.write(root.resolve("committed"+roll+".json"),data);
-                    if(roll<3) assertEquals(JSON.readTree(bytes(replay(roll<2?job:next))),
+                    if(roll<attempts.size()-1) assertEquals(JSON.readTree(bytes(replay(captures.get(Math.max(0,roll-1))))),
                             JSON.readTree(data).path("reconstruction"));
                     else assertEquals("WITHDRAWN",JSON.readTree(data).path("disposition").asText());
                     roll++;
@@ -122,11 +134,11 @@ public class HistoryRehearsal {
                 assertEquals(unique,List.copyOf(actual));
             }
             assertTrue(local.asOf(job.series(),job.knowledge().minusNanos(1)).isEmpty());
-            for(var cut:List.of(job,next,revoked)) {
+            for(var cut:captures) {
                 byte[] projected=local.asOf(job.series(),cut.knowledge()).orElseThrow();
                 assertEquals(cut.cause().toString(),JSON.readTree(projected).path("cause").asText());
             }
-            assertEquals(3,sql.queryForObject("select count(*) from history_result",Integer.class));
+            assertEquals(unique.size(),sql.queryForObject("select count(*) from history_result",Integer.class));
             assertArrayEquals(Files.readAllBytes(root.resolve("committed0.json")),Files.readAllBytes(root.resolve("committed1.json")));
             assertNotEquals(JSON.readTree(Files.readAllBytes(root.resolve("committed0.json"))).path("reconstruction"),
                     JSON.readTree(Files.readAllBytes(root.resolve("committed2.json"))).path("reconstruction"));

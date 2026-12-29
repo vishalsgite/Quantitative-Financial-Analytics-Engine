@@ -69,7 +69,7 @@ final class MarketTape {
                 Double intensity,double concentration,Double spreadMigration) {}
     record Report(String formula,String policy,List<Series> series,List<Pair> comparisons) {}
 
-    private static Update kite(Lane lane,CanonicalObservation o) {
+    static Update kite(Lane lane,CanonicalObservation o) {
         var facts=ProviderFields.kite(o);
         check(!facts.isEmpty() && facts.stream().allMatch(f->f.source().equals(lane.source))
                 && o.quality().historicallyKnown() && o.quality().reason()==CanonicalObservation.Reason.ACCEPTED

@@ -23,7 +23,37 @@ final class Technicals {
         }
         double typical() { return (h+l+c)/3; }
     }
-    record Result(int samples,CandleAction action,Map<String,Double> values,List<String> patterns) {}
+    record Result(int samples,CandleAction action,Map<String,Double> values,List<String> patterns,
+                  String openingState,List<UUID> openingEvidence) {}
+    /** Session anchor is independent of a contiguous indicator segment. */
+    static final class Opening {
+        private final HistoryAnalytics.Bucket anchor;
+        private final int required;
+        private final List<UUID> ids=new ArrayList<>();
+        private double high,low;
+        private boolean broken;
+        Opening(HistoryAnalytics.Bucket b,int count) { anchor=b; required=count; }
+        boolean matches(HistoryAnalytics.Bucket b) { return anchor.session().equals(b.session()); }
+        Result apply(HistoryAnalytics.Bucket b,Result result,java.time.Instant close) {
+            long width=CanonicalObservation.Candle.nominalSeconds(b.frame());
+            if(!b.same(anchor) || anchor.session().plusSeconds(width*required).isAfter(close)) broken=true;
+            if(!broken && ids.size()<required) {
+                if(!b.start().equals(anchor.session().plusSeconds(width*ids.size()))
+                        || !b.end().equals(b.start().plusSeconds(width))) broken=true;
+                else {
+                    high=ids.isEmpty()?b.high().doubleValue():max(high,b.high().doubleValue());
+                    low=ids.isEmpty()?b.low().doubleValue():min(low,b.low().doubleValue());
+                    ids.add(b.id());
+                }
+            }
+            var values=new TreeMap<>(result.values);
+            String state=broken?"OPENING_EVIDENCE_MISSING":ids.size()==required?"COMPLETE":"DEVELOPING";
+            if(state.equals("COMPLETE")) {
+                values.put("openingHigh",high); values.put("openingLow",low);
+            }
+            return new Result(result.samples,result.action,Collections.unmodifiableMap(values),result.patterns,state,List.copyOf(ids));
+        }
+    }
     private static final class Filter {
         private int count;
         private double state;
@@ -47,7 +77,7 @@ final class Technicals {
     private final int n;
     private final Bar priorDay;
     private int size,streak;
-    private double first,high,low,openingHigh,openingLow,peak,worst,obv,adl,pvt;
+    private double first,high,low,peak,worst,obv,adl,pvt;
     private double sar,extreme,factor;
     void resetVolume() {
         obv=adl=pvt=0;
@@ -141,7 +171,7 @@ final class Technicals {
             put("spanAComputed",(center(p.fast)+center(p.slow))/2);
         }
         if(size>=2*p.slow) put("spanBComputed",center(p.slow*2));
-        return new Result(size,a,Collections.unmodifiableMap(new TreeMap<>(out)),List.copyOf(labels));
+        return new Result(size,a,Collections.unmodifiableMap(new TreeMap<>(out)),List.copyOf(labels),"NO_INTRADAY_ANCHOR",List.of());
     }
 
     private void parabolic(Bar x,Bar prev) {
@@ -245,14 +275,12 @@ final class Technicals {
         put("obv",obv); put("adl",adl); put("pvt",pvt);
     }
     private void action(Bar x,Bar prev,CandleAction a,List<String> labels) {
-        if(size==1) { first=x.o; low=openingLow=x.l; high=openingHigh=x.h; peak=x.c; }
+        if(size==1) { first=x.o; low=x.l; high=x.h; peak=x.c; }
         high=max(high,x.h); low=min(low,x.l);
         peak=max(peak,x.c);
         worst=min(worst,x.c/peak-1);
         put("segmentReturn",x.c/first-1); put("segmentRange",high-low);
         put("drawdown",x.c/peak-1); put("worstDrawdown",worst); put("recovery",x.c/peak-1-worst);
-        if(size<=p.opening) { openingHigh=max(openingHigh,x.h); openingLow=min(openingLow,x.l); }
-        if(size>=p.opening) { put("openingHigh",openingHigh); put("openingLow",openingLow); }
         if(priorDay!=null) {
             double pivot=priorDay.typical();
             put("previousHigh",priorDay.h); put("previousLow",priorDay.l);

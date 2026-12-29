@@ -122,9 +122,22 @@ public final class DisplayedBook {
         return count==levels.size() ? levels : levels.subList(0,count);
     }
 
+    record Sweep(long filled,long unfilled,BigDecimal cash) {}
+    static Sweep sweep(List<Level> rows,long requested) {
+        long left=requested;
+        BigDecimal cash=BigDecimal.ZERO;
+        for(var l:rows) {
+            long take=Math.min(left,l.units);
+            if(take>0) cash=cash.add(l.price.multiply(decimal(take)));
+            left-=take;
+            if(left==0) break;
+        }
+        return new Sweep(requested-left,left,cash);
+    }
+
     private static Side side(List<Level> rows, BigDecimal tick, BigDecimal mid, BigDecimal band, long requested) {
-        long sum = 0, inside = 0, left = requested;
-        BigDecimal cash = BigDecimal.ZERO, squares = BigDecimal.ZERO;
+        long sum = 0, inside = 0;
+        BigDecimal squares = BigDecimal.ZERO;
         var low = mid.subtract(band);
         var high = mid.add(band);
         for (Level l : rows) {
@@ -132,12 +145,10 @@ public final class DisplayedBook {
             if (l.price.compareTo(low)>=0 && l.price.compareTo(high)<=0) inside = Math.addExact(inside,l.units);
             var units = decimal(l.units);
             squares = squares.add(units.multiply(units));
-            long take = Math.min(left,l.units);
-            if (take>0) cash = cash.add(l.price.multiply(decimal(take)));
-            left -= take;
         }
-        long filled = requested - left;
-        BigDecimal vwap = cash.divide(decimal(filled), MC);
+        var swept=sweep(rows,requested);
+        long filled=swept.filled, left=swept.unfilled;
+        BigDecimal vwap = swept.cash.divide(decimal(filled), MC);
         BigDecimal first = rows.getFirst().price;
         BigDecimal span = rows.getLast().price.subtract(first).abs().divide(tick, MC);
         return new Side(sum,inside,squares.divide(decimal(sum).multiply(decimal(sum)),MC),

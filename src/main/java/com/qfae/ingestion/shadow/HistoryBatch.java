@@ -25,7 +25,9 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
                     ExchangeStudy.Request exchange,
                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                    DescriptiveStudy.Request analytics) {
+                    DescriptiveStudy.Request analytics,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    PortfolioStudy.Request portfolio) {
     enum View { AS_KNOWN, LATEST_APPROVED, SYNTHETIC_REPLAY }
     enum Volume { INTERVAL, SESSION_COUNTER }
     record Policy(List<String> frames, int lookback, Map<String,Double> annualPeriods, String convention,
@@ -71,7 +73,7 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                 && "PUBLISHED".equals(text(revision,"status")) && !text(revision,"outputContentHash").isBlank(),
                 "UNPUBLISHED_REVISION");
         if(withdraw) {
-            check(predecessor!=null && slices.isEmpty() && rolling.isEmpty() && tape==null && advanced==null && exposure==null && exchange==null && analytics==null,"INVALID_WITHDRAWAL");
+            check(predecessor!=null && slices.isEmpty() && rolling.isEmpty() && tape==null && advanced==null && exposure==null && exchange==null && analytics==null && portfolio==null,"INVALID_WITHDRAWAL");
             return Map.of();
         }
         check(policy.lookback>=3 && policy.lookback<=4096 && !policy.frames.isEmpty()
@@ -82,6 +84,7 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
         check(policy.positioning==null || policy.frames.contains(policy.positioning.frame()),"POSITION_FRAME");
         check(analytics==null || policy.frames.containsAll(analytics.frames()),"STUDY_FRAME");
         check(exchange==null || root.equals(exchange.underlying()) && exchange.maxItems()<=maxRows,"EXCHANGE_SCOPE");
+        check(portfolio==null || policy.pricingFrame!=null,"PORTFOLIO_REQUIRES_PRICING");
         check(exposure==null || policy.pricingFrame!=null,"EXPOSURE_REQUIRES_PRICING");
         check(policy.pricingFrame==null || policy.frames.contains(policy.pricingFrame) && policy.model!=null
                 && "INR".equals(policy.currency),"PRICING_POLICY");

@@ -24,7 +24,14 @@ final class PriceProfile {
     record Snapshot(Instant start,Instant end,String source,String phase,String status,BigDecimal binWidth,
                     Shape volume,Shape time,Double executionVwap,Double deviation,Long initialLow,Long initialHigh,
                     Long extensionAbove,Long extensionBelow,int singles,int revisited,String openLocation,
-                    int lowerExcess,int upperExcess,Double balance) {}
+                    int lowerExcess,int upperExcess,Double balance) {
+        @com.fasterxml.jackson.annotation.JsonProperty
+        String sessionClass() {
+            if(!"COMPLETED".equals(phase) || extensionAbove==null) return "UNAVAILABLE";
+            return extensionAbove>0?(extensionBelow>0?"TWO_SIDED":"UPPER_EXTENSION"):
+                    extensionBelow>0?"LOWER_EXTENSION":"WITHIN_INITIAL_BALANCE";
+        }
+    }
     record Panel(UUID instrument,String frame,Snapshot developing,Snapshot session,Snapshot rolling,Snapshot anchored) {}
     record Visit(Instant at,Instant end,BigDecimal low,BigDecimal high,BigDecimal open,BigDecimal close,Long units) {}
     private static String locate(long x,Shape shape) {

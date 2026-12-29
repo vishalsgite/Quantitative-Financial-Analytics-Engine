@@ -21,8 +21,8 @@ class StudyTest {
     static HistoryBatch enable(HistoryBatch input) {
         var req=new Request("offline-test",List.of(Family.values()),List.of(id(0),id(1),id(2),id(3),id(16)),
                 List.of("ONE_MINUTE","ONE_DAY"),List.of(link(0,CLOSE,1,CLOSE),link(0,RETURN,1,RETURN),
-                link(1,CLOSE,2,CLOSE),link(1,CLOSE,16,CLOSE),link(2,OI,2,CLOSE),link(2,IV,0,CLOSE)),30,3,4,2,.94,.05,2,false,TA,
-                PROFILE,CLOCK,POLICY,new Limits(48,12,4096,1024,5000000,1800000));
+                link(1,CLOSE,2,CLOSE),link(1,CLOSE,16,CLOSE),link(2,OI,2,CLOSE),link(2,IV,0,CLOSE)),30,3,4,2,.94,BigDecimal.valueOf(.05),2,false,TA,
+                PROFILE,CLOCK,POLICY,new Limits(48,12,4096,1024,5000000,1800000),null);
         return change(input,x->x.set("analytics",JSON.valueToTree(req)));
     }
     static HistoryBatch job(int rev,String previous) { return enable(ExchangeTest.job(rev,previous)); }
