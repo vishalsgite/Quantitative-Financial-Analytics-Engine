@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-07 variation and private surfaces
+
+AdvancedVolatility consumes the approved HistoryWorker reconstruction and the optional tape. SurfaceHistory and SmileCalibration share the existing price, inversion and projection kernels. A certified live route can add matched single-expiry PCR movement. Heavy fit work stays in the bounded private worker. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
+
 ## QFAE-06 observed liquidity and field continuity
 
 HistoryBatch may pair separately captured tape evidence with revision-pinned research slices. MarketTape applies ProviderFields, provider rules, reference sessions and side clocks. Liquidity and TradeFlow run within the isolated HistoryWorker. The public server and live chain payload stay separate. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).

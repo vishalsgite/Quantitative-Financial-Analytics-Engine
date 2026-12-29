@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-07 variation and private surfaces
+
+Integrated QFAE-06 liquidity and QFAE-07 variation, surface and contextual measurements through private replay. The next assigned work is advanced Greeks and exposure in QFAE-08 and exchange reconstruction in QFAE-09. Preserve QFAE-12A, QFAE-13 through 15 and OPS-09 obligations. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
+
 ## QFAE-06 observed liquidity and field continuity
 
 Implemented the bounded private liquidity path, transaction controls and the two reproduced identity and continuity corrections. OPS-09 live sessions, supported MBDC historical export, QFAE-12A authority, QFAE-13 scaling, QFAE-14 ingestion and QFAE-15 consolidated acceptance remain open. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).

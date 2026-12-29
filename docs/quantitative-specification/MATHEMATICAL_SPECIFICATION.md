@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-07 variation and private surfaces
+
+The [advanced definitions](../verification/VYT-E2E-QFAE-07/method.md) cover signed variation, EWMA, bipower, Parzen, local jump diagnostics, descriptive regimes, SVI, SSVI and compatible contextual India VIX. Keep forward total variance, observed premium, historical estimate, ex-post evaluation and physical expectation distinct. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
+
 ## QFAE-06 observed liquidity and field continuity
 
 The [liquidity definitions](../verification/VYT-E2E-QFAE-06/method.md) distinguish rank changes, visible quantity at a price, sampled delivery, transaction classifications and evaluation-only price responses. Use independent quantity proof cohorts for positioning. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).

@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-07 variation and private surfaces
+
+Optional advanced request and reconstruction.volatility retain the immutable V28 parent, independent observations, chronological variation, compatible contract IV histories and fit status by cut. chains[].evaluationOnly remains isolated. ChainCutAnalytics.Summary.matchedPositions is omitted without complete matched proof. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
+
 ## QFAE-06 observed liquidity and field continuity
 
 Bucket.origin.logical is a stable contract and time slot. Bucket.id is a semantic v2 revision over current evidence and direct dependencies. Retain the immutable parent digest for exact capture identity. Consumers of older payloads must treat missing origin as v1. Optional reconstruction.liquidity reports per-lane points, trade classifications, evaluation-only responses and matched comparisons. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).

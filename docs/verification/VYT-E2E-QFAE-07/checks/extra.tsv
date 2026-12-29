@@ -1,0 +1,8 @@
+com.qfae.ingestion.shadow.ContinuityTest.independentProofLossAndRecovery	passed
+com.qfae.ingestion.shadow.ContinuityTest.logicalAndDirectDependencyRevisions	passed
+com.qfae.ingestion.shadow.MicroTest.admittedKiteWithIndependentFieldGatesAndNoTransactionPromotion	passed
+com.qfae.ingestion.shadow.MicroTest.calibratedLiquidityAndCorrectionAreImmutable	passed
+com.qfae.ingestion.shadow.MicroTest.noFixtureAuthorityLeakage	passed
+com.qfae.ingestion.shadow.MicroTest.randomizedRankShiftOracleAndEarlierPrefixes	passed
+com.qfae.ingestion.shadow.MicroTest.sidesReplacementPrefixesAndQuality	passed
+com.qfae.ingestion.shadow.MicroTest.unclassifiedTickAndCensoredOutcomes	passed

@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-07 variation and private surfaces
+
+Use advanced.frame and advanced.rules for variation and prior-only baselines. advanced.fit, premium, age, skew, budget, cadence, change threshold and warm policy govern optional smile work. vixId and independent vix captures are for context only. The runbook includes a synthetic example. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
+
 ## QFAE-06 observed liquidity and field continuity
 
 Private history accepts optional tape.rules and tape.lanes. Configure side age, skew, gap, event and time bounds, shock and recovery thresholds, band and fill size, lag, response and regression duration, minimum sample and pair limit. No subscription or authority results from enabling this input. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).

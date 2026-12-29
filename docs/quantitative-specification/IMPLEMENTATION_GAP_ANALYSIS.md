@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-07 variation and private surfaces
+
+QF-035 through 052 and 084?085 have private historical workflows. Expected QF-044 needs a qualified physical forecast and suitable risk-neutral measure. Current comparisons are descriptive and evaluation-only. QF-083 remains assigned to QFAE-09. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
+
 ## QFAE-06 observed liquidity and field continuity
 
 QF-069 through QF-082 now have bounded private observations and executable controls. Exact transaction measures require complete evidence. Dhan analytical grants, historical export and sustained qualification remain open. QFAE-04-F01 and QFAE-05-F01 are corrected. See the [QFAE-06 evidence](../verification/VYT-E2E-QFAE-06/).
