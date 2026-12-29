@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-04 private historical worker
+
+The packaged --private-history entry point reads approved offline revision captures on an isolated Kafka request. HistoryWorker validates and checkpoints through V28, rebuilds HistoryAnalytics and HistoryPricing, then commits the result with the Kafka input offset. A read-committed projector compares the persisted bytes. Earlier cuts remain immutable. The worker owns no live state or acquisition. See [operation and replay](../verification/VYT-E2E-QFAE-04/run.md).
+
 ## QFAE-03 provider qualification
 
 After canonical admission, an optional versioned ProviderPolicy evaluates exact instrument and field groups before pricing. Each decision retains the market cut, knowledge cut, separate economic clock, source generation and predecessor. Its reference path operates on retained observations without another mutable current-price store. Service 1 owns acquisition and the broker session service owns login. Dhan and CURRENT_REFERENCE decisions cannot enter the certified analytical stream. The positive Dhan issuer exists only in test sources. See the [authority matrix](../verification/VYT-E2E-QFAE-03/activation.md).

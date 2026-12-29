@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## Isolated history
+
+The default program path is unchanged. [Private history settings and launch instructions](../verification/VYT-E2E-QFAE-04/run.md) document admission by pinned file, DB environment, Kafka namespace, operator limits and calculation policy. Use a separate schema, topic pair and trusted directory per view.
+
 ## QFAE-03 provider plans
 
 See [validated examples and activation steps](../verification/VYT-E2E-QFAE-03/activation.md). An optional analytics.providers object in the private manifest narrows admitted sources for the configured session. The separate qfae.evidence.provider-plan points to a strict local plan for reference decisions and diagnostics. Omission preserves the existing configuration. qfae.provider.configured and qfae.provider.reference.configured expose the configured modes. Broker login, entitlement, source continuity and field eligibility require their own evidence. No credentials or synthetic grants belong in either file.

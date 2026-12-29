@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-04 historical estimates
+
+Use the [complete definitions, coverage and references](../verification/VYT-E2E-QFAE-04/method.md) for QF-028 through QF-034. Use sample close variance, mean range estimators, paired-session Yang-Zhang and uncentered realized variation over observed adjacent closes. The squared daily return includes twice the overnight by intraday product. Never annualize an irregular partial grid. Evaluate matched IV outcomes only after maturity.
+
 ## QFAE-03 field conventions
 
 Provider differences are first selected minus the other eligible observation in the same units. Vendor diagnostics use converted vendor minus internal, absolute magnitude and absolute residual divided by the magnitude of the internal value where finite and nonzero. Price ticks require an observed matching premium basis and a positive tick. IV percent divides by 100, Vega per point multiplies by 100 and a documented 365-day Theta multiplies by 365 for annual comparison. No daily or spot convention is inferred. A counter reset, source change or unproved reference continuity cannot supply an economic delta.

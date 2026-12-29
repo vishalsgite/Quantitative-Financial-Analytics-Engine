@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## Private history v1
+
+HistoryBatch captures pinned revision, quality, constituent and query responses, calendar, binding, approvals and independent local candle decisions. Kafka key and body on request are the series UUID and SHA-256 digest. Result key is that digest. Result JSON carries view, predecessor, cause, revision, market and knowledge cuts, disposition and bounded reconstruction. A WITHDRAWN payload has null reconstruction. Consumers select one view and never fall back across a withdrawal. See the [wire and SQL contract](../verification/VYT-E2E-QFAE-04/run.md).
+
 ## QFAE-03 private evidence
 
 The optional provider plan adds financial, decisions, providerPlan, providerMode and consumerReceivedAt to the retained Dhan JSON evidence, preserving the original wire, body and physical positions. Dhan REFERENCE and DEPTH have ordered two-component forms. A paired book retains price separately. A previous OI is never a current count. A private chain may add providerEvidence with mode, version, policy digest, authority and frame IDs in spot then contract UUID order. The IV cohort can include sourceLineage. Pricing evidence can include vendorDiagnostics. Existing event keys, tables, SQL constraints and serving authority are unchanged. [Field extension](../verification/VYT-E2E-QFAE-03/field-extension.tsv).

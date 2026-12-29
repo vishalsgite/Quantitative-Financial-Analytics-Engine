@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-04
+
+[Bounded historical reconstruction](../verification/VYT-E2E-QFAE-04/) implements QF-028 through QF-034 and resolves QFAE-03-F01. Real capture joins and licensed history remain open. Preserve OPS-09 and QFAE-12A authoritative Dhan integration. QFAE-05 owns derivatives positioning.
+
 ## VYT-E2E-QFAE-03
 
 [Provider qualification and combined verification](../verification/VYT-E2E-QFAE-03/) extends private pricing with field clocks, provider-specific reference handling, numerical comparison, fixed archive checks, and isolated synthetic positive controls. [Handoff](../verification/VYT-E2E-QFAE-03/activation.md) records the outstanding grant contract and live gates. Continue with QFAE-04 historical reconstruction under the existing authority restrictions. Preserve QFAE-05 positioning, QFAE-06 order flow and QFAE-13 full capacity qualification.
