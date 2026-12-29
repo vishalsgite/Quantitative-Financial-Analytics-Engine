@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-11 hypothetical portfolios
+
+Enable by supplying a versioned portfolio request on an approved private history capture with pricingFrame and INR curves. Configure explicit cuts, hypothetical orders, templates, independent volatilities, scenario vectors, optional effective plan, depth proof, hedge targets, capital-independent loss tail and validated limits. No live switch or implicit charge table. Optional analytics.cohorts controls session type and spread strata. See [configuration and ceilings](../verification/VYT-E2E-QFAE-11/contracts.md). See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
+
 ## QFAE-10 descriptive studies
 
 Optional analytics in approved history captures controls frames, instruments, families, pairs, clocks, indicator and statistical settings, cadence, work and byte bounds. Omit it to disable. The [configuration and example](../verification/VYT-E2E-QFAE-10/contracts.md) require no new credentials or topic. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).

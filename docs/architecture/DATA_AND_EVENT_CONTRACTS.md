@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-11 hypothetical portfolios
+
+HistoryBatch and its immutable reconstruction now optionally carry portfolio. The private portfolio-v1 result links policy, scope, definitions, pricing-frame endpoints, logical and calculation revision IDs, exact terms, mark dependencies, current and conditional ledgers, cost evidence and unavailable reasons. The enclosing series digest, predecessor and SQL knowledge history govern supersession. Omit portfolio for ordinary captures and for series withdrawal. The optional descriptive-v2 output adds session opening state and evidence, balance classification and prior-cohort volume. See [field and path tables](../verification/VYT-E2E-QFAE-11/contracts.md). See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
+
 ## QFAE-10 descriptive studies
 
 PointInTimeVolatility.Result optionally carries latestAction. HistoryBatch.analytics enables private reconstruction.analytics descriptive-v1. Pair indices resolve against the included request. Retrospective excursions stay in evaluationOnly. GammaProfile.nearest is a confirmed crossing, nearestCandidate includes other root candidates. MarketEvidence.Window.population pins comparable scope. See the [contract register](../verification/VYT-E2E-QFAE-10/contracts.md). See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).

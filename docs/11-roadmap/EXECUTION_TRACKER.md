@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-11 hypothetical portfolios
+
+The two QFAE-10 corrections and feasible custom indicator, profile and cohort checks have offline evidence. QF-097 and QF-098 have integrated private portfolio workflows. See individual acceptance gates. Continue QFAE-12 advanced models and remaining QF-044 evidence. QFAE-12A owns upstream authority, QFAE-13 scaling, QFAE-14 FE readiness and QFAE-15 consolidated acceptance and OPS-09. See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
+
 ## QFAE-10 descriptive studies
 
 Offline implementation and private packaged verification completed. QFAE-08-F01 and QFAE-09-F01/F02 have permanent controls. QF-068 and QF-086 through 096 retain individual gates. Proceed to QFAE-11 strategy mathematics. Preserve QFAE-12A authority, QFAE-13 capacity, QFAE-14 FE and QFAE-15 OPS-09 gates. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).

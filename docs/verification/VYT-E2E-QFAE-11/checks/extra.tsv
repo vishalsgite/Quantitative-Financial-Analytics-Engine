@@ -1,0 +1,12 @@
+com.qfae.ingestion.shadow.AdmissionTest.cancellationScaleAndBrackets	passed
+com.qfae.ingestion.shadow.AdmissionTest.comparableWindowsPerVenue	passed
+com.qfae.ingestion.shadow.AdmissionTest.finalPrintClockAndAuction	passed
+com.qfae.ingestion.shadow.AdmissionTest.positiveMinimaNegativeMaxima	passed
+com.qfae.ingestion.shadow.StudyTest.candleCausalityAndFilters	passed
+com.qfae.ingestion.shadow.StudyTest.integrated	passed
+com.qfae.ingestion.shadow.StudyTest.longDailyPathAndSyntheticCustody	passed
+com.qfae.ingestion.shadow.StudyTest.overlapAgainstAllPairs	passed
+com.qfae.ingestion.shadow.StudyTest.pinnedRevisionAndPrivateEvaluation	passed
+com.qfae.ingestion.shadow.StudyTest.plantedLagAndBreaks	passed
+com.qfae.ingestion.shadow.StudyTest.profilesDoNotTurnQuotesOrBarsIntoTrades	passed
+com.qfae.ingestion.shadow.StudyTest.statisticalProperties	passed

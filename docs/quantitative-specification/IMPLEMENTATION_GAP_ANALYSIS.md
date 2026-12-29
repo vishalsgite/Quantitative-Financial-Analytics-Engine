@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-11 hypothetical portfolios
+
+QFAE-10-F01/F02 have reproduced and corrected controls. QF-097 has offline portfolio mathematics. QF-098 has deterministic path and hedge coverage with remaining limits on nonlinear cost roots, historical liquidity, discrete carry and invoice evidence. QF-087 has custom reference tests. QF-089 and QF-096 retain evidence limits for time at price and empirical regimes. No actual position, margin or recommendation is inferred. Preserve QF-044, authoritative export and Dhan grants, operational and downstream gates. See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
+
 ## QFAE-10 descriptive studies
 
 Twelve assigned items have offline code. QF-087, 089 and 096 retain independent verification, session evidence and cohort gaps. Restricted price discovery and native-clock comparisons have conditional support. No empirical broker, historical export or production qualification. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).

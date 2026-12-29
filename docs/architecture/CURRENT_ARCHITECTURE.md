@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-11 hypothetical portfolios
+
+The opt-in history block binds signed hypothetical positions to approved dated terms. PortfolioStudy coordinates the existing chain, sensitivities, surfaces, exchange references and tape, with local caches and bounded payoff, shock, fee, hedge and INR risk calculations. The private history worker persists and replays each approved replacement. Existing live pricing and managed corrections retain their previous boundaries. No FE publication or per-tick grid. See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
+
 ## QFAE-10 descriptive studies
 
 VolatilityCutWork shares the completed CandleAction kernel with the offline path. The approved HistoryBatch can request a bounded DescriptiveStudy on pinned buckets, pricing, tape, volatility and exposure. Reuse the existing replay worker, SQL checkpoints, immutable outbox and projection. No pair fitting per incoming tick. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).

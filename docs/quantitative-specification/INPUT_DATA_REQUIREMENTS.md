@@ -1,5 +1,9 @@
 # Input data requirements
 
+## QFAE-11 hypothetical strategy inputs
+
+Private replay requires the declared signed entries and availability, expected specification and lot, dated reference, approved close and aligned context. Model paths require matched pricing inputs. A settlement needs a published reference or a separately labelled scenario assumption per expiry. Dated cost rules and native size proof are independent requirements for net and displayed valuation. Read the [availability and execution matrix](../verification/VYT-E2E-QFAE-11/contracts.md).
+
 ## QFAE-10 descriptive evidence
 
 Use the [private field, source, clock and eligibility matrix](../verification/VYT-E2E-QFAE-10/contracts.md). Bar ranges support inferred visits only. Execution VWAP and observed volume at price require independently complete trades. Index spot volume stays absent.

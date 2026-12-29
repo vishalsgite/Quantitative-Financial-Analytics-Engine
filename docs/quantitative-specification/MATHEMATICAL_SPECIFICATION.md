@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-11 hypothetical portfolios
+
+For common expiry use the exact piecewise sum of signed European exercise and futures economic variation on the nonnegative price domain. Keep entry premium, declared cash and financing, incurred and hypothetical exit charges separate. Use conditional multi-date settlement and full surviving-leg repricing for calendars. Retain raw risk axes, labelled frozen-carry shocks, conditioned sensitivity hedges and observed-depth limits. For decimal p and n observations the empirical lower-tail rank is ceil(p n) in decimal, with only fractional remaining mass in ES. Opening evidence is anchored to the actual session. See [formulas and strategy recipes](../verification/VYT-E2E-QFAE-11/methods.md). See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
+
 ## QFAE-10 descriptive studies
 
 Only confirmed sign reversals enter gamma-flip movement. Overlapping trade windows reconcile per venue and final close evidence follows the dated determination. The [study methods](../verification/VYT-E2E-QFAE-10/methods.md) and [indicator register](../verification/VYT-E2E-QFAE-10/indicators.md) define bounded price, distribution, profile, correlation, discovery, stationarity and alert conventions. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
