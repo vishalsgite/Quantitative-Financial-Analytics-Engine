@@ -114,7 +114,14 @@ record ChainCut(String epoch, UUID underlying, String exchange, String segment, 
     record Carry(Double rate, Double yield, String rateRef, String yieldRef, Instant effectiveFrom,
                  Instant effectiveTo, Instant knownAt, String ivHistoryReference,
                  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                 PricingInputs.Policy pricing) {
+                 PricingInputs.Policy pricing,
+                 @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                 Positioning.Rules positionRules) {
+        Carry(Double rate, Double yield, String rateRef, String yieldRef, Instant effectiveFrom,
+              Instant effectiveTo, Instant knownAt, String ivHistoryReference, PricingInputs.Policy pricing) {
+            this(rate,yield,rateRef,yieldRef,effectiveFrom,effectiveTo,knownAt,ivHistoryReference,pricing,null);
+        }
+
         Carry(double rate, double yield, String rateRef, String yieldRef, Instant effectiveFrom,
               Instant effectiveTo, Instant knownAt, String ivHistoryReference) {
             this(rate, yield, rateRef, yieldRef, effectiveFrom, effectiveTo, knownAt, ivHistoryReference, null);

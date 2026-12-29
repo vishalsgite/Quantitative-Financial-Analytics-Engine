@@ -15,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** Opt-in packaged batch entry point. No live Spring schedulers, source ledger writes or broker clients. */
 public final class HistoryApplication {
     private HistoryApplication() {}
+    private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(HistoryApplication.class);
 
     record Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands) {
         Settings {
@@ -54,6 +55,7 @@ public final class HistoryApplication {
             var pending=new HashSet<String>();
             while((complete<s.maxCommands || !pending.isEmpty()) && System.nanoTime()<deadline) {
                 if(complete<s.maxCommands) for(var rec:requests.poll(wait)) {
+                    long started=System.nanoTime();
                     byte[] result;
                     try { result=worker.process(rec,s.limits.maxRows()); }
                     catch(IllegalArgumentException invalid) {
@@ -69,17 +71,22 @@ public final class HistoryApplication {
                         continue;
                     }
                     var tp=new TopicPartition(rec.topic(),rec.partition());
+                    long persisted=System.nanoTime();
                     sender.beginTransaction();
                     sender.send(new ProducerRecord<>(s.output(),rec.value(),result)).get();
                     sender.sendOffsetsToTransaction(Map.of(tp,new OffsetAndMetadata(rec.offset()+1)),requests.groupMetadata());
                     sender.commitTransaction();
+                    LOG.info("history computedAndStoredUs={} kafkaCommitUs={} bytes={}",
+                            (persisted-started)/1000,(System.nanoTime()-persisted)/1000,result.length);
                     pending.add(rec.value());
                     complete++;
                 }
                 // A cold start also drains committed output left behind by a previous writer.
                 for(var rec:projection.poll(wait)) {
+                    long started=System.nanoTime();
                     worker.project(rec);
                     jdbc.update("update history_result set sent_at=coalesce(sent_at,clock_timestamp()) where digest=?",rec.key());
+                    LOG.info("history sqlProjectionUs={}",(System.nanoTime()-started)/1000);
                     projection.commitSync();
                     pending.remove(rec.key());
                 }

@@ -22,7 +22,9 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                   DatedCarry.Curve rate, DatedCarry.Curve dividend, String currency,
                   List<ChainCut.QuantityEvidence> units, String pricingFrame,
                   com.qfae.pricing.model.PricingModelType model, int iterations, double tolerance,
-                  double volMin, double volMax, double volRadius) {}
+                  double volMin, double volMax, double volRadius,
+                  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                  Positioning.Config positioning) {}
     record Slice(long constituent, long snapshot, Pin pin, String feedGeneration, Volume volume,
                  List<Capture> pages) {}
     record Capture(UUID revisionId, UUID instrumentId, String scope, Instant received,
@@ -67,6 +69,7 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                 && policy.frames.stream().allMatch(f->Candle.nominalSeconds(f)>0)
                 && !policy.convention.isBlank() && policy.annualPeriods.entrySet().stream().allMatch(a->
                 policy.frames.contains(a.getKey()) && a.getValue()>0 && Double.isFinite(a.getValue())),"WINDOW_POLICY");
+        check(policy.positioning==null || policy.frames.contains(policy.positioning.frame()),"POSITION_FRAME");
         check(policy.pricingFrame==null || policy.frames.contains(policy.pricingFrame) && policy.model!=null
                 && "INR".equals(policy.currency),"PRICING_POLICY");
         check(references.entries().stream().allMatch(a->root.equals(a.binding().underlyingId())),"WRONG_UNIVERSE");

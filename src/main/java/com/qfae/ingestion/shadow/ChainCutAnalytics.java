@@ -115,7 +115,8 @@ final class ChainCutAnalytics {
                 Double topImbalance, Double visibleImbalance, String micropriceInrPerUnit, long ageMillis,
                 DisplayedBook.Snapshot displayed) {}
     record Changes(String rawOiChange, String rawVolumeDelta, String volumeStatus, long intervalMillis, Input baseline,
-                   String oiChangePercent, String priceOiDirection, DisplayedBook.Change quoteChange) {}
+                   String oiChangePercent, String priceOiDirection, DisplayedBook.Change quoteChange,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) Positioning.Move positioning) {}
     record Leg(UUID contract, String strikeInr, Side side, String specVersion, Integer lotSize, String tickSize,
                String lastTradedInrPerUnit, Instant lastTradedAt, String rawOpenInterest, String rawCumulativeVolume,
                Reason valuationQuality, List<Premium> premiums, Book book, Input input, Changes changes,
@@ -272,7 +273,7 @@ final class ChainCutAnalytics {
                     binding.lotSize(), decimal(binding.tickSize()), decimal(quote.lastPrice()),
                     observation.clocks().lastTradeAt(), count(quote.openInterest()), count(quote.totalVolume()),
                     result.inputQuality(), premiums, book(observation, cut), Input.of(observation),
-                    changes(baselines.get(binding.canonicalId()), observation),
+                    changes(cut,baselines.get(binding.canonicalId()), observation),
                     financial == null ? null : PricingInputs.evidence(cut, resolved, spot, result)));
         }
         var surface = new PointInTimeSurface().build(new PointInTimeSurface.Cut(cut.underlying(), cut.marketCut(),
@@ -467,24 +468,31 @@ final class ChainCutAnalytics {
                 && (after.frame() > before.frame() || after.frame() == before.frame() && after.packet() > before.packet());
     }
 
-    private Changes changes(CanonicalObservation prior, CanonicalObservation current) {
+    private Changes changes(ChainCut cut,CanonicalObservation prior, CanonicalObservation current) {
         if (prior == null) return null;
         if (!comparable(prior, current)) return new Changes(null, null, "SOURCE_RESET",
-                Duration.between(prior.clocks().marketAt(), current.clocks().marketAt()).toMillis(), Input.of(prior), null, null, null);
+                Duration.between(prior.clocks().marketAt(), current.clocks().marketAt()).toMillis(), Input.of(prior), null, null, null, null);
         var before = (Quote) prior.body();
         var after = (Quote) current.body();
         Long oi = after.openInterest() == null || before.openInterest() == null ? null
                 : after.openInterest() - before.openInterest();
         Long volume = after.totalVolume() == null || before.totalVolume() == null ? null
                 : after.totalVolume() - before.totalVolume();
+        var move=Positioning.live(cut,prior,current);
+        if(cut.carry().positionRules()!=null) {
+            if(move==null || move.baseline()==null) volume=null;
+            if(move==null || move.rawChange()==null) oi=null;
+        }
         String status = volume == null ? "MISSING" : volume < 0 ? "RESET_OR_REVISED" : "OBSERVED_DIFFERENCE";
         return new Changes(count(oi), volume == null || volume < 0 ? null : count(volume), status,
                 Duration.between(prior.clocks().marketAt(), current.clocks().marketAt()).toMillis(), Input.of(prior),
                 oi == null || before.openInterest() == 0 ? null : decimal(BigDecimal.valueOf(oi).movePointRight(2)
                         .divide(BigDecimal.valueOf(before.openInterest()), DECIMAL)),
-                oi == null || before.lastPrice() == null || after.lastPrice() == null ? null :
+                oi == null || before.lastPrice() == null || after.lastPrice() == null
+                        || move!=null && move.points()==null ? null :
                         "PRICE_" + direction(after.lastPrice().compareTo(before.lastPrice())) + "_OI_" + direction(oi),
-                policy.display() == null ? null : quoteChange(before.marketDepth(), after.marketDepth()));
+                policy.display() == null ? null : quoteChange(before.marketDepth(), after.marketDepth()),
+                move);
     }
 
     private static String direction(long sign) { return sign > 0 ? "UP" : sign < 0 ? "DOWN" : "FLAT"; }

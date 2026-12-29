@@ -27,9 +27,11 @@ public class HistoryRehearsal {
         var jar=Path.of(argv[1]).toAbsolutePath();
         String url=argv[2];
         assertTrue(url.matches("jdbc:postgresql://127[.]0[.]0[.]1:[0-9]+/qfae_chain_test"));
-        var job=example(4,3,2,0,null,0);
+        boolean enabled=argv.length==4 && "positioning".equals(argv[3]);
+        var job=enabled ? PositioningTest.matched() : example(4,3,2,0,null,0);
         var initial=save(job,root);
-        var next=example(4,3,2,1,initial,0);
+        var second=example(4,3,2,1,initial,0);
+        var next=enabled ? PositioningTest.enable(second,"ONE_DAY") : second;
         var corrected=save(next,root);
         var revoked=change(example(4,3,2,2,corrected,0),x->{
             x.put("withdraw",true);

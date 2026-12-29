@@ -40,7 +40,9 @@ final class HistoryAnalytics {
                   Measurement rogersSatchell,Measurement yangZhang,Double realizedVariance,
                   Double realizedVolatility,List<Split> decomposition) {}
     record Reconstruction(List<Bucket> bars,List<Window> windows,List<Relative> relative,
-                          List<HistoryPricing.Chain> chains,Map<Long,String> withheld) {}
+                          List<HistoryPricing.Chain> chains,Map<Long,String> withheld,
+                          @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                          Positioning.Report positioning) {}
 
     static Reconstruction rebuild(HistoryBatch job,List<Checked> inputs) {
         var bars=new ArrayList<Bucket>();
@@ -81,7 +83,8 @@ final class HistoryAnalytics {
             }
         }
         var relative=job.relative(new ReferenceSnapshot(job.references()));
-        return new Reconstruction(bars,windows,relative,HistoryPricing.price(job,bars),missing);
+        var pricing=HistoryPricing.price(job,bars);
+        return new Reconstruction(bars,windows,relative,pricing,missing,Positioning.history(job,bars,pricing));
     }
 
     private static void aggregate(Checked x,String frame,long width,long base,List<Bucket> series,List<Bucket> out) {

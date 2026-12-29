@@ -117,7 +117,7 @@ class HistoryTest {
         var policy=new Policy(List.of("ONE_MINUTE","THREE_MINUTE","ONE_DAY"),100,Map.of("ONE_DAY",246d),
                 "synthetic-sessions",curve(Kind.RATE,.061),curve(Kind.DIVIDEND,.014),"INR",
                 List.of(new ChainCut.QuantityEvidence("kite","terms","synthetic-size",ChainCut.QuantityUnit.CONTRACTS,
-                        T,known,T)),"ONE_DAY",PricingModelType.BLACK_SCHOLES_MERTON,120,1e-8,.0001,8,.1);
+                        T,known,T)),"ONE_DAY",PricingModelType.BLACK_SCHOLES_MERTON,120,1e-8,.0001,8,.1,null);
         return new HistoryBatch(id(100),View.SYNTHETIC_REPLAY,id(600+rev),predecessor,known.minusSeconds(1),known,
                 market,known,revision,quality,List.of(page(0,constituents.size(),constituents)),
                 new ReferenceSnapshot.Manifest("references",entries,sessions),slices,List.of(),policy,false);

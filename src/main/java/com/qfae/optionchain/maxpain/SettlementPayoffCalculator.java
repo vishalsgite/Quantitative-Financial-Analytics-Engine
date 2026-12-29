@@ -21,6 +21,19 @@ public class SettlementPayoffCalculator {
 
     /** Exact M29 sweep for ascending distinct strikes and already normalized nonnegative quantities. */
     public static Minimum minimum(List<GrossStrike> strikes, BigDecimal spot) {
+        return sweep(strikes,spot,null);
+    }
+
+    public record Payout(BigDecimal strike,BigDecimal call,BigDecimal put,BigDecimal total) {}
+    public record Distribution(Minimum minimum,List<Payout> candidates) {}
+
+    public static Distribution distribution(List<GrossStrike> strikes, BigDecimal spot) {
+        var candidates=new java.util.ArrayList<Payout>(strikes.size());
+        var best=sweep(strikes,spot,candidates);
+        return new Distribution(best,List.copyOf(candidates));
+    }
+
+    private static Minimum sweep(List<GrossStrike> strikes, BigDecimal spot,List<Payout> distribution) {
         if (strikes.isEmpty() || spot == null || spot.signum() <= 0) return null;
         BigDecimal puts = BigDecimal.ZERO, weightedPuts = BigDecimal.ZERO;
         BigDecimal calls = BigDecimal.ZERO, weightedCalls = BigDecimal.ZERO, prior = BigDecimal.ZERO;
@@ -38,8 +51,10 @@ public class SettlementPayoffCalculator {
             BigDecimal strike = row.strike();
             puts = puts.subtract(row.putUnits());
             weightedPuts = weightedPuts.subtract(strike.multiply(row.putUnits()));
-            BigDecimal payoff = calls.multiply(strike).subtract(weightedCalls)
-                    .add(weightedPuts.subtract(strike.multiply(puts)));
+            BigDecimal call=calls.multiply(strike).subtract(weightedCalls);
+            BigDecimal put=weightedPuts.subtract(strike.multiply(puts));
+            BigDecimal payoff=call.add(put);
+            if(distribution!=null) distribution.add(new Payout(strike,call,put,payoff));
             if (best == null || payoff.compareTo(best) < 0) {
                 best = payoff;
                 ties.clear();
