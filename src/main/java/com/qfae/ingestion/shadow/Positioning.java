@@ -386,4 +386,39 @@ final class Positioning {
         }
         return new Membership(listed,expired,entered,lost,remapped);
     }
+
+    record LivePairs(String unitReference,Instant start,Instant end,BigDecimal calls,BigDecimal puts,
+                     Double pcr,Double previousPcr,Double velocity,BigDecimal callChange,BigDecimal putChange) {}
+
+    /** One certified option maturity. Do not borrow another route's or expiry's baseline. */
+    static LivePairs matched(ChainCut cut,List<ChainCutAnalytics.Leg> legs,Map<UUID,CanonicalObservation> options,
+                             Map<UUID,CanonicalObservation> baselines) {
+        var proof=cut.quantityEvidence();
+        if(proof==null || cut.carry().positionRules()==null || legs.isEmpty()) return null;
+        Instant from=null,to=null;
+        var seen=new TreeMap<BigDecimal,EnumSet<Side>>();
+        var calls=BigDecimal.ZERO;
+        var puts=BigDecimal.ZERO;
+        var dc=BigDecimal.ZERO;
+        var dp=BigDecimal.ZERO;
+        for(var leg:legs) {
+            var row=options.get(leg.contract());
+            var old=baselines.get(leg.contract());
+            var move=leg.changes()==null ? null : leg.changes().positioning();
+            if(row==null || old==null || move==null || move.unitsChange()==null
+                    || !old.id().equals(move.baseline()) || !row.instrument().equals(old.instrument())) return null;
+            if(from==null) { from=old.clocks().marketAt(); to=row.clocks().marketAt(); }
+            if(!from.equals(old.clocks().marketAt()) || !to.equals(row.clocks().marketAt())) return null;
+            var binding=row.instrument();
+            if(!seen.computeIfAbsent(binding.strike(),k->EnumSet.noneOf(Side.class)).add(binding.side())) return null;
+            var units=scale(((Quote)row.body()).openInterest(),proof.verifiedMultiplier(binding));
+            if(units==null) return null;
+            if(binding.side()==Side.CE) { calls=calls.add(units); dc=dc.add(move.unitsChange()); }
+            else { puts=puts.add(units); dp=dp.add(move.unitsChange()); }
+        }
+        if(seen.values().stream().anyMatch(x->x.size()!=2)) return null;
+        Double now=ratio(puts,calls),old=ratio(puts.subtract(dp),calls.subtract(dc));
+        return new LivePairs(CutIdentity.hash(proof),from,to,calls,puts,now,old,
+                now==null || old==null ? null : (now-old)/seconds(from,to),dc,dp);
+    }
 }

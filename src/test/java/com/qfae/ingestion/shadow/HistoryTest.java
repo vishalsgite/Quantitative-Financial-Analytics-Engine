@@ -29,6 +29,9 @@ class HistoryTest {
                 List.of(new Knot(T.plusSeconds(86400*180L),rate)),Tenor.ABSOLUTE);
     }
     static HistoryBatch example(int days,int strikes,int expiries,int rev,String predecessor,int seed) {
+        return example(days,strikes,expiries,rev,predecessor,seed,false);
+    }
+    static HistoryBatch example(int days,int strikes,int expiries,int rev,String predecessor,int seed,boolean wide) {
         var entries=new ArrayList<ReferenceSnapshot.Entry>();
         var sessions=new ArrayList<ReferenceSnapshot.Session>();
         var constituents=new ArrayList<JsonNode>();
@@ -69,6 +72,7 @@ class HistoryTest {
                     if(seed==0) spot=25000+day*5+z*2;
                     int close=i==0 ? spot+correction : product==Product.FUTURE ? spot+15+month*45+z :
                             110+month*120+z+(int)((spot-strike.intValue())*(side==Side.CE?.5:-.5));
+                    if(wide && product==Product.OPTION) close=Math.max(30,close);
                     int open=seed<0 ? close : close+random.nextInt(13)-6;
                     int spread=seed<0 ? 0 : 3+random.nextInt(10);
                     var row=node().put("bucketStartTime",start.toString()).put("bucketEndTime",end.toString())
@@ -120,7 +124,7 @@ class HistoryTest {
                         T,known,T)),"ONE_DAY",PricingModelType.BLACK_SCHOLES_MERTON,120,1e-8,.0001,8,.1,null);
         return new HistoryBatch(id(100),View.SYNTHETIC_REPLAY,id(600+rev),predecessor,known.minusSeconds(1),known,
                 market,known,revision,quality,List.of(page(0,constituents.size(),constituents)),
-                new ReferenceSnapshot.Manifest("references",entries,sessions),slices,List.of(),policy,false,null);
+                new ReferenceSnapshot.Manifest("references",entries,sessions),slices,List.of(),policy,false,null,null);
     }
     static HistoryAnalytics.Reconstruction replay(HistoryBatch job) {
         var index=job.validate(id(0),10000);

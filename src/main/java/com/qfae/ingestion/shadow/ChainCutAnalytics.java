@@ -169,7 +169,8 @@ final class ChainCutAnalytics {
                    QuotedSurface.Fit estimatedSurface, ChainDiagnostics.Slice diagnostics,
                    @JsonInclude(JsonInclude.Include.NON_NULL) ParityForwardCalculator.Estimate parityEstimate,
                    @JsonInclude(JsonInclude.Include.NON_NULL) String attributionStatus,
-                   @JsonInclude(JsonInclude.Include.NON_NULL) ProviderEvidence providerEvidence) {}
+                   @JsonInclude(JsonInclude.Include.NON_NULL) ProviderEvidence providerEvidence,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) Positioning.LivePairs matchedPositions) {}
     record Envelope(int schemaVersion, String eventType, UUID eventId, String logicalKey, UUID revisionId,
                     UUID supersedesEventId,
                     String authority, Instant eventAt, Instant cutoffAt, Instant knowledgeCut, Instant inputKnownAt,
@@ -326,7 +327,9 @@ final class ChainCutAnalytics {
                 financial == null ? null : prior == null ? "NO_COMPATIBLE_BASELINE"
                         : !forwardProgress ? "OUT_OF_ORDER"
                         : attributions.size() == legs.size() ? "MATCHED"
-                        : "UNMATCHED_CONTRACT_MODEL_SOURCE_OR_AGE",providerEvidence);
+                        : "UNMATCHED_CONTRACT_MODEL_SOURCE_OR_AGE",providerEvidence,
+                fenced && coverage.eligible()==coverage.expected() && missingRoutes.isEmpty()
+                        && active.contracts().size()==legs.size() ? Positioning.matched(cut,legs,options,baselines) : null);
         var reasons = new ArrayList<String>();
         if (!fenced) reasons.add("SOURCE_PREFIX_UNATTESTED");
         if (!rejected.isEmpty()) reasons.add("OUTSIDE_SESSION");

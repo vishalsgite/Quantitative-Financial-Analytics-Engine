@@ -17,7 +17,9 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                     List<JsonNode> constituents, ReferenceSnapshot.Manifest references, List<Slice> slices,
                     List<Rolling> rolling, Policy policy, boolean withdraw,
                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                    MarketTape.Input tape) {
+                    MarketTape.Input tape,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    AdvancedVolatility.Request advanced) {
     enum View { AS_KNOWN, LATEST_APPROVED, SYNTHETIC_REPLAY }
     enum Volume { INTERVAL, SESSION_COUNTER }
     record Policy(List<String> frames, int lookback, Map<String,Double> annualPeriods, String convention,
@@ -63,7 +65,7 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                 && "PUBLISHED".equals(text(revision,"status")) && !text(revision,"outputContentHash").isBlank(),
                 "UNPUBLISHED_REVISION");
         if(withdraw) {
-            check(predecessor!=null && slices.isEmpty() && rolling.isEmpty() && tape==null,"INVALID_WITHDRAWAL");
+            check(predecessor!=null && slices.isEmpty() && rolling.isEmpty() && tape==null && advanced==null,"INVALID_WITHDRAWAL");
             return Map.of();
         }
         check(policy.lookback>=3 && policy.lookback<=4096 && !policy.frames.isEmpty()
@@ -119,6 +121,10 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
         check(scheduled.isEmpty(),"MISSING_SESSION");
         int total=tape==null ? rows : Math.addExact(rows,tape.rows());
         for(var r:rolling) total=Math.addExact(total,Math.toIntExact(integer(r.responses.getFirst().path("page").path("totalElements"))));
+        if(advanced!=null) {
+            check(policy.frames.contains(advanced.frame()) && advanced.vix().size()<=maxRows-total,"VOLATILITY_SCOPE");
+            total=Math.addExact(total,advanced.vix().size());
+        }
         check(total<=maxRows,"ROW_BUDGET");
         return byId;
     }
