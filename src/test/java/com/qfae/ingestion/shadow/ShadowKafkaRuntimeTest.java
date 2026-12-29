@@ -704,6 +704,9 @@ class ShadowKafkaRuntimeTest {
                     reader.poll(Duration.ofMillis(200)).forEach(r -> seen.add(r.topic()));
                     assertThat(seen).containsExactlyInAnyOrder(topics.journal(), topics.rejected());
                     var offsets = admin.listConsumerGroupOffsets(app).partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
+                    // The read-committed reader can see both outputs before Admin sees both offsets.
+                    assertThat(offsets.get(new TopicPartition(TICKS, 0))).isNotNull();
+                    assertThat(offsets.get(new TopicPartition(TICKS, 1))).isNotNull();
                     assertThat(offsets.get(new TopicPartition(TICKS, 0)).offset()).isGreaterThan(accepted.offset());
                     assertThat(offsets.get(new TopicPartition(TICKS, 1)).offset()).isGreaterThan(rejected.offset());
                 });
