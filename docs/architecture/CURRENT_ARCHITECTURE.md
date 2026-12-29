@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-10 descriptive studies
+
+VolatilityCutWork shares the completed CandleAction kernel with the offline path. The approved HistoryBatch can request a bounded DescriptiveStudy on pinned buckets, pricing, tape, volatility and exposure. Reuse the existing replay worker, SQL checkpoints, immutable outbox and projection. No pair fitting per incoming tick. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
+
 ## QFAE-09 independent exchange comparisons
 
 HistoryAnalytics runs optional ExchangeStudy in the existing private historical job, after qualified bars and pricing. IndexReplay, MarketEvidence, IndiaVix and Settlement remain separate from the per-tick path. Captured target publications cannot set the model, index constituents or calculated VIX. The worker keeps immutable originals and checks view, revision, predecessor and series. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).

@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-10 descriptive studies
+
+Offline implementation and private packaged verification completed. QFAE-08-F01 and QFAE-09-F01/F02 have permanent controls. QF-068 and QF-086 through 096 retain individual gates. Proceed to QFAE-11 strategy mathematics. Preserve QFAE-12A authority, QFAE-13 capacity, QFAE-14 FE and QFAE-15 OPS-09 gates. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
+
 ## QFAE-09 independent exchange comparisons
 
 QF-083, 099, 100 and 101 have executable offline branches and a dated source handoff. Current venue parity and internal rounding remain open. Continue QFAE-10 statistics and technical analytics, QFAE-11 strategy mathematics, QFAE-12 models, QFAE-12A authorized integration and QFAE-13 through 15. QF-044 and OPS-09 keep their previous limits. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).

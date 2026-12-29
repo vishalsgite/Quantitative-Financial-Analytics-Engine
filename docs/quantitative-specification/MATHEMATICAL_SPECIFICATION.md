@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-10 descriptive studies
+
+Only confirmed sign reversals enter gamma-flip movement. Overlapping trade windows reconcile per venue and final close evidence follows the dated determination. The [study methods](../verification/VYT-E2E-QFAE-10/methods.md) and [indicator register](../verification/VYT-E2E-QFAE-10/indicators.md) define bounded price, distribution, profile, correlation, discovery, stationarity and alert conventions. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
+
 ## QFAE-09 independent exchange comparisons
 
 In the price-return lane sum eligible shares times INR price times IWF and divide by the approved INR-per-point divisor. Separate capital changes at adjusted references from economic contributions. India VIX uses exact monthly futures, screened and spline-filled premiums and integrated 30-day variance. Keep final CTS constituent VWAP, auction close, model values, observed prices and conditional clearing references distinct. [Equations and dated register](../verification/VYT-E2E-QFAE-09/methods.md). See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).

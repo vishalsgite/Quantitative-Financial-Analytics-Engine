@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-10 descriptive studies
+
+Twelve assigned items have offline code. QF-087, 089 and 096 retain independent verification, session evidence and cohort gaps. Restricted price discovery and native-clock comparisons have conditional support. No empirical broker, historical export or production qualification. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
+
 ## QFAE-09 independent exchange comparisons
 
 Approved captured reference inputs now support independent basket, strip and clearing calculations. Outstanding evidence includes actual divisor and actions, synchronized full monthly grids, fixing authority, corrected venue turnover, final file revisions and BSE post-CAS rules. The published worked example has a one-hundredth point precision discrepancy. Operational venue parity remains unproved. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).

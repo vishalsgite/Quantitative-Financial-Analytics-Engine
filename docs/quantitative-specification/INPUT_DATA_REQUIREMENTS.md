@@ -1,5 +1,9 @@
 # Input data requirements
 
+## QFAE-10 descriptive evidence
+
+Use the [private field, source, clock and eligibility matrix](../verification/VYT-E2E-QFAE-10/contracts.md). Bar ranges support inferred visits only. Execution VWAP and observed volume at price require independently complete trades. Index spot volume stays absent.
+
 ## QFAE-09 reconstruction evidence
 
 Use the [financial source and rights matrix](../verification/VYT-E2E-QFAE-09/sources.md) and [effective methodology register](../verification/VYT-E2E-QFAE-09/methods.md) for index, market, clearing and comparison inputs. They extend the original field inventory without revising its tested population.

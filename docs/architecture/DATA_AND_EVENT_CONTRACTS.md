@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-10 descriptive studies
+
+PointInTimeVolatility.Result optionally carries latestAction. HistoryBatch.analytics enables private reconstruction.analytics descriptive-v1. Pair indices resolve against the included request. Retrospective excursions stay in evaluationOnly. GammaProfile.nearest is a confirmed crossing, nearestCandidate includes other root candidates. MarketEvidence.Window.population pins comparable scope. See the [contract register](../verification/VYT-E2E-QFAE-10/contracts.md). See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
+
 ## QFAE-09 independent exchange comparisons
 
 Optional HistoryBatch.exchange is absent by default. reconstruction.exchange carries exchange-study-v1 cuts, input fingerprints, branch outcomes, strike and member rows, correction-aware comparisons and statistics. Resolve lineage through the parent digest and original. No exchange payload on withdrawal or ordinary requests. Synthetic BSE and stock references have no serving contract. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).

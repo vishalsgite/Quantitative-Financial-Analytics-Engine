@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-10 descriptive studies
+
+Optional analytics in approved history captures controls frames, instruments, families, pairs, clocks, indicator and statistical settings, cadence, work and byte bounds. Omit it to disable. The [configuration and example](../verification/VYT-E2E-QFAE-10/contracts.md) require no new credentials or topic. See the [QFAE-10 evidence](../verification/VYT-E2E-QFAE-10/).
+
 ## QFAE-09 independent exchange comparisons
 
 Use the private worker with a pinned approved file and matching root. ExchangeStudy.Request configures version, underlying, maxAgeMs, comparisonSkewMs, maxItems, maxBytes, rules and frames. Use independently dated versions for venue, segment, purpose, instrument and authority. The worker also limits total capture, result and row counts. BSE requires SYNTHETIC_REPLAY. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).

@@ -1,0 +1,151 @@
+{
+  "version": "offline-test",
+  "families": [
+    "TECHNICAL",
+    "PROFILE",
+    "DISTRIBUTION",
+    "ALERTS",
+    "PAIRS",
+    "ECONOMETRICS",
+    "ASYNCHRONOUS"
+  ],
+  "instruments": [
+    "00000000-0000-002a-0000-000000000000",
+    "00000000-0000-002a-0000-000000000001",
+    "00000000-0000-002a-0000-000000000002",
+    "00000000-0000-002a-0000-000000000003",
+    "00000000-0000-002a-0000-000000000010"
+  ],
+  "frames": [
+    "ONE_MINUTE",
+    "ONE_DAY"
+  ],
+  "pairs": [
+    {
+      "x": {
+        "instrument": "00000000-0000-002a-0000-000000000000",
+        "field": "CLOSE"
+      },
+      "y": {
+        "instrument": "00000000-0000-002a-0000-000000000001",
+        "field": "CLOSE"
+      },
+      "control": null,
+      "commonPrice": true
+    },
+    {
+      "x": {
+        "instrument": "00000000-0000-002a-0000-000000000000",
+        "field": "RETURN"
+      },
+      "y": {
+        "instrument": "00000000-0000-002a-0000-000000000001",
+        "field": "RETURN"
+      },
+      "control": null,
+      "commonPrice": false
+    },
+    {
+      "x": {
+        "instrument": "00000000-0000-002a-0000-000000000001",
+        "field": "CLOSE"
+      },
+      "y": {
+        "instrument": "00000000-0000-002a-0000-000000000002",
+        "field": "CLOSE"
+      },
+      "control": null,
+      "commonPrice": false
+    },
+    {
+      "x": {
+        "instrument": "00000000-0000-002a-0000-000000000001",
+        "field": "CLOSE"
+      },
+      "y": {
+        "instrument": "00000000-0000-002a-0000-000000000010",
+        "field": "CLOSE"
+      },
+      "control": null,
+      "commonPrice": false
+    },
+    {
+      "x": {
+        "instrument": "00000000-0000-002a-0000-000000000002",
+        "field": "OI"
+      },
+      "y": {
+        "instrument": "00000000-0000-002a-0000-000000000002",
+        "field": "CLOSE"
+      },
+      "control": null,
+      "commonPrice": false
+    },
+    {
+      "x": {
+        "instrument": "00000000-0000-002a-0000-000000000002",
+        "field": "IV"
+      },
+      "y": {
+        "instrument": "00000000-0000-002a-0000-000000000000",
+        "field": "CLOSE"
+      },
+      "control": null,
+      "commonPrice": false
+    }
+  ],
+  "window": 30,
+  "minimum": 3,
+  "cadence": 4,
+  "lag": 2,
+  "decay": 0.94,
+  "tail": 0.05,
+  "threshold": 2.0,
+  "seasonal": false,
+  "indicators": {
+    "period": 3,
+    "fast": 2,
+    "slow": 3,
+    "signal": 2,
+    "opening": 2,
+    "width": 2.0,
+    "wick": 2.0,
+    "doji": 0.1,
+    "sarStep": 0.02,
+    "sarMax": 0.2
+  },
+  "profile": {
+    "ticks": 20,
+    "seconds": 60,
+    "fraction": 0.7,
+    "initialBrackets": 2,
+    "maxBins": 512,
+    "maxVisits": 2048,
+    "rollingBars": 3,
+    "anchor": "2026-12-01T03:46:00Z"
+  },
+  "clock": {
+    "ageMs": 1500,
+    "stepMs": 500,
+    "gapMs": 3000,
+    "lagStepMs": 1000,
+    "maxSteps": 2048
+  },
+  "tests": {
+    "minimum": 30,
+    "lags": 1,
+    "bandwidth": 4,
+    "alphaPercent": 5,
+    "varianceHorizon": 3,
+    "tolerance": 1e-09,
+    "breakThreshold": 1.0
+  },
+  "limits": {
+    "instruments": 48,
+    "pairs": 12,
+    "observations": 4096,
+    "evaluations": 1024,
+    "operations": 5000000,
+    "bytes": 1800000
+  }
+}

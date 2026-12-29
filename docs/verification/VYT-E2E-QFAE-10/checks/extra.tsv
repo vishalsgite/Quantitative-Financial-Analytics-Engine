@@ -1,0 +1,12 @@
+com.qfae.ingestion.shadow.ExchangeTest.clearingAndExceptionalBranches	passed
+com.qfae.ingestion.shadow.ExchangeTest.datedActionContinuityAndDecomposition	passed
+com.qfae.ingestion.shadow.ExchangeTest.derivativeBaseAndContractAdjustment	passed
+com.qfae.ingestion.shadow.ExchangeTest.divisorValidationMustBeOutOfSample	passed
+com.qfae.ingestion.shadow.ExchangeTest.fullPrivatePathAndCorrection	passed
+com.qfae.ingestion.shadow.ExchangeTest.impliedDivisorRequiresUnchangedTermsAndANewPrint	passed
+com.qfae.ingestion.shadow.ExchangeTest.onlyExplicitImmediateTickCanCarryVariance	passed
+com.qfae.ingestion.shadow.ExchangeTest.openingAuctionClosingFallbackAndNoLastTickSubstitution	passed
+com.qfae.ingestion.shadow.ExchangeTest.publicationCorrectionIsIndependentAndCausal	passed
+com.qfae.ingestion.shadow.ExchangeTest.ruleTimesWithdrawalAmbiguityAndEvidence	passed
+com.qfae.ingestion.shadow.ExchangeTest.vixClockEligibilityAndRoll	passed
+com.qfae.ingestion.shadow.ExchangeTest.whitePaperWorkedExampleAndSpline	passed
