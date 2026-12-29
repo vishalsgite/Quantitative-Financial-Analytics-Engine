@@ -67,7 +67,7 @@ final class Settlement {
         var day=ctx.frame.session();
         var end=underlying ? day.continuousEnd() : ctx.at;
         return w.price(ctx,underlying ? c.terms.underlying.toString() : c.terms.instrument.toString(),
-                session ? day.open() : end.minusSeconds(1800),end,pooled);
+                session ? day.open() : end.minusSeconds(1800),end,pooled || session);
     }
     private static double price(BlackScholesFormula.Input i,double v) {
         try { return BlackScholesFormula.prepare(i).price(v); }
@@ -212,6 +212,19 @@ final class Settlement {
             adjustment=adjust(a.action,positive(a.before,"OLD_PRICE"),positive(a.size,"OLD_LOT"),a.ratio,a.cash,a.stock);
         }
         Diagnostics d=diagnostics(ctx,c,option);
+        if(c.window!=null && c.purpose!=Purpose.FINAL) {
+            var terminal=window(ctx,c,!option,false,false);
+            c.window.subsetOf(c.session);
+            if(d.last!=null) {
+                boolean traded=!c.mark.at.isBefore(c.window.start());
+                // A pooled future may have activity only on another venue.
+                var local=c.window.venues().stream().filter(v->v.venue().equals(ctx.frame.venue().name())).findFirst().orElseThrow();
+                need(traded==(local.units()>0) && (!traded || terminal!=null),"TRADE_CONFLICT");
+            }
+        }
+        if(d.last!=null && c.session!=null)
+            need(c.session.venues().stream().anyMatch(v->v.venue().equals(ctx.frame.venue().name()) && v.units()>0),
+                    "TRADE_CONFLICT");
         String convention=rule.method().name();
         BigDecimal value;
         switch(rule.method()) {

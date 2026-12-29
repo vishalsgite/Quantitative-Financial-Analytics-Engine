@@ -11,8 +11,31 @@ import static java.math.MathContext.DECIMAL128;
 final class MarketEvidence {
     private MarketEvidence() {}
     record Volume(String venue,BigDecimal turnover,long units) {}
+    record Population(String session,String trades,String units,String revision) {
+        Population {
+            check(!session.isBlank() && !trades.isBlank() && !units.isBlank() && !revision.isBlank(),"TRADE_POPULATION");
+        }
+    }
     record Window(String instrument,Instant start,Instant end,Proof publication,List<Volume> venues,
-                  List<String> expected,boolean complete) {
+                  List<String> expected,boolean complete,
+                  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                  Population population) {
+        Window(String instrument,Instant start,Instant end,Proof publication,List<Volume> venues,
+               List<String> expected,boolean complete) {
+            this(instrument,start,end,publication,venues,expected,complete,null);
+        }
+        // Both windows have already passed the individual coverage and session checks.
+        void subsetOf(Window session) {
+            if(session==null) return;
+            need(instrument.equals(session.instrument) && !start.isBefore(session.start) && end.equals(session.end)
+                    && Objects.equals(population,session.population),"INCOMPATIBLE_TRADE_POPULATION");
+            for(var part:venues) for(var all:session.venues) if(part.venue.equals(all.venue)) {
+                int volume=Long.compare(part.units,all.units);
+                int money=part.turnover.compareTo(all.turnover);
+                need(volume<=0 && money==volume && (!start.equals(session.start) || volume==0),
+                        "CONTRADICTORY_TRADE_WINDOWS");
+            }
+        }
         Window {
             venues=List.copyOf(venues);
             expected=List.copyOf(expected);
@@ -82,13 +105,18 @@ final class MarketEvidence {
             }
             if(phase==IndexReplay.Phase.CLOSE) need(!ctx.at.isBefore(day.continuousEnd())
                     && (route!=Route.CLOSE_AUCTION || ctx.at.equals(day.close())),"CLOSE_CLOCK");
+            if(phase==IndexReplay.Phase.CLOSE && (route==Route.PROVIDER_CLOSE || route==Route.DIRECTIVE))
+                need(!ctx.at.isBefore(day.close()) && !time.isBefore(day.close())
+                        && !source.published().isBefore(day.close()),"PREMATURE_FINAL_CLOSE");
             if(route==Route.DIRECTIVE) return positive(value,"DIRECTIVE");
             if(phase==IndexReplay.Phase.OPEN && route==Route.OPEN_AUCTION && nse && auction!=null) {
                 var price=auction.equilibrium(ctx,positive(adjustedPrevious,"OPEN_REFERENCE"));
                 return positive(price,"FIRST_TRADE_REQUIRED");
             }
             if(phase==IndexReplay.Phase.CLOSE && route==Route.CLOSE_AUCTION && nse && auction!=null && window!=null) {
+                need(!auction.proof().published().isBefore(day.close()),"PREMATURE_AUCTION");
                 var ref=window.price(ctx,id,day.continuousEnd().minusSeconds(900),day.continuousEnd(),false);
+                need(!noTrade || ref==null,"TRADE_CONFLICT");
                 if(ref==null) ref=positive(noTrade ? adjustedPrevious : value,"CAS_FALLBACK_MISSING");
                 var eq=auction.equilibrium(ctx,ref);
                 return eq==null ? ref : eq;

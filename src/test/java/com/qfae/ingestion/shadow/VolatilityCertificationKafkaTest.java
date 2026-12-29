@@ -167,6 +167,8 @@ class VolatilityCertificationKafkaTest {
                         assertThatThrownBy(() -> attestor.attest(gapWork, advanced)).hasMessage("INCOMPLETE_REVISION_CHAIN");
                         send(writer, CORRECTED, correction(after, second, 2));
                         await().atMost(35, TimeUnit.SECONDS).until(() -> capture.eligible() == 5);
+                        assertThat(capture.results.getLast().path("payload").path("latestAction").path("change").asDouble())
+                                .isEqualTo(-6d);
                         assertThat(capture.results.getLast().path("payload").path("intradayRealizedVariance").asDouble())
                                 .isCloseTo(square(Math.log(110.0 / 100)) + square(Math.log(104.0 / 110)), offset(1e-14));
                         send(writer, CORRECTED, initialCorrection);

@@ -54,7 +54,9 @@ final class HistoryAnalytics {
                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
                           ExposureHistory.Report exposure,
                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                          ExchangeStudy.Report exchange) {}
+                          ExchangeStudy.Report exchange,
+                          @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                          DescriptiveStudy.Report analytics) {}
 
     static Reconstruction rebuild(HistoryBatch job,List<Checked> inputs) {
         var bars=new ArrayList<Bucket>();
@@ -98,9 +100,11 @@ final class HistoryAnalytics {
         var pricing=HistoryPricing.price(job,bars);
         var liquidity=MarketTape.replay(job,bars);
         var advanced=AdvancedVolatility.replay(job,bars,pricing,liquidity);
+        var exposure=ExposureHistory.replay(job,bars,pricing,advanced,liquidity);
         return new Reconstruction(bars,windows,relative,pricing,missing,Positioning.history(job,bars,pricing),
-                liquidity,advanced,ExposureHistory.replay(job,bars,pricing,advanced,liquidity),
-                ExchangeStudy.replay(job,bars,pricing,advanced));
+                liquidity,advanced,exposure,
+                ExchangeStudy.replay(job,bars,pricing,advanced),
+                DescriptiveStudy.replay(job,bars,pricing,liquidity,advanced,exposure));
     }
 
     private static void aggregate(HistoryBatch job,Checked x,String frame,long width,long base,List<Bucket> series,List<Bucket> out) {

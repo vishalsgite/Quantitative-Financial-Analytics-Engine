@@ -95,10 +95,10 @@ final class Hedge {
         }
         var profile=new GammaProfile(legs,a.motion,a.volShock,elapsed,job.exposure().grid()).search();
         Double shift=null;
-        if(profile.nearest()!=null && migration.status().equals("MATCHED")) {
+        if(profile.confirmedFlip()!=null && migration.status().equals("MATCHED")) {
             var last=previous.result().scenarios().stream().filter(p->p.assumption.equals(a.id)).findFirst().orElseThrow();
-            if(last.profile!=null && last.profile.nearest()!=null)
-                shift=profile.nearest().ratio()-last.profile.nearest().ratio();
+            if(last.profile!=null && last.profile.confirmedFlip()!=null)
+                shift=profile.confirmedFlip().ratio()-last.profile.confirmedFlip().ratio();
         }
         check(signed.values().stream().allMatch(Double::isFinite),"NONFINITE_EXPOSURE");
         return new Result(a.id,changes.size()==holdings.size() ? "HYPOTHETICAL" : "INCOMPLETE_SHOCK",

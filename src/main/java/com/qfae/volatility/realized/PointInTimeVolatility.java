@@ -68,7 +68,9 @@ public final class PointInTimeVolatility {
     public record Estimate(double annualVariance, double annualVolatility) {}
     public record Result(String formulaVersion, Request window, Status status, int bars, int returns,
                          Estimate closeToClose, Estimate parkinson, Estimate garmanKlass, Estimate rogersSatchell,
-                         Estimate yangZhang, Double intradayRealizedVariance, List<UUID> revisions, List<Slot> matchedSlots) {
+                         Estimate yangZhang, Double intradayRealizedVariance, List<UUID> revisions, List<Slot> matchedSlots,
+                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                         CandleAction latestAction) {
         public Coverage coverage() {
             return new Coverage(window.expected().size(), bars, returns,
                     window.expected().isEmpty() ? null : window.expected().getFirst().start(),
@@ -199,15 +201,18 @@ public final class PointInTimeVolatility {
                 && !Duration.between(last.start(), last.end()).equals(Duration.ofSeconds(Candle.nominalSeconds(window.timeFrame())))) {
             return new Result(VERSION, window, Status.INCOMPATIBLE_PERIODS, bars.size(), returns.size(),
                     null, null, null, null, null, Double.isFinite(sumSquares) ? sumSquares : null,
-                    List.copyOf(ids), List.copyOf(matched));
+                    List.copyOf(ids), List.copyOf(matched), null);
         }
+        var finalBar = bars.getLast();
+        var action = CandleAction.of(finalBar.open().doubleValue(), finalBar.high().doubleValue(),
+                finalBar.low().doubleValue(), finalBar.close().doubleValue(), bars.get(bars.size()-2).close().doubleValue());
         return new Result(VERSION, window, Status.COMPLETE, bars.size(), returns.size(),
                 estimate(rolling.calculate(returns, annual).sampleAnnualizedVol()),
                 estimate(parkinson.calculate(bars, annual)), estimate(garmanKlass.calculate(bars, annual)),
                 estimate(rogersSatchell.calculate(bars, annual)),
                 window.basis() == Basis.SUCCESSIVE_TRADING_SESSIONS ? estimate(yangZhang.calculate(bars, annual)) : null,
                 window.basis() == Basis.ADJACENT_INTRADAY && Double.isFinite(sumSquares) ? sumSquares : null,
-                List.copyOf(ids), List.copyOf(matched));
+                List.copyOf(ids), List.copyOf(matched), action);
     }
 
     private static boolean matches(Request w, CanonicalObservation o) {
@@ -224,7 +229,7 @@ public final class PointInTimeVolatility {
 
     private static Result unavailable(Request w, Status status, List<Slot> matched, List<UUID> revisions, int returns) {
         return new Result(VERSION, w, status, matched.size(), returns, null, null, null, null, null, null,
-                List.copyOf(revisions), List.copyOf(matched));
+                List.copyOf(revisions), List.copyOf(matched), null);
     }
 
     private static Estimate estimate(Double vol) {

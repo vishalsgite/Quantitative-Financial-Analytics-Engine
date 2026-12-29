@@ -27,12 +27,14 @@ public class HistoryRehearsal {
         var jar=Path.of(argv[1]).toAbsolutePath();
         String url=argv[2];
         assertTrue(url.matches("jdbc:postgresql://127[.]0[.]0[.]1:[0-9]+/qfae_chain_test"));
+        boolean analytics=argv.length==4 && "analytics".equals(argv[3]);
         boolean exchange=argv.length==4 && "exchange".equals(argv[3]);
         boolean risk=argv.length==4 && "exposure".equals(argv[3]);
         boolean advanced=argv.length==4 && "advanced".equals(argv[3]);
         boolean micro=argv.length==4 && "micro".equals(argv[3]);
         boolean enabled=micro || argv.length==4 && "positioning".equals(argv[3]);
         var job=enabled ? PositioningTest.matched() : example(4,3,2,0,null,0);
+        if(analytics) job=StudyTest.job(0,null);
         if(exchange) job=ExchangeTest.job(0,null);
         if(risk) job=ExposureTest.job(0,null);
         if(advanced) job=AdvancedTest.combined(0,null);
@@ -40,6 +42,7 @@ public class HistoryRehearsal {
         var initial=save(job,root);
         var second=example(4,3,2,1,initial,0);
         var next=enabled ? PositioningTest.enable(second,"ONE_DAY") : second;
+        if(analytics) next=StudyTest.job(1,initial);
         if(exchange) next=ExchangeTest.job(1,initial);
         if(risk) next=ExposureTest.job(1,initial);
         if(advanced) next=AdvancedTest.combined(1,initial);

@@ -168,6 +168,11 @@ final class ExchangeStudy {
             long lag=Duration.between(at,p.at).toMillis();
             try {
                 proof(p.proof,authority);
+                boolean finalClose=target.equals("INDEX") && frame.basket!=null
+                        && frame.basket.phase()==IndexReplay.Phase.CLOSE;
+                if(finalClose || rule.purpose==Settlement.Purpose.FINAL || rule.purpose==Settlement.Purpose.DAILY
+                        || rule.method==Method.OPTION_CLOSE)
+                    need(!p.at.isBefore(finalClose ? frame.session.close : at),"PREMATURE_FINAL_TARGET");
                 need(p.value!=null && p.value.signum()>=0 && !p.at.isAfter(at) && !p.proof.published.isBefore(p.at)
                         && Duration.between(p.at,at).compareTo(Duration.ofMillis(request.comparisonSkewMs))<=0,"TARGET_TIMING");
             } catch(Unavailable denied) {

@@ -90,8 +90,9 @@ class ExposureTest {
         double k=100*Math.exp(.5*w*w);
         var legs=List.of(planted(k*Math.exp(-d),1),planted(k,-2*Math.exp(-d*d/(2*w*w))),planted(k*Math.exp(d),1));
         var t=new GammaProfile(legs,Motion.FIXED_IV,0,0,new Grid(.84,1.22,25,90,1e-9,1e-8,600)).search();
-        assertEquals(1,t.nearest().ratio(),1e-7);
-        assertEquals("TANGENCY_CANDIDATE",t.nearest().type());
+        assertNull(t.confirmedFlip());
+        assertEquals(1,t.nearestCandidate().ratio(),1e-7);
+        assertEquals("TANGENCY_CANDIDATE",t.nearestCandidate().type());
     }
     @Test void scaledPartialsBoundaryAndSurfaceDomain() {
         for(var model:List.of(BLACK_76,BLACK_SCHOLES_MERTON)) {

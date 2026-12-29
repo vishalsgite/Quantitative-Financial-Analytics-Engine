@@ -24,7 +24,9 @@ final class GammaProfile {
     record Root(double ratio,double distance,Double distancePoints,double residual,int iterations,
                 String type,Double slope) {}
     record Result(String status,Grid grid,List<Point> profile,List<Root> roots,Root nearest,
-                  int evaluations,String coordinate) {}
+                  int evaluations,String coordinate,Root nearestCandidate,List<Root> nearZero) {
+        Root confirmedFlip() { return nearest!=null && nearest.type().equals("CROSSING") ? nearest : null; }
+    }
     static Shift shift(Leg leg,double ratio,Motion mode,double shock,double elapsed) {
         var i=leg.input;
         double t=i.time()-elapsed,x=i.underlying()*ratio;
@@ -77,6 +79,9 @@ final class GammaProfile {
     private final List<Root> roots=new ArrayList<>();
     private int calls;
     private boolean limited,unsupported,unresolved;
+    private final boolean mixed;
+    private double gross;
+    private final List<Root> near=new ArrayList<>();
     GammaProfile(List<Leg> legs,Motion motion,double shock,double elapsed,Grid grid) {
         this.legs=List.copyOf(legs);
         this.motion=motion;
@@ -85,34 +90,49 @@ final class GammaProfile {
         this.grid=grid;
         double x=legs.getFirst().input.underlying();
         reference=legs.stream().allMatch(l->l.input.underlying()==x) ? x : null;
+        mixed=legs.stream().anyMatch(l->l.signedUnits>0) && legs.stream().anyMatch(l->l.signedUnits<0);
     }
     private double evaluate(double ratio) {
         if(calls>=grid.evaluations) { limited=true; return Double.NaN; }
         calls++;
-        double sum=0;
+        double sum=0,correction=0;
+        gross=0;
         for(var leg:legs) {
             if(leg.signedUnits==0) continue;
             var shifted=shift(leg,ratio,motion,shock,elapsed);
             if(shifted==null) { unsupported=true; return Double.NaN; }
             double x=shifted.input.underlying();
-            sum+=leg.signedUnits*shifted.value.greeks().gamma()*x*x*.01;
+            double term=leg.signedUnits*shifted.value.greeks().gamma()*x*x*.01;
+            gross+=Math.abs(term);
+            if(!Double.isFinite(gross) || Math.abs(term)<Double.MIN_NORMAL) {
+                unsupported=true;
+                return Double.NaN;
+            }
+            double tmp=sum+term;
+            correction+=Math.abs(sum)>=Math.abs(term) ? (sum-tmp)+term : (term-tmp)+sum;
+            sum=tmp;
         }
-        if(!Double.isFinite(sum)) unsupported=true;
-        return sum;
+        return sum+correction;
     }
+    private double noise() { return 64*Math.ulp(gross); }
     private void add(double x,double y,int n,String type) {
-        if(!Double.isFinite(y) || Math.abs(y)>grid.residual
-                || roots.stream().anyMatch(r->Math.abs(r.ratio-x)<=grid.xTolerance*4)) return;
+        if(!Double.isFinite(y) || roots.stream().anyMatch(r->Math.abs(r.ratio-x)<=grid.xTolerance*4)) return;
         double step=Math.min(Math.min(x-grid.low,grid.high-x),Math.sqrt(Math.ulp(1d))*x);
         double slope=step>0 ? (evaluate(x+step)-evaluate(x-step))/(2*step) : Double.NaN;
-        roots.add(new Root(x,x-1,reference==null ? null : reference*(x-1),y,n,type,
-                Double.isFinite(slope) ? slope : null));
+        var row=new Root(x,x-1,reference==null ? null : reference*(x-1),y,n,type,
+                Double.isFinite(slope) ? slope : null);
+        if(type.equals("NEAR_ZERO_EXTREMUM")) near.add(row); else roots.add(row);
     }
+    // Enter only with opposite signs outside the cancellation band.
     private void cross(double l,double r,double yl) {
         for(int i=1;i<=grid.iterations;i++) {
             double x=(l+r)*.5,y=evaluate(x);
             if(!Double.isFinite(y)) return;
-            if(y==0 || r-l<=grid.xTolerance && Math.abs(y)<=grid.residual) { add(x,y,i,"CROSSING"); return; }
+            if(Math.abs(y)<=Math.max(grid.residual,noise()) &&
+                    (y==0 || r-l<=grid.xTolerance && Math.abs(y)<=Math.max(noise(),gross*1e-7))) {
+                add(x,y,i,"CROSSING");
+                return;
+            }
             if(Math.signum(yl)==Math.signum(y)) l=x; else r=x;
         }
         unresolved=true;
@@ -122,12 +142,13 @@ final class GammaProfile {
         for(int i=1;i<=grid.iterations;i++) {
             double h=(b-a)/3;
             double y=evaluate(a+h)*sign,z=evaluate(b-h)*sign;
-            if(!Double.isFinite(y+z)) return;
+            if(!Double.isFinite(y) || !Double.isFinite(z)) return;
             if(y<=z) b-=h; else a+=h;
             if(b-a<=grid.xTolerance) {
                 double x=(a+b)/2,f=evaluate(x);
-                if(Math.abs(f)<=grid.residual) add(x,f,i,"TANGENCY_CANDIDATE");
+                if(Math.abs(f)<=noise()) add(x,f,i,"TANGENCY_CANDIDATE");
                 else if(f*sign<0) { cross(l,x,sign); cross(x,r,f); }
+                else if(Math.abs(f)<=grid.residual) add(x,f,i,"NEAR_ZERO_EXTREMUM");
                 return;
             }
         }
@@ -135,33 +156,43 @@ final class GammaProfile {
     }
     Result search() {
         var points=new ArrayList<Point>();
+        var signs=new int[grid.nodes];
+        boolean flat=true;
         for(int j=0;j<grid.nodes;j++) {
             double x=grid.low+(grid.high-grid.low)*j/(grid.nodes-1);
             double y=evaluate(x);
+            if(y!=0) flat=false;
+            signs[j]=!Double.isFinite(y) || Math.abs(y)<=noise() ? 0 : y>0 ? 1 : -1;
             points.add(new Point(x,Double.isFinite(y) ? y : null,!Double.isFinite(y) ? "UNSUPPORTED"
-                    : y==0 ? "ZERO" : y>0 ? "POSITIVE" : "NEGATIVE"));
+                    : y==0 ? "ZERO" : signs[j]==0 ? "CANCELLATION" : y>0 ? "POSITIVE" : "NEGATIVE"));
         }
-        boolean flat=points.stream().allMatch(p->p.gammaNotional!=null && p.gammaNotional==0);
-        if(!flat) for(int j=0;j<points.size();j++) {
+        if(mixed && !flat) for(int j=0;j<points.size();j++) {
             var p=points.get(j);
             if(p.gammaNotional==null) continue;
-            if(p.gammaNotional==0) add(p.ratio,0,0,"GRID_ZERO");
+            if(j==0 || j==points.size()-1) {
+                if(signs[j]==0) add(p.ratio,p.gammaNotional,0,"BOUNDARY_CANDIDATE");
+            }
             if(j==0) continue;
             var a=points.get(j-1);
-            if(a.gammaNotional==null) continue;
-            if(Math.signum(a.gammaNotional)*Math.signum(p.gammaNotional)<0) cross(a.ratio,p.ratio,a.gammaNotional);
+            if(signs[j-1]*signs[j]<0) cross(a.ratio,p.ratio,a.gammaNotional);
             if(j==points.size()-1) continue;
             var b=points.get(j+1);
-            if(b.gammaNotional!=null && Math.abs(p.gammaNotional)<Math.min(Math.abs(a.gammaNotional),Math.abs(b.gammaNotional))
-                    && Math.signum(a.gammaNotional)==Math.signum(b.gammaNotional)
-                    && Math.signum(p.gammaNotional)==Math.signum(a.gammaNotional))
-                extremum(a.ratio,b.ratio,Math.signum(a.gammaNotional));
+            if(signs[j]==0) {
+                if(signs[j-1]*signs[j+1]<0) cross(a.ratio,b.ratio,a.gammaNotional);
+                else if(signs[j-1]*signs[j+1]>0) extremum(a.ratio,b.ratio,signs[j-1]);
+                else unresolved=true;
+            } else if(signs[j]==signs[j-1] && signs[j]==signs[j+1]
+                    && Math.abs(p.gammaNotional)<Math.min(Math.abs(a.gammaNotional),Math.abs(b.gammaNotional)))
+                extremum(a.ratio,b.ratio,signs[j]);
         }
         roots.sort(Comparator.comparingDouble(Root::ratio));
+        var distance=Comparator.comparingDouble((Root r)->Math.abs(r.distance));
+        Root candidate=roots.stream().min(distance).orElse(null);
+        Root crossing=roots.stream().filter(r->r.type.equals("CROSSING")).min(distance).orElse(null);
         String status=limited ? "BUDGET" : unresolved ? "UNRESOLVED" : unsupported ? "PARTIAL_DOMAIN"
-                : flat ? "FLAT_ZERO_GRID" : roots.isEmpty() ? "NO_ROOT_DETECTED" : "RESOLVED";
-        Root nearest=status.equals("RESOLVED") ? roots.stream().min(Comparator.comparingDouble(r->Math.abs(r.distance)))
-                .orElse(null) : null;
-        return new Result(status,grid,points,roots,nearest,calls,reference==null ? "PARALLEL_RATIO" : "SINGLE_COORDINATE");
+                : flat ? "FLAT_ZERO_GRID" : crossing!=null ? "RESOLVED" : candidate!=null ? "CANDIDATE_ONLY"
+                : near.isEmpty() ? "NO_ROOT_DETECTED" : "NEAR_ZERO_ONLY";
+        return new Result(status,grid,points,roots,status.equals("RESOLVED") ? crossing : null,calls,
+                reference==null ? "PARALLEL_RATIO" : "SINGLE_COORDINATE",candidate,List.copyOf(near));
     }
 }

@@ -47,7 +47,7 @@ class ExchangeTest {
                 at.minusSeconds(3600),at,at,"SPECIAL_FIXTURE",false,REF);
     }
     static Window window(Venue v,String symbol,Instant at,int seconds,double value,boolean pool) {
-        var qty=value==0 ? 0 : 100;
+        var qty=value==0 ? 0 : seconds==3600 ? 200 : 100;
         var pair=List.of(new Volume(v.name(),n(value*qty),qty),new Volume(v==NSE?"BSE":"NSE",n((value+1)*qty),qty));
         var list=pool?pair:pair.subList(0,1);
         return new Window(symbol,at.minusSeconds(seconds),at,proof("trades",at),list,
@@ -307,7 +307,7 @@ class ExchangeTest {
     @Test void openingAuctionClosingFallbackAndNoLastTickSubstitution() {
         var input=single(frame(NSE,AT,Phase.INTRADAY,1,0));
         String path=SOURCE+"/basket/members/0/price";
-        var curve=new Auction(List.of(new Level(n(99),100,90),new Level(n(101),90,100)),true,REF);
+        var curve=new Auction(List.of(new Level(n(99),100,90),new Level(n(101),90,100)),true,proof("open",AT));
         var open=change(input,x->{
             nodeAt(x,SOURCE+"/basket").put("phase","OPEN");
             nodeAt(x,path).put("route","OPEN_AUCTION").put("adjustedPrevious",100).set("auction",JSON.valueToTree(curve));
@@ -317,7 +317,7 @@ class ExchangeTest {
             nodeAt(x,SOURCE+"/basket").put("phase","CLOSE");
             var px=nodeAt(x,path).put("route","CLOSE_AUCTION");
             px.set("window",JSON.valueToTree(window(NSE,"stock1",AT,900,103,false)));
-            px.set("auction",JSON.valueToTree(new Auction(List.of(),true,REF)));
+            px.set("auction",JSON.valueToTree(new Auction(List.of(),true,proof("auction",AT))));
         });
         assertEquals(103,evaluate(close).index().result().rows().getFirst().price().doubleValue());
         assertEquals("PRICE_CONVENTION",evaluate(change(close,x->nodeAt(x,path).put("route","LAST_TRADE"))).index().status());
