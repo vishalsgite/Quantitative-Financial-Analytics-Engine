@@ -1133,3 +1133,9 @@ Current implementation includes the legacy analytical pipeline and the opt-in Ba
 ## Review baseline verification
 
 Offline Maven verification on an isolated source copy with Java 21 and Maven 3.9.12 completed successfully with 127 tests, zero failures, zero errors and eight skips. Live broker and opt-in PostgreSQL paths were not enabled. The initial run on the shared default log directory had one Logback rollover error in the embedded Kafka test; using a fresh `QFAE_LOG_FILE_DIRECTORY` resolved it without code changes. This is build and local-fixture evidence, not a deployed end-to-end or performance acceptance result.
+
+## QFAE-12A and QFAE-13
+
+Both targeted corrections are verified offline. The private contract, signed-off inputs, correction timing, scoped denial, synthetic hybrid choices and recovery have bounded evidence. Real provider permissions, historical export with real upstream inputs, sustained automatic capacity at peak load, distributed failure coverage and OPS-09 remain open. Preserve [all 105 IDs and assignments](../verification/VYT-E2E-QFAE-12A/backlog.tsv). QFAE-14 owns consumption readiness, QFAE-15 owns consolidated acceptance.
+
+See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).

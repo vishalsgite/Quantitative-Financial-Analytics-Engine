@@ -1,0 +1,23 @@
+{
+  "servers": "127.0.0.1:1",
+  "prefix": "qfae.private.history.synthetic",
+  "approved": "file:///offline/approved/",
+  "limits": {
+    "root": "00000000-0000-002a-0000-000000000000",
+    "view": "SYNTHETIC_REPLAY",
+    "maxBytes": 8000000,
+    "maxRows": 10000,
+    "checkpointEvery": 4,
+    "retention": 10
+  },
+  "timeoutMs": 30000,
+  "maxCommands": 1,
+  "upstream": {
+    "directory": "file:///offline/mbdc/",
+    "issuers": [
+      "fixture"
+    ],
+    "maxBytes": 4000000,
+    "position": "source"
+  }
+}

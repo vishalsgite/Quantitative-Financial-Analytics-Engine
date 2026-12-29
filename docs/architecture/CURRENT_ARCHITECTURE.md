@@ -180,3 +180,9 @@ flowchart LR
 Normalized, candle and correction events are parsed with per-topic listeners. Identity is mainly token-oriented. Timestamp alignment and quality checks gate valuation, with known fallback and correction gaps. Durable work rows support restart, while the scheduler and quote state still have process-local behavior. Kafka publication is at least once. The historical candle client uses the unpinned token API and does not establish a historical analytical job/revision pipeline.
 
 Redis remains in the legacy market-state and serving path. The internal shadow topics described above are distinct from the currently emitted `analytics.*` shapes and the future public v2 contract. [Source navigation](../12-ai-enablement/CODEBASE_NAVIGATION.md) · [Legacy source inventory](../onboarding/04_SERVICE_2_INITIAL_UNDERSTANDING.md)
+
+## QFAE-12A and QFAE-13
+
+The disabled MBDC export reads original rows and separately qualified evidence. AnalyticalJournal provides immutable scoped permissions. MbdcImport rechecks the approved mount and assembles HistoryBatch for the existing private worker. Field decisions use ProviderPolicy without changing the shadow topology's live authority. Tier 3 and 4 remain explicit jobs, one unprojected command per history writer. Each shard task can reuse the decode of one byte-identical context replica. Placement, clocks, fingerprint, source position and financial decisions still run per receipt.
+
+See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).

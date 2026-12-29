@@ -1,0 +1,14 @@
+com.qfae.ingestion.shadow.ModelTest.deterministicStreamsAndCash	passed
+com.qfae.ingestion.shadow.ModelTest.finiteSupportAndLocalVariance	passed
+com.qfae.ingestion.shadow.ModelTest.generators	passed
+com.qfae.ingestion.shadow.ModelTest.transformReductionsAndLimits	passed
+com.qfae.ingestion.shadow.ModelTest.treeBoundsAndConvergence	passed
+com.qfae.ingestion.shadow.ResearchTest.causalReleaseAndLimits	passed
+com.qfae.ingestion.shadow.ResearchTest.contractAndRecovery	passed
+com.qfae.ingestion.shadow.ResearchTest.distributionAndJumpControls	passed
+com.qfae.ingestion.shadow.ResearchTest.gapsAndNoReaction	passed
+com.qfae.ingestion.shadow.ResearchTest.persistenceCannotBeBackdated	passed
+com.qfae.ingestion.shadow.ResearchTest.triggerHestonAndCashDividendControls	passed
+com.qfae.ingestion.shadow.ResearchTest.triggeredFitsAndStress	passed
+com.qfae.ingestion.shadow.SharedForwardTest.commonForward	passed
+com.qfae.ingestion.shadow.SharedForwardTest.discountAndExpiry	passed

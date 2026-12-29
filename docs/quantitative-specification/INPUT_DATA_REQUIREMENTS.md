@@ -47,3 +47,9 @@ The frozen baseline and wire field definitions are in the [integration inventory
 ### Required data clearance
 
 For the first cohort the owner must approve contract/date universe, verified rates or explicit model assumptions, minimum chain coverage, allowed fallback clocks and the permitted corrected/as-known research modes. For post-CAS pricing/candle use, confirm MBDC coverage of the adjusted sessions and use owner-approved effective-dated contract cutoffs; flag unknown periods. Inventory of missing inputs for signed dealer positioning, exact historical quote IV/microstructure, weighted contributions and exact expiry in rolling history is an eligibility restriction. These gaps need no change to frozen MBDC to proceed with eligible subsets. [Market rule evidence](SPECIFICATION_ANALYSIS.md#market-rule-reconciliation) · [Requirements](FUNCTIONAL_REQUIREMENTS.md)
+
+## QFAE-12A and QFAE-13
+
+The [field register](../verification/VYT-E2E-QFAE-12A/authority.md) links provider capabilities to exact private inputs. Authority requires identity, dated contract, independent clock, grant, field, units and session evidence. Archive calculations additionally require a pinned published dataset, original record, valid coverage and calendar. Preserve quantity and candle decisions, amendments, available times and revocations. An acquired Dhan packet, a login and a reference-only hybrid decision cannot satisfy these requirements alone.
+
+See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).

@@ -246,3 +246,9 @@ Approve cohort and official session/spec coverage (including Cas cutovers), rate
 ## 10.2A qualification gaps
 
 G3 correctness evidence remains the baseline. This phase reproduced a queue before analytical valuation, measured standalone numerical and SQL workloads, and kept the existing serving architecture. Required follow-up evidence includes eligible source-to-SQL completion, integrated latency attribution and steady-state scale and recovery. External provider qualification and Prompt 11 bulk work have separate gates. [Measured architecture scope](../architecture/PERFORMANCE_ARCHITECTURE.md#102a-experiments-and-capacity)
+
+## QFAE-12A and QFAE-13
+
+Closed the settled research indexing failure and the unrelated-law shock failure. The new producer and consumer support controlled, reviewed artifacts and private as-of field decisions. Open gaps include independent Dhan candle coverage, automatic denial fanout, live hybrid cut admission, entitlement verification, real historical lake inputs and operational/distributed capacity at the original financial deadlines. No provider ranking, predictive performance or permission is inferred from the offline load tests.
+
+See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).

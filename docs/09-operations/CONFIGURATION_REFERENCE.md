@@ -321,3 +321,9 @@ For each configured exact expiry and strike bucket include one placement row of 
 Set `qfae.shadow.reference-refresh-enabled=true` consistently when the domain is managed. Keep `qfae.shadow.reference-acquisition-enabled=false` on processing replicas. Enable acquisition on one designated worker with the existing service token. On replacement, stop the old acquisition role before enabling the new one. An expired or absent head withholds eligibility through the usual durable binding. Independently enable chain projection on the configured replicas and verify immutable revision and observed-prefix consistency when changing the projection group membership.
 
 Rollback by stopping the exact-epoch workers and selecting the intact incumbent artifact and epoch. Retain offsets, topics, SQL revision history and changelog state for both. Current-scope activation requires its existing separate authority transition. Restart a failed worker into the same epoch with its own state directory or restore from pinned changelogs. Observe Streams readiness and projection lag before increasing capacity.
+
+## QFAE-12A and QFAE-13
+
+Use the opt-in [activation guide](../verification/VYT-E2E-QFAE-12A/activation.md) and synthetic activation.json. Omit upstream to keep legacy history. The grant issuer list, directory, source stream and byte bound are mandatory in joined mode. Account for 1,024 bytes of Kafka framing above the application value cap on producer and consumer. Align topic, broker, replica and memory limits separately. Run large historical jobs apart from the real-time-shaped JVM. No downstream ingestion or broker access is enabled by this option.
+
+See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).

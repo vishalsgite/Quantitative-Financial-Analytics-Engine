@@ -1,0 +1,106 @@
+id	item	original owner	approved phase	12A and 13 disposition
+QF-001	Black-Scholes-Merton	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-002	Black-76	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-003	CRR	QFAE research	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-004	Monte Carlo	QFAE research	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-005	Heston	QFAE research	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-006	SABR	QFAE research	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-007	Dupire	QFAE research	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-008	Merton jump diffusion	QFAE research	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-009	Delta	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-010	Gamma	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-011	Theta	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-012	Vega	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-013	Rho	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-014	Vanna	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-015	Volga	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-016	Charm	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-017	Speed	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-018	Color	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-019	Zomma	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-020	Ultima	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-021	Veta	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-022	Elasticity	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-023	Gross exposure	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-024	Assumption-based signed exposure	QFAE	QFAE-02	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-025	Gamma flip	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-026	Exposure migration	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-027	Hypothetical hedging pressure	QFAE	QFAE-08	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-028	Close-to-close	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-029	Parkinson	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-030	Garman-Klass	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-031	Rogers-Satchell	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-032	Yang-Zhang	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-033	Realized variance and volatility	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-034	Overnight decomposition	QFAE	QFAE-04	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-035	EWMA	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-036	Upside semivariance	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-037	Downside semivariance	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-038	Bipower variation	QFAE descriptive only	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-039	Realized kernel	QFAE descriptive only	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-040	Jump detection	QFAE descriptive only	QFAE-07	IMPLEMENTED_PARTIAL per QFAE-12. Preserve data, model and calibration gaps
+QF-041	Volatility of volatility	QFAE descriptive only	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-042	IV crush and expansion	QFAE descriptive only	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-043	Intraday seasonality	QFAE descriptive only	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-044	Variance risk premium	QFAE descriptive only	QFAE-07	IMPLEMENTED_PARTIAL per QFAE-12. Preserve data, model and calibration gaps
+QF-045	Volatility regimes	QFAE descriptive only	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-046	SVI	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-047	SSVI	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-048	Multi-expiry fitting	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-049	Term structure	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-050	Skew velocity	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-051	Skew acceleration	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-052	Surface dynamics	QFAE	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-053	Risk-neutral density	QFAE	QFAE-12	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-054	Long buildup	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-055	Short buildup	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-056	Long unwinding	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-057	Short covering	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-058	OI velocity	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-059	OI acceleration	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-060	Strike migration	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-061	Expiry migration	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-062	PCR velocity	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-063	Max Pain migration	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-064	Volume-OI relationships	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-065	Abnormal positioning activity	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-066	Futures basis dynamics	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-067	Rollover	QFAE	QFAE-05	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-068	Price discovery	QFAE	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-069	Order Flow Imbalance	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-070	Multi-level OFI	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-071	Liquidity depletion	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-072	Liquidity replenishment	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-073	Resilience	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-074	Quote intensity	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-075	Trade intensity	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-076	Spread changes	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-077	Market impact	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-078	Kyle’s Lambda	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-079	Amihud illiquidity	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-080	Trade direction classification	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-081	Cumulative volume delta	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-082	Cross-instrument liquidity	QFAE	QFAE-06	Preserve QFAE-06. Provider book and execution qualification pending
+QF-083	Independent India VIX reconstruction	QFAE context	QFAE-09	Conditional methodology only. Preserve QFAE-09 authority and parity limitations
+QF-084	VIX divergence	QFAE context	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-085	VIX dynamics	QFAE context	QFAE-07	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-086	Price action	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-087	Technical indicators	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-088	Volume profile	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-089	Market profile	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-090	Statistical distributions	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-091	Rolling relationships	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-092	Lead-lag	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-093	Asynchronous observations	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-094	Correlation	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-095	Cointegration	QFAE descriptive only	QFAE-10	Preserve phase evidence. Source permissions and operational acceptance pending
+QF-096	Abnormal market behaviour	QFAE descriptive only	QFAE-10	IMPLEMENTED_PARTIAL per QFAE-12. Preserve data, model and calibration gaps
+QF-097	Strategy payoff	QFAE	QFAE-11	Settled ledger preserved. Actual fills and fees remain external
+QF-098	Scenario completeness	QFAE	QFAE-11	IMPLEMENTED_PARTIAL per QFAE-12. Preserve data, model and calibration gaps
+QF-099	NIFTY 50 divisor reconstruction	QFAE with Sentinel references	QFAE-09	Conditional methodology only. Preserve QFAE-09 authority and parity limitations
+QF-100	BSE index comparison	QFAE with Sentinel references	QFAE-09	Conditional methodology only. Preserve QFAE-09 authority and parity limitations
+QF-101	BSE Clearing (ICCL) settlement reconciliation	QFAE comparison with MBDC evidence	QFAE-09	Conditional methodology only. Preserve QFAE-09 authority and parity limitations
+QF-102	GARCH fitting	Feature Engineering and Prediction Engine	QFAE-14 boundary only, downstream ownership	DOWNSTREAM_OWNED. No ingestion or training enabled
+QF-103	HAR-RV fitting	Feature Engineering and Prediction Engine	QFAE-14 boundary only, downstream ownership	DOWNSTREAM_OWNED. No ingestion or training enabled
+QF-104	ML forecasting	Feature Engineering and Prediction Engine	QFAE-14 boundary only, downstream ownership	DOWNSTREAM_OWNED. No ingestion or training enabled
+QF-105	Predictive model fitting	Feature Engineering and Prediction Engine	QFAE-14 boundary only, downstream ownership	DOWNSTREAM_OWNED. No ingestion or training enabled

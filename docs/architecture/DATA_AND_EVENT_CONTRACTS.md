@@ -347,3 +347,9 @@ Initial vocabulary for v2: `validity` = VALID/INVALID_INPUT/EXPIRED/UNAVAILABLE;
 Batch output PostgreSQL transaction seals manifest and enqueues dataset-ready outbox; publish only after objects confirmed and visible. Stale leases cannot finalize a part. An upload followed by failed commit leaves inert staged parts for audit/approved cleanup. Historical offset and live Kafka transaction never claim distributed atomicity with SQL/object storage. Projection upsert and idempotent receipt are one DB transaction, then offset durable-prefix commit; timeout ambiguity resolved by lookup/retry on same ID.
 
 Required APIs are existing latest analytics/chain/liquidity reads, optional latest surface read after P1, `POST /api/v2/analytics/replays` with idempotency key and bounded cohort, job status/cancel, dataset revision discovery and bounded Parquet export/read. Initial JSON page max 200 and no bulk REST; asynchronous download metadata contains expiry and authorized scope. Role-based service credentials separate readers, replay submitters and operators. Health probes report dependency and restore status without secrets. Read-only cohort discovery and redacted diagnostics are bounded. [Recovery and tests](TESTING_STRATEGY.md).
+
+## QFAE-12A and QFAE-13
+
+MBDC mbdc-archive-v2 binds the metadata, sorted parts, page hashes and reviewed evidence. mbdc-authority-v1 pins an issuer journal. mbdc-fields-v1 holds original observations. The opt-in request is a digest of manifest, journal, optional fields and calculation. The private-history-v1 result adds authority only for that mode. The model-study-v2 nested result adds per-portfolio status. No public consumer, topic or execution authority is added. Corrections require a successor digest and later knowledge, with original input files retained for deterministic replay.
+
+See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
