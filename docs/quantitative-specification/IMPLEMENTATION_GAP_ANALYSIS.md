@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-09 independent exchange comparisons
+
+Approved captured reference inputs now support independent basket, strip and clearing calculations. Outstanding evidence includes actual divisor and actions, synchronized full monthly grids, fixing authority, corrected venue turnover, final file revisions and BSE post-CAS rules. The published worked example has a one-hundredth point precision discrepancy. Operational venue parity remains unproved. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).
+
 ## QFAE-08 advanced sensitivities and dated scenarios
 
 QF-017 through 022 and 025 through 027 use bounded conditional analytics. No dealer inventory, regulatory margin or impact prediction is inferred. QF-044 still requires an admissible physical and risk-neutral pair. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).

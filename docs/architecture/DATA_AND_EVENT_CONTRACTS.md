@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-09 independent exchange comparisons
+
+Optional HistoryBatch.exchange is absent by default. reconstruction.exchange carries exchange-study-v1 cuts, input fingerprints, branch outcomes, strike and member rows, correction-aware comparisons and statistics. Resolve lineage through the parent digest and original. No exchange payload on withdrawal or ordinary requests. Synthetic BSE and stock references have no serving contract. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).
+
 ## QFAE-08 advanced sensitivities and dated scenarios
 
 Optional calibration detail higher, optional request exposure and reconstruction exposure are additive. advanced-variation-v2 includes exact priorRevision on adjacent IVs and WINDOW_FILL or IRREGULAR_HORIZON movement states. Preserve the V28 capture digest, revision and original knowledge cut. A withdrawal has no optional workload. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).

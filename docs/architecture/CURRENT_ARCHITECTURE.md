@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-09 independent exchange comparisons
+
+HistoryAnalytics runs optional ExchangeStudy in the existing private historical job, after qualified bars and pricing. IndexReplay, MarketEvidence, IndiaVix and Settlement remain separate from the per-tick path. Captured target publications cannot set the model, index constituents or calculated VIX. The worker keeps immutable originals and checks view, revision, predecessor and series. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).
+
 ## QFAE-08 advanced sensitivities and dated scenarios
 
 Existing automatic financial calibration calls Sensitivities. HistoryAnalytics adds optional ExposureHistory, Hedge and GammaProfile after aligned pricing and advanced fits. Expensive profiles run only on requested private history jobs. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).

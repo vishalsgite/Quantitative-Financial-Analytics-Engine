@@ -1,0 +1,7 @@
+com.qfae.ingestion.shadow.ExposureTest.fixedForwardHedgesAndExplicitPositions	passed
+com.qfae.ingestion.shadow.ExposureTest.plantedRootsAndFlatZero	passed
+com.qfae.ingestion.shadow.ExposureTest.qualifiedRevisionsAndCoverage	passed
+com.qfae.ingestion.shadow.ExposureTest.scaledPartialsBoundaryAndSurfaceDomain	passed
+com.qfae.ingestion.shadow.HorizonTest.dailyMissingFailureAndRestoredRevision	passed
+com.qfae.ingestion.shadow.HorizonTest.growingIntegratedPrefixIsNotExpansion	passed
+com.qfae.ingestion.shadow.HorizonTest.onlyAdjacentCalendarSessionsAndMatchingTerms	passed

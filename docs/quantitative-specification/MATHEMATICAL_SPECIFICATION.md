@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-09 independent exchange comparisons
+
+In the price-return lane sum eligible shares times INR price times IWF and divide by the approved INR-per-point divisor. Separate capital changes at adjusted references from economic contributions. India VIX uses exact monthly futures, screened and spline-filled premiums and integrated 30-day variance. Keep final CTS constituent VWAP, auction close, model values, observed prices and conditional clearing references distinct. [Equations and dated register](../verification/VYT-E2E-QFAE-09/methods.md). See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).
+
 ## QFAE-08 advanced sensitivities and dated scenarios
 
 Use the explicit [partial derivatives, units and hedge conventions](../verification/VYT-E2E-QFAE-08/method.md). Integrated RV remains a sum over the sample prefix. Dynamics and realized seasonality require full matching windows. Consecutive successful IVs must reference adjacent logical buckets under the same dated contract and context. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).

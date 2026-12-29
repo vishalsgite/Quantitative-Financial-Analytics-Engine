@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-09 independent exchange comparisons
+
+QF-083, 099, 100 and 101 have executable offline branches and a dated source handoff. Current venue parity and internal rounding remain open. Continue QFAE-10 statistics and technical analytics, QFAE-11 strategy mathematics, QFAE-12 models, QFAE-12A authorized integration and QFAE-13 through 15. QF-044 and OPS-09 keep their previous limits. See the [QFAE-09 evidence](../verification/VYT-E2E-QFAE-09/).
+
 ## QFAE-08 advanced sensitivities and dated scenarios
 
 Reproduced and corrected both reported QFAE-07 issues. Added model-coordinate partials and private hypothetical portfolio analysis. Exchange methodology reconstruction follows under QFAE-09. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).

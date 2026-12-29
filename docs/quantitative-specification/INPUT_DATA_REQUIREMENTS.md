@@ -1,5 +1,9 @@
 # Input data requirements
 
+## QFAE-09 reconstruction evidence
+
+Use the [financial source and rights matrix](../verification/VYT-E2E-QFAE-09/sources.md) and [effective methodology register](../verification/VYT-E2E-QFAE-09/methods.md) for index, market, clearing and comparison inputs. They extend the original field inventory without revising its tested population.
+
 The point-in-time Black-76 adapter compares the exact effective expiry instant of the observed future to the option terms. Both carry explicit reference evidence. A point-in-time volatility window requires the caller's verified calendar slots and consistent instrument binding. If its final intraday interval is shortened, fixed-frequency annualized estimates are unavailable.
 
 Batch 3 historical calculation requires an attested ordered slot schedule, exact contract/provider/reference identity, retained versions with contemporaneous knowledge timestamps, and a dataset revision. Old legacy candle API results lack enough revision and calendar evidence to certify an arbitrary research cut. Coherent surface construction requires conditioned premiums, a single reference generation, explicit expiry and model coordinate, and a consistent cut. A missing verified official India VIX observation remains unavailable.
