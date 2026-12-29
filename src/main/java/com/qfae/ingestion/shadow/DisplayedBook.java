@@ -90,47 +90,57 @@ public final class DisplayedBook {
                 .divide(decimal(bid.units).add(decimal(ask.units)), MC);
         return new Snapshot(requested, b.size(), a.size(), b.size() < requested || a.size() < requested,
                 mid, spread.movePointRight(4).divide(mid, MC), micro,
-                ratio(decimal(buy.displayed),decimal(sell.displayed)), ratio(weight(b),weight(a)), buy, sell);
+                ratio(decimal(buy.displayed),decimal(sell.displayed)), weightedImbalance(b,a), buy, sell);
     }
 
     private static BigDecimal decimal(long x) { return BigDecimal.valueOf(x); }
     private static BigDecimal ratio(BigDecimal x, BigDecimal y) { return x.subtract(y).divide(x.add(y),MC); }
-    private static BigDecimal weight(List<Level> levels) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (Level l : levels) total = total.add(decimal(l.units).divide(decimal(l.rank), MC));
-        return total;
+    private static BigDecimal weightedImbalance(List<Level> b, List<Level> a) {
+        BigDecimal left = BigDecimal.ZERO, right = BigDecimal.ZERO;
+        for (int i=0; i<Math.max(b.size(),a.size()); i++) {
+            long x = i<b.size() ? b.get(i).units : 0;
+            long y = i<a.size() ? a.get(i).units : 0;
+            var rank = decimal(i+1);
+            var first = decimal(x).divide(rank,MC);
+            left = left.add(first);
+            right = right.add(x==y ? first : decimal(y).divide(rank,MC));
+        }
+        return ratio(left,right);
     }
 
     private static List<Level> visible(List<Level> levels, int requested, boolean bid) {
         if (levels.size() > requested) throw new IllegalArgumentException("Depth exceeds capacity");
-        List<Level> result = new ArrayList<>();
+        int count = 0;
         for (int i = 0; i < levels.size(); i++) {
             var row = levels.get(i);
             if (row.rank != i + 1) throw new IllegalArgumentException("Depth rank mismatch");
             if (row.units == 0 || row.price.signum() == 0) continue;
-            if (result.size() != i || i > 0 && row.price.compareTo(result.getLast().price) != (bid ? -1 : 1))
+            if (count != i || i > 0 && row.price.compareTo(levels.get(i-1).price) != (bid ? -1 : 1))
                 throw new IllegalArgumentException("Sparse or inverted side");
-            result.add(row);
+            count++;
         }
-        return result;
+        return count==levels.size() ? levels : levels.subList(0,count);
     }
 
     private static Side side(List<Level> rows, BigDecimal tick, BigDecimal mid, BigDecimal band, long requested) {
         long sum = 0, inside = 0, left = requested;
         BigDecimal cash = BigDecimal.ZERO, squares = BigDecimal.ZERO;
+        var low = mid.subtract(band);
+        var high = mid.add(band);
         for (Level l : rows) {
             sum = Math.addExact(sum, l.units);
-            if (l.price.subtract(mid).abs().compareTo(band) <= 0) inside = Math.addExact(inside,l.units);
-            squares = squares.add(decimal(l.units).pow(2));
+            if (l.price.compareTo(low)>=0 && l.price.compareTo(high)<=0) inside = Math.addExact(inside,l.units);
+            var units = decimal(l.units);
+            squares = squares.add(units.multiply(units));
             long take = Math.min(left,l.units);
-            cash = cash.add(l.price.multiply(decimal(take)));
+            if (take>0) cash = cash.add(l.price.multiply(decimal(take)));
             left -= take;
         }
         long filled = requested - left;
         BigDecimal vwap = cash.divide(decimal(filled), MC);
         BigDecimal first = rows.getFirst().price;
         BigDecimal span = rows.getLast().price.subtract(first).abs().divide(tick, MC);
-        return new Side(sum,inside,squares.divide(decimal(sum).pow(2),MC),
+        return new Side(sum,inside,squares.divide(decimal(sum).multiply(decimal(sum)),MC),
                 rows.size()==1 ? null : span.divide(decimal(rows.size()-1L),MC),
                 rows.size()==1 ? null : span.movePointRight(3).divide(decimal(sum-rows.getFirst().units),MC),
                 filled,left,vwap,vwap.subtract(first).abs());

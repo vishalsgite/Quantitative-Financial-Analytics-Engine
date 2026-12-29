@@ -14,11 +14,15 @@ import static com.qfae.volatility.realized.LogReturnCalculator.logRatio;
 /** One bounded, immutable revision. A missing bucket breaks both economic baselines. */
 final class HistoryAnalytics {
     private HistoryAnalytics() {}
+    // The parent capture pins the dataset revision. Only directly consumed evidence
+    // participates in the semantic revision, never the previous revision's entire graph.
+    record Origin(UUID logical,UUID dataset,UUID revision,long constituent,long snapshot,
+                  Volume mode,UUID previous,Long baseline,String evidence) {}
     record Bucket(Binding contract, Instant expiry, String source, String frame, Instant session,
                   Instant start, Instant end, int expected, int present, UUID id, List<UUID> records,
                   String reason, BigDecimal open, BigDecimal high, BigDecimal low, BigDecimal close,
                   Long volume, Long counter, Long oi, BigDecimal previousClose, Long oiChange,
-                  String volumeStatus) {
+                  String volumeStatus,Origin origin) {
         boolean usable() { return reason==null; }
         boolean samePeriod(Bucket other) {
             return other!=null && usable() && other.usable() && source.equals(other.source)
@@ -42,7 +46,9 @@ final class HistoryAnalytics {
     record Reconstruction(List<Bucket> bars,List<Window> windows,List<Relative> relative,
                           List<HistoryPricing.Chain> chains,Map<Long,String> withheld,
                           @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                          Positioning.Report positioning) {}
+                          Positioning.Report positioning,
+                          @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                          MarketTape.Report liquidity) {}
 
     static Reconstruction rebuild(HistoryBatch job,List<Checked> inputs) {
         var bars=new ArrayList<Bucket>();
@@ -75,7 +81,7 @@ final class HistoryAnalytics {
                         continue;
                     }
                     if(!daily || !Objects.equals(priorDay,days.lower(pin.opening()))) series.clear();
-                    aggregate(x,frame,width,base,series,bars);
+                    aggregate(job,x,frame,width,base,series,bars);
                     if(!daily) windows.add(window(job,series));
                     priorDay=pin.opening();
                 }
@@ -84,13 +90,14 @@ final class HistoryAnalytics {
         }
         var relative=job.relative(new ReferenceSnapshot(job.references()));
         var pricing=HistoryPricing.price(job,bars);
-        return new Reconstruction(bars,windows,relative,pricing,missing,Positioning.history(job,bars,pricing));
+        return new Reconstruction(bars,windows,relative,pricing,missing,Positioning.history(job,bars,pricing),
+                MarketTape.replay(job,bars));
     }
 
-    private static void aggregate(Checked x,String frame,long width,long base,List<Bucket> series,List<Bucket> out) {
+    private static void aggregate(HistoryBatch job,Checked x,String frame,long width,long base,List<Bucket> series,List<Bucket> out) {
         var pin=x.slice().pin();
         String source=CutIdentity.hash(pin.generation(),pin.master(),pin.calendar(),x.slice().feedGeneration(),
-                pin.interval(),x.slice().volume());
+                pin.interval());
         var rows=new HashMap<Instant,Sample>();
         for(var row:x.samples()) check(rows.put(row.bar().start(),row)==null,"DUPLICATE_SLOT");
         Long counter=0L;
@@ -99,6 +106,7 @@ final class HistoryAnalytics {
             if(end.isAfter(pin.closing())) end=pin.closing();
             int expected=0;
             var records=new ArrayList<UUID>();
+            Long baseline=counter;
             var lineage=new ArrayList<String>();
             BigDecimal open=null,high=null,low=null,close=null;
             String reason=null,volumeStatus="INTERVAL";
@@ -108,6 +116,8 @@ final class HistoryAnalytics {
             for(var at=start;at.isBefore(end);at=at.plusSeconds(base)) {
                 expected++;
                 var sample=rows.get(at);
+                lineage.add(sample==null ? "MISSING_SLOT" : CutIdentity.hash(sample.bar().recordId(),
+                        sample.bar().digest(),sample.reason()));
                 if(sample==null || sample.reason()!=null) {
                     reason=sample==null ? "MISSING_SLOT" : sample.reason();
                     counter=null;
@@ -115,7 +125,6 @@ final class HistoryAnalytics {
                 }
                 var b=sample.bar();
                 records.add(b.recordId());
-                lineage.add(b.digest());
                 if(b.low().signum()<=0 || !Double.isFinite(b.high().doubleValue()) || b.low().doubleValue()<=0)
                     reason="NON_POSITIVE_OR_NON_FINITE";
                 if(open==null) open=b.open();
@@ -135,14 +144,22 @@ final class HistoryAnalytics {
                 volumeStatus="INCOMPLETE";
             }
             Bucket prior=series.isEmpty() ? null : series.getLast();
-            var id=CutIdentity.id("history-bucket-v1",source,frame,start,end,lineage,reason);
             Instant expiry=x.samples().getFirst().expires();
             boolean matched=reason==null && prior!=null && prior.usable() && source.equals(prior.source)
                     && pin.contract().equals(prior.contract) && Objects.equals(expiry,prior.expiry);
+            var c=pin.contract();
+            var logical=CutIdentity.id("bucket-slot-v2",c.canonicalId(),c.underlyingId(),c.product(),c.specVersion(),
+                    c.side(),c.strike(),expiry,frame,start,end);
+            var origin=new Origin(logical,UUID.fromString(job.revision().get("researchDatasetId").asText()),
+                    job.revisionId(),x.slice().constituent(),x.slice().snapshot(),x.slice().volume(),
+                    matched ? prior.origin.logical : null,cumulative ? baseline : null,CutIdentity.hash(lineage));
+            var id=CutIdentity.id("history-bucket-v2",logical,source,c,origin.dataset,origin.mode,origin.evidence,
+                    origin.previous,origin.baseline,matched ? prior.close : null,matched && oi!=null ? prior.oi : null,
+                    expected,records.size(),reason,volumeStatus,open,high,low,close,oi,sum,cumulative ? counter : null);
             var bucket=new Bucket(pin.contract(),expiry,source,frame,pin.opening(),start,end,expected,records.size(),id,
                     List.copyOf(records),reason,open,high,low,close,volumeStatus.equals("INTERVAL") ? sum : null,
                     cumulative ? counter : null,oi,matched ? prior.close : null,
-                    matched && prior.oi!=null && oi!=null ? oi-prior.oi : null,volumeStatus);
+                    matched && prior.oi!=null && oi!=null ? oi-prior.oi : null,volumeStatus,origin);
             series.add(bucket);
             out.add(bucket);
         }

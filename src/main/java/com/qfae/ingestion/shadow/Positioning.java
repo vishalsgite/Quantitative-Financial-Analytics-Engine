@@ -36,9 +36,20 @@ final class Positioning {
         }
     }
 
+    record Fields(String oi,String volume,String iv) {}
     record Mark(UUID id, Binding contract, Instant expiry, String source, Instant session, Instant cut, Instant known,
                 Instant priceAt, BigDecimal price, Instant oiAt, Long rawOi, Integer oiMultiplier,
-                Long rawInterval, BigDecimal interval, BigDecimal cumulative, String volumeStatus, Double iv) {
+                Long rawInterval, BigDecimal interval, BigDecimal cumulative, String volumeStatus, Double iv,Fields fields) {
+        Mark(UUID id,Binding contract,Instant expiry,String source,Instant session,Instant cut,Instant known,
+             Instant priceAt,BigDecimal price,Instant oiAt,Long rawOi,Integer oiMultiplier,Long rawInterval,
+             BigDecimal interval,BigDecimal cumulative,String volumeStatus,Double iv) {
+            this(id,contract,expiry,source,session,cut,known,priceAt,price,oiAt,rawOi,oiMultiplier,
+                    rawInterval,interval,cumulative,volumeStatus,iv,new Fields(CutIdentity.hash(oiMultiplier),source,source));
+        }
+        boolean sameOi(Mark other) {
+            return other!=null && Objects.equals(oiMultiplier,other.oiMultiplier)
+                    && fields.oi.equals(other.fields.oi);
+        }
         BigDecimal units() { return scale(rawOi,oiMultiplier); }
         BigDecimal contracts() {
             if(units()==null || contract.lotSize()==null) return null;
@@ -47,7 +58,7 @@ final class Positioning {
         }
         boolean compatible(Mark old,Rules p) {
             return old!=null && source.equals(old.source) && contract.equals(old.contract)
-                    && Objects.equals(expiry,old.expiry) && Objects.equals(oiMultiplier,old.oiMultiplier)
+                    && Objects.equals(expiry,old.expiry)
                     && !old.known.isAfter(known) && advances(old.cut,cut,p);
         }
     }
@@ -57,7 +68,7 @@ final class Positioning {
     record Stats(int n,Double mean,Double sampleSd,Double z,Double median,Double mad,Double robustZ,
                  Double percentile,Double relative,boolean abnormal) {}
     record Activity(Double turnover,Double netShare,Double absoluteShare,String accounting,String regime,
-                    Double volumeAcceleration,Stats intervalStats) {}
+                    Double volumeAcceleration,Stats intervalStats,double intervalSeconds) {}
     record Instrument(Mark mark,BigDecimal units,BigDecimal contracts,Move movement,Double acceleration,
                       BigDecimal rollingChange,BigDecimal sessionChange,List<UUID> baselines,Stats oiStats,
                       Stats changeStats,Double standardizedLogMove,Activity activity,
@@ -100,7 +111,7 @@ final class Positioning {
 
     static Move movement(Mark old,Mark b,Rules p) {
         boolean linked=b.compatible(old,p);
-        boolean oi=linked && b.rawOi!=null && old.rawOi!=null && advances(old.oiAt,b.oiAt,p)
+        boolean oi=linked && b.sameOi(old) && b.rawOi!=null && old.rawOi!=null && advances(old.oiAt,b.oiAt,p)
                 && fresh(b.oiAt,b.cut,p.maxOiAgeSeconds) && fresh(old.oiAt,old.cut,p.maxOiAgeSeconds);
         boolean price=linked && b.price!=null && old.price!=null && advances(old.priceAt,b.priceAt,p)
                 && fresh(b.priceAt,b.cut,p.maxPriceAgeSeconds) && fresh(old.priceAt,old.cut,p.maxPriceAgeSeconds);
@@ -113,6 +124,7 @@ final class Positioning {
         String label;
         if(!linked) label=old==null ? "NO_PREDECESSOR" : "INCOMPATIBLE_BASELINE";
         else if(b.rawOi==null || old.rawOi==null) label="MISSING_OI";
+        else if(!b.sameOi(old)) label="INCOMPATIBLE_BASELINE";
         else if(!oi) label="STALE_OR_NONADVANCING_OI";
         else if(old.price==null || b.price==null) label="MISSING_PRICE";
         else if(!price) label="STALE_OR_NONADVANCING_PRICE";
@@ -127,7 +139,7 @@ final class Positioning {
         return new Move(label,linked ? old.id : null,dx,price ? pct(dx,old.price) : null,
                 price && b.price.signum()>0 && old.price.signum()>0 ? logRatio(b.price.doubleValue(),old.price.doubleValue()) : null,
                 ticks,raw,units,oi ? pct(BigDecimal.valueOf(raw),BigDecimal.valueOf(old.rawOi)) : null,
-                elapsed,units==null ? null : units.doubleValue()/elapsed,linked ? difference(b.iv,old.iv) : null);
+                elapsed,units==null ? null : units.doubleValue()/elapsed,linked && b.fields.iv.equals(old.fields.iv) ? difference(b.iv,old.iv) : null);
     }
 
     static Move live(ChainCut cut,CanonicalObservation old,CanonicalObservation now) {
@@ -181,18 +193,24 @@ final class Positioning {
     private static Mark observe(HistoryBatch job,Bucket b,Config p,Double iv,Mark last) {
         var oi=evidence(b,job.policy().units(),job.knowledge());
         var vol=evidence(b,p.volumeUnits,job.knowledge());
-        String cohort=CutIdentity.hash(b.source(),oi,vol,b.frame(),job.policy().model(),p.rules.version);
+        String cohort=CutIdentity.hash(b.source(),b.frame(),p.rules.version);
+        var fields=new Fields(CutIdentity.hash(oi),CutIdentity.hash(vol,b.origin().mode()),
+                CutIdentity.hash(job.policy().model(),job.policy().rate(),job.policy().dividend()));
+        boolean continuous=last!=null && cohort.equals(last.source) && last.cut.equals(b.start())
+                && last.session.equals(b.session()) && b.contract().equals(last.contract)
+                && fields.volume.equals(last.fields.volume);
         Integer factor=oi==null ? null : oi.verifiedMultiplier(b.contract());
         Integer size=vol==null ? null : vol.verifiedMultiplier(b.contract());
-        BigDecimal volume=scale(b.volume(),size);
+        boolean counterBreak=b.origin().mode()==HistoryBatch.Volume.SESSION_COUNTER
+                && !b.start().equals(b.session()) && !continuous;
+        BigDecimal volume=counterBreak ? null : scale(b.volume(),size);
         BigDecimal total=scale(b.counter(),size);
         if(b.counter()==null && volume!=null) {
             if(b.start().equals(b.session())) total=volume;
-            else if(last!=null && cohort.equals(last.source) && last.cut.equals(b.start()) && last.cumulative!=null
-                    && last.session.equals(b.session()) && b.contract().equals(last.contract)) total=last.cumulative.add(volume);
+            else if(continuous && last.cumulative!=null) total=last.cumulative.add(volume);
         }
         return new Mark(b.id(),b.contract(),b.expiry(),cohort,b.session(),b.end(),job.knowledge(),b.end(),b.close(),
-                b.end(),b.oi(),factor,b.volume(),volume,total,b.volumeStatus(),iv);
+                b.end(),b.oi(),factor,b.volume(),volume,total,counterBreak ? "COUNTER_BASELINE" : b.volumeStatus(),iv,fields);
     }
 
     private static boolean match(Mark b,Mark a,Config p) {
@@ -217,15 +235,29 @@ final class Positioning {
         String accounting=!comparable ? "UNALIGNED" : change.abs().compareTo(b.interval)<=0 ? "WITHIN"
                 : p.strictVolumeBound ? "BOUND_BREACH" : "CHECK_CLOCKS_AND_UNITS";
         Double acceleration=null;
-        if(comparable && old.mark.interval!=null && old.movement.seconds!=null
-                && old.activity.accounting!=null && !"UNALIGNED".equals(old.activity.accounting)) {
-            acceleration=acceleration(old.mark.interval.doubleValue()/old.movement.seconds,b.interval.doubleValue()/move.seconds,
-                    old.movement.seconds,move.seconds);
+        if(old!=null && b.session.equals(old.mark.session) && b.interval!=null && old.mark.interval!=null
+                && b.fields.volume.equals(old.mark.fields.volume)) {
+            double dt=seconds(old.mark.cut,b.cut);
+            double width=old.activity.intervalSeconds;
+            if(width>0 && dt>0)
+                acceleration=acceleration(old.mark.interval.doubleValue()/width,b.interval.doubleValue()/dt,width,dt);
         }
         String regime=net==null || stats.relative==null ? "INSUFFICIENT"
                 : stats.relative>=p.threshold && Math.abs(net)<=p.minShare ? "HIGH_VOLUME_LOW_NET"
                 : stats.relative<=1/p.threshold && Math.abs(net)>p.minShare ? "HIGH_NET_LOW_VOLUME" : "ORDINARY";
-        return new Activity(ratio,net,net==null ? null : Math.abs(net),accounting,regime,acceleration,stats);
+        return new Activity(ratio,net,net==null ? null : Math.abs(net),accounting,regime,acceleration,stats,
+                b.session==null ? 0 : seconds(old==null || !b.session.equals(old.mark.session) ? b.session : old.mark.cut,b.cut));
+    }
+
+    private static List<Instrument> suffix(List<Instrument> history,Mark b,boolean volume) {
+        int start=history.size();
+        while(start>0) {
+            Mark a=history.get(start-1).mark;
+            if(volume ? !a.fields.volume.equals(b.fields.volume) || a.interval==null : !b.sameOi(a) || a.units()==null)
+                break;
+            start--;
+        }
+        return history.subList(start,history.size());
     }
 
     static Instrument instrument(Mark b,List<Instrument> history,List<Instrument> fitted,Mark opening,Bucket spot,Config p) {
@@ -236,17 +268,19 @@ final class Positioning {
         Double accel=previous==null ? null : acceleration(previous.unitsPerSecond,move.unitsPerSecond,
                 previous.seconds,move.seconds);
         var prior=fitted.stream().filter(i->match(b,i.mark,p)).toList();
-        var oi=stats(number(b.units()),prior.stream().map(i->number(i.units)).toList(),p);
-        var change=stats(number(move.unitsChange),prior.stream().map(i->number(i.movement.unitsChange)).toList(),p);
+        var oiRows=suffix(prior,b,false);
+        var rolling=suffix(history,b,false);
+        var oi=stats(number(b.units()),oiRows.stream().map(i->number(i.units)).toList(),p);
+        var change=stats(number(move.unitsChange),oiRows.stream().map(i->number(i.movement.unitsChange)).toList(),p);
         var log=stats(move.logReturn,prior.stream().map(i->i.movement.logReturn).toList(),p);
-        var activity=activity(b,move,prior,old,p);
+        var activity=activity(b,move,suffix(prior,b,true),old,p);
         var references=new LinkedHashSet<UUID>();
         history.forEach(i->references.add(i.mark.id));
         prior.forEach(i->references.add(i.mark.id));
         if(opening!=null) references.add(opening.id);
         boolean aligned=spot!=null && spot.usable() && spot.end().equals(b.cut);
         return new Instrument(b,b.units(),b.contracts(),move,accel,
-                history.isEmpty()?null:sub(b.units(),history.getFirst().units),
+                rolling.isEmpty()?null:sub(b.units(),rolling.getFirst().units),
                 opening==null?null:sub(b.units(),opening.units()),List.copyOf(references),oi,change,
                 log.sampleSd==null || log.sampleSd==0 ? null : move.logReturn/log.sampleSd,activity,
                 aligned && old!=null ? sub(spot.close(),spot.previousClose()) : null,
@@ -281,20 +315,23 @@ final class Positioning {
                 var mark=observe(job,b,cfg,iv.get(b.id()),series.isEmpty()?null:series.getLast().mark);
                 var opening=anchors.get(id);
                 if(opening!=null && (!opening.session.equals(b.session()) || series.isEmpty()
-                        || !opening.source.equals(mark.source))) opening=null;
+                        || !opening.source.equals(mark.source) || !mark.sameOi(opening) || mark.units()==null)) {
+                    opening=null;
+                    anchors.remove(id);
+                }
                 if(opening==null && b.start().equals(b.session()) && mark.units()!=null && b.usable()) anchors.put(id,mark);
                 var byTime=comparable.computeIfAbsent(id,key->new HashMap<>());
-                if(!byTime.isEmpty() && (mark.units()==null || !b.usable()
+                if(!byTime.isEmpty() && (!b.usable()
                         || series.isEmpty() && !b.start().equals(b.session()))) byTime.clear();
                 var fitted=cfg.sameTimeOfDay ? byTime.computeIfAbsent(Duration.between(b.session(),end),key->new ArrayList<>()) : series;
                 if(!fitted.isEmpty() && !mark.compatible(fitted.getLast().mark,cfg.rules)) fitted.clear();
                 var value=instrument(mark,series,fitted,opening,spot!=null && spot.samePeriod(b) ? spot : null,cfg);
-                if(fitted!=series && b.usable() && mark.units()!=null) {
+                if(fitted!=series && b.usable()) {
                     fitted.add(value);
                     if(fitted.size()>cfg.window) fitted.removeFirst();
                 }
                 instruments.add(value);
-                if(mark.units()==null || !b.usable()) series.clear();
+                if(!b.usable()) series.clear();
                 else {
                     series.add(value);
                     if(series.size()>cfg.window) series.removeFirst();

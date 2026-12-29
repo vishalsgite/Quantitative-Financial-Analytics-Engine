@@ -491,7 +491,8 @@ final class ChainCutAnalytics {
                 oi == null || before.lastPrice() == null || after.lastPrice() == null
                         || move!=null && move.points()==null ? null :
                         "PRICE_" + direction(after.lastPrice().compareTo(before.lastPrice())) + "_OI_" + direction(oi),
-                policy.display() == null ? null : quoteChange(before.marketDepth(), after.marketDepth()),
+                policy.display() == null || cut.carry().positionRules()!=null && (move==null || move.baseline()==null)
+                        ? null : quoteChange(before.marketDepth(), after.marketDepth()),
                 move);
     }
 

@@ -70,7 +70,7 @@ final class PositionChain {
         }
         var missing=support.stream().filter(k->!calls.containsKey(k) || !puts.containsKey(k)
                 || calls.get(k).units()==null || puts.get(k).units()==null).toList();
-        String universe=CutIdentity.hash(expected,rows.stream().map(i->i.mark().source()).toList());
+        String universe=CutIdentity.hash(expected,rows.stream().map(i->List.of(i.mark().source(),i.mark().fields().oi())).toList());
         String reason=spot==null ? "NO_SPOT" : !distinct || !missing.isEmpty() || expected.isEmpty()
                 || !new HashSet<>(expected).equals(new HashSet<>(rows.stream().map(i->i.mark().contract()).toList()))
                 || ce!=support.size() || pe!=support.size() ? "INCOMPLETE_COHORT" : "COMPLETE";

@@ -27,11 +27,14 @@ public class HistoryRehearsal {
         var jar=Path.of(argv[1]).toAbsolutePath();
         String url=argv[2];
         assertTrue(url.matches("jdbc:postgresql://127[.]0[.]0[.]1:[0-9]+/qfae_chain_test"));
-        boolean enabled=argv.length==4 && "positioning".equals(argv[3]);
+        boolean micro=argv.length==4 && "micro".equals(argv[3]);
+        boolean enabled=micro || argv.length==4 && "positioning".equals(argv[3]);
         var job=enabled ? PositioningTest.matched() : example(4,3,2,0,null,0);
+        if(micro) job=MicroTest.attach(job,false);
         var initial=save(job,root);
         var second=example(4,3,2,1,initial,0);
         var next=enabled ? PositioningTest.enable(second,"ONE_DAY") : second;
+        if(micro) next=MicroTest.attach(next,true);
         var corrected=save(next,root);
         var revoked=change(example(4,3,2,2,corrected,0),x->{
             x.put("withdraw",true);
@@ -54,8 +57,9 @@ public class HistoryRehearsal {
             var local=new HistoryWorker(sql,new TransactionTemplate(new DataSourceTransactionManager(db)),root,LIMITS);
             assertNull(local.process(new ConsumerRecord<>("checkpoint",0,0,job.series().toString(),initial),7));
             assertEquals(7,sql.queryForObject("select count(*) from history_checkpoint",Integer.class));
+            var seriesId=job.series();
             var bad=save(change(next,x->x.put("predecessor","wrong")),root);
-            assertThrows(IllegalArgumentException.class,()->local.process(new ConsumerRecord<>("bad",0,0,job.series().toString(),bad),7));
+            assertThrows(IllegalArgumentException.class,()->local.process(new ConsumerRecord<>("bad",0,0,seriesId.toString(),bad),7));
             ShadowFoundationTest.startIsolatedBroker(broker);
             var servers=broker.getBrokersAsString();
             var config=root.resolve("settings.json");
@@ -134,6 +138,8 @@ public class HistoryRehearsal {
         var os=(com.sun.management.OperatingSystemMXBean)ManagementFactory.getOperatingSystemMXBean();
         var bean=(com.sun.management.ThreadMXBean)ManagementFactory.getThreadMXBean();
         for(int i=0;i<10;i++) replay(job);
+        var gc=ManagementFactory.getGarbageCollectorMXBeans();
+        long beforeGc=gc.stream().mapToLong(java.lang.management.GarbageCollectorMXBean::getCollectionCount).sum();
         long[] times=new long[100];
         long heap=0, allocated=bean.getCurrentThreadAllocatedBytes(),cpu=os.getProcessCpuTime(),start=System.nanoTime();
         for(int i=0;i<times.length;i++) {
@@ -147,6 +153,7 @@ public class HistoryRehearsal {
         cpu=os.getProcessCpuTime()-cpu;
         allocated=bean.getCurrentThreadAllocatedBytes()-allocated;
         Arrays.sort(times);
+        System.out.println("HISTORY gc="+(gc.stream().mapToLong(java.lang.management.GarbageCollectorMXBean::getCollectionCount).sum()-beforeGc));
         System.out.printf(Locale.ROOT,"HISTORY wall_ms=%.2f cpu_ms=%.2f allocated=%d heap=%d ms=%.4f/%.4f/%.4f/%.4f%n",
                 wall/1e6,cpu/1e6,allocated,heap,times[49]/1e6,times[94]/1e6,times[98]/1e6,times[99]/1e6);
         Files.write(root.resolve("times.json"),bytes(times));

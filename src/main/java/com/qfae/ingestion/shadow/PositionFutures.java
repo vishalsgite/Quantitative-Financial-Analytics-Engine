@@ -86,9 +86,25 @@ final class PositionFutures {
         String state=!complete ? "MISSING_OR_AMBIGUOUS" : results.size()<2 ? "SINGLE_MATURITY"
                 : results.stream().anyMatch(i->i.units==null) ? "INCOMPLETE_OI" : "MATCHED";
         if(!complete || results.size()<2) return new Strip(state,expected,results,spreads,null,null,null,null,cohort);
-        return new Strip(state,expected,results,spreads,share(results,history,end,cfg,false,false),
-                share(results,history,end,cfg,false,true),share(results,history,end,cfg,true,false),
-                share(results,history,end,cfg,true,true),cohort);
+        return new Strip(state,expected,results,spreads,share(results,aligned(futures,history,false),end,cfg,false,false),
+                share(results,aligned(futures,history,false),end,cfg,false,true),
+                share(results,aligned(futures,history,true),end,cfg,true,false),
+                share(results,aligned(futures,history,true),end,cfg,true,true),cohort);
+    }
+
+    private static List<Cut> aligned(List<Instrument> futures,List<Cut> previous,boolean volume) {
+        var keys=proofs(futures,volume);
+        return previous.stream().takeWhile(c->keys.equals(proofs(c.instruments(),volume))).toList();
+    }
+
+    private static Map<UUID,String> proofs(List<Instrument> rows,boolean volume) {
+        var proofs=new HashMap<UUID,String>();
+        for(var row:rows) {
+            var b=row.mark();
+            if(b.contract().product()==FUTURE) proofs.put(b.contract().canonicalId(),
+                    volume ? b.fields().volume() : b.fields().oi());
+        }
+        return proofs;
     }
 
     static Share share(List<Basis> sorted,List<Cut> previous,Instant end,Config cfg,boolean volume,boolean all) {
