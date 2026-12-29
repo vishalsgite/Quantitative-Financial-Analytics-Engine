@@ -87,6 +87,7 @@ final class PortfolioStudy {
     final Map<Id,Bucket> bars=new HashMap<>();
     final Map<UUID,Bucket> slots=new HashMap<>();
     private final Map<Instant,Map<Instant,Double>> carry=new HashMap<>();
+    final Map<UUID,Bucket> coordinate=new HashMap<>();
     final Map<UUID,HistoryPricing.Leg> prices=new HashMap<>();
     private final Map<Instant,Map<Instant,Fit>> fits=new HashMap<>();
     private final Map<UUID,List<ReferenceSnapshot.Entry>> master=new HashMap<>();
@@ -102,13 +103,19 @@ final class PortfolioStudy {
                            AdvancedVolatility.Report advanced,ExchangeStudy.Report exchange) {
         this.job=job; r=job.portfolio();
         check(!r.cuts.getLast().isAfter(job.market()),"FUTURE_VALUATION");
-        policy=CutIdentity.hash("portfolio-v1",r,job.policy(),job.references().generation());
+        policy=CutIdentity.hash("portfolio-v2",job.historyShock(),r,job.policy(),job.references().generation());
         calendar=AdvancedVolatility.calendar(job);
         for(var e:job.references().entries()) master.computeIfAbsent(e.binding().canonicalId(),k->new ArrayList<>()).add(e);
         for(var b:all) if(b.frame().equals(job.policy().pricingFrame()))
             check(slots.put(b.origin().logical(),b)==null && bars.put(new Id(b.contract().canonicalId(),b.end()),b)==null,"AMBIGUOUS_MARK");
+        var indexed=new HashMap<UUID,Bucket>();
+        for(var b:bars.values()) indexed.put(b.id(),b);
         for(var chain:chains) {
-            for(var l:chain.options()) prices.put(l.bar(),l);
+            var axis=indexed.get(job.policy().model()==BLACK_76?chain.future():chain.spot());
+            for(var l:chain.options()) {
+                prices.put(l.bar(),l);
+                if(axis!=null) coordinate.put(l.bar(),axis);
+            }
             if(chain.basis()!=null && chain.carryForward()!=null)
                 carry.computeIfAbsent(chain.end(),k->new HashMap<>()).put(chain.expiry(),chain.carryForward());
         }
@@ -157,7 +164,7 @@ final class PortfolioStudy {
             previous.put(d.id(),c);
             results.add(c);
         }
-        var report=new Report("portfolio-v1",policy,"HYPOTHETICAL_INR/"+job.view(),job.knowledge(),job.revisionId(),
+        var report=new Report("portfolio-v2",policy,"HYPOTHETICAL_INR/"+job.view(),job.knowledge(),job.revisionId(),
                 r,List.copyOf(results),models.size(),scenarios.evaluations);
         check(HistoryWorker.bytes(report).length<=r.limits.bytes,"STRATEGY_OUTPUT_LIMIT");
         return report;
