@@ -124,7 +124,7 @@ class HistoryTest {
                         T,known,T)),"ONE_DAY",PricingModelType.BLACK_SCHOLES_MERTON,120,1e-8,.0001,8,.1,null);
         return new HistoryBatch(id(100),View.SYNTHETIC_REPLAY,id(600+rev),predecessor,known.minusSeconds(1),known,
                 market,known,revision,quality,List.of(page(0,constituents.size(),constituents)),
-                new ReferenceSnapshot.Manifest("references",entries,sessions),slices,List.of(),policy,false,null,null,null);
+                new ReferenceSnapshot.Manifest("references",entries,sessions),slices,List.of(),policy,false,null,null,null,null);
     }
     static HistoryAnalytics.Reconstruction replay(HistoryBatch job) {
         var index=job.validate(id(0),10000);

@@ -37,7 +37,7 @@ public final class DatedCarry {
                 prior=k.maturity;
             }
         }
-        private double zero(Instant market, Instant expiry, Instant knowledge) {
+        public double continuousZero(Instant market, Instant expiry, Instant knowledge) {
             if (market.isBefore(origin) || !market.isBefore(validUntil) || !expiry.isAfter(market)
                     || knowledge.isBefore(market) || known.isAfter(knowledge))
                 throw new IllegalArgumentException("Unavailable or expired curve");
@@ -94,7 +94,7 @@ public final class DatedCarry {
         if (rate == null || dividend == null || rate.kind != Kind.RATE || dividend.kind != Kind.DIVIDEND
                 || !rate.currency.equals(currency) || !dividend.currency.equals(currency))
             throw new IllegalArgumentException("Incompatible reference roles");
-        double r = rate.zero(market,expiry,known), q = dividend.zero(market,expiry,known);
+        double r = rate.continuousZero(market,expiry,known), q = dividend.continuousZero(market,expiry,known);
         logDiscount(Quote.CONTINUOUS,r,years(market,expiry));
         logDiscount(Quote.CONTINUOUS,q,years(market,expiry));
         return new Resolved(VERSION,market,known,expiry,rate,dividend,r,q);
