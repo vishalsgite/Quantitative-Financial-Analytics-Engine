@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-05 positioning
+
+The [positioning definitions](../verification/VYT-E2E-QFAE-05/method.md) govern QF-054 through QF-067. Use independently evidenced underlying units and actual economic elapsed seconds. Standard PCR uses put over call OI. Settlement scenarios use the full minimizing interval. Both roll definitions name their included maturities. Price/OI classifications are descriptive proxies with no ownership or forecast implication.
+
 ## QFAE-04 historical estimates
 
 Use the [complete definitions, coverage and references](../verification/VYT-E2E-QFAE-04/method.md) for QF-028 through QF-034. Use sample close variance, mean range estimators, paired-session Yang-Zhang and uncentered realized variation over observed adjacent closes. The squared daily return includes twice the overnight by intraday product. Never annualize an irregular partial grid. Evaluate matched IV outcomes only after maturity.

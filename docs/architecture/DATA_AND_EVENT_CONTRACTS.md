@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## Optional positioning-v1
+
+With positionRules, a compatible Changes record may carry positioning. The outer leg, source, baseline, carry, prefix and revision retain provenance. Missing rules preserve the previous wire shape. Historical policy.positioning requests a versioned reconstruction.positioning report with ordered cuts, baselines, membership, instrument, chain, expiry and futures metrics. Source bar IDs resolve to physical records through V28. OI is outstanding at the endpoint. Volume is a flow or separately qualified session counter. Use the [policy and eligibility matrix](../verification/VYT-E2E-QFAE-05/run.md).
+
 ## Private history v1
 
 HistoryBatch captures pinned revision, quality, constituent and query responses, calendar, binding, approvals and independent local candle decisions. Kafka key and body on request are the series UUID and SHA-256 digest. Result key is that digest. Result JSON carries view, predecessor, cause, revision, market and knowledge cuts, disposition and bounded reconstruction. A WITHDRAWN payload has null reconstruction. Consumers select one view and never fall back across a withdrawal. See the [wire and SQL contract](../verification/VYT-E2E-QFAE-04/run.md).

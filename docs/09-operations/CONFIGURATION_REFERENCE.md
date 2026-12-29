@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## Opt-in positioning
+
+Leave positionRules and historical policy.positioning absent for the prior deployment. [QFAE-05 policy fields and verification](../verification/VYT-E2E-QFAE-05/run.md) cover unit evidence, gap, independent ages, thresholds, calendar cohorts, expiry labels and resource controls. Enable only on compatible private captures.
+
 ## Isolated history
 
 The default program path is unchanged. [Private history settings and launch instructions](../verification/VYT-E2E-QFAE-04/run.md) document admission by pinned file, DB environment, Kafka namespace, operator limits and calculation policy. Use a separate schema, topic pair and trusted directory per view.

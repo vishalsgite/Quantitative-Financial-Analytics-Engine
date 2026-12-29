@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-05 positioning
+
+ChainCutAnalytics optionally applies Positioning.movement to comparable admitted option observations. HistoryAnalytics reuses the same movement rules and attaches bounded PositionChain and PositionFutures reports to the private revision. No additional mutable live state or public topic is introduced. The V28 outbox, input transaction and read-committed projection are unchanged. See [combined results](../verification/VYT-E2E-QFAE-05/).
+
 ## QFAE-04 private historical worker
 
 The packaged --private-history entry point reads approved offline revision captures on an isolated Kafka request. HistoryWorker validates and checkpoints through V28, rebuilds HistoryAnalytics and HistoryPricing, then commits the result with the Kafka input offset. A read-committed projector compares the persisted bytes. Earlier cuts remain immutable. The worker owns no live state or acquisition. See [operation and replay](../verification/VYT-E2E-QFAE-04/run.md).

@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-05
+
+[Private derivatives positioning and combined replay](../verification/VYT-E2E-QFAE-05/) completes bounded QF-054 through QF-067 measurements. Continue with QFAE-06 order flow and QFAE-07 advanced volatility under the existing authority limits. QFAE-08 Greeks, 09 exchange methods, 10 statistics and price discovery, 11 strategies, 12 advanced models, 12A authoritative Dhan integration, 13 sustained scale, 14 ingestion boundary and 15 consolidated acceptance retain their ownership. OPS-09 remains open for external and continuous cross-service qualification.
+
 ## QFAE-04
 
 [Bounded historical reconstruction](../verification/VYT-E2E-QFAE-04/) implements QF-028 through QF-034 and resolves QFAE-03-F01. Real capture joins and licensed history remain open. Preserve OPS-09 and QFAE-12A authoritative Dhan integration. QFAE-05 owns derivatives positioning.
