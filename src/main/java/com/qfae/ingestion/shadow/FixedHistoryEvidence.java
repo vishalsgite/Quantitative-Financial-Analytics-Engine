@@ -60,7 +60,9 @@ public final class FixedHistoryEvidence {
                     && date(start).plusDays(1).atStartOfDay(MARKET_ZONE).toInstant().equals(end)));
         } else {
             require(!start.isBefore(pin.opening) && !end.isAfter(pin.closing)
-                    && ContractDay.aligned(pin.opening,start,minutes*60L) && start.plusSeconds(minutes*60L).equals(end));
+                    && ContractDay.aligned(pin.opening,start,minutes*60L) && (start.plusSeconds(minutes*60L).equals(end)
+                    || end.equals(pin.closing) && end.isBefore(start.plusSeconds(minutes*60L))
+                    && reference.closesSession(b,start,end,knowledge)));
         }
         var resolved = reference.resolve(b.canonicalId(),provider,b.providerToken(),daily ? pin.opening : start,
                 (daily ? pin.closing : end).minusNanos(1),knowledge);
@@ -85,7 +87,7 @@ public final class FixedHistoryEvidence {
         require(node.isNumber() || node.isTextual());
         return new BigDecimal(node.asText());
     }
-    private static int minutes(String key, String provider) {
+    static int minutes(String key, String provider) {
         return switch (key.toLowerCase(Locale.ROOT)) {
             case "day","one_day","1d" -> 1440;
             case "minute","one_minute","1m" -> 1;

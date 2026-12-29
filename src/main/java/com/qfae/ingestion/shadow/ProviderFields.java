@@ -383,6 +383,7 @@ final class ProviderFields {
         var latest = DhanReference.comparePosition(b,a) > 0 ? b : a;
         var oldest = latest == b ? a : b;
         var captured = pair.bid().captured().isAfter(pair.ask().captured()) ? pair.bid().captured() : pair.ask().captured();
+        if (captured.isBefore(link.known)) captured=link.known;
         var bid = b.sides().getFirst();
         var ask = a.sides().getFirst();
         var until = bid.staleAt().isBefore(ask.staleAt()) ? bid.staleAt() : ask.staleAt();

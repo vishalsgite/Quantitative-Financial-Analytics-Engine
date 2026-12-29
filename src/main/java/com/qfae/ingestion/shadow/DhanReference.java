@@ -45,7 +45,7 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
         require((capacity==20 || capacity==200) && !maxSkew.isNegative() && !knowledge.isBefore(cut));
         var day = cut.atZone(com.qfae.instrument.client.MarketDataCalendarClient.IST_ZONE).toLocalDate();
         DhanReference first = null;
-        var byDelivery = new java.util.HashMap<String,DhanReference>();
+        var byDelivery = new java.util.TreeMap<String,Captured>();
         var latest = new java.util.HashMap<String,Captured>();
         for (var item : scope) {
             DhanReference d = item.observation;
@@ -57,11 +57,15 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
             require(side.requested==capacity && d.canonical.equals(first.canonical) && d.session.equals(first.session)
                     && d.master.equals(first.master) && d.mapping.equals(first.mapping) && d.segment.equals(first.segment)
                     && d.securityId.equals(first.securityId));
-            var saved=byDelivery.putIfAbsent(d.delivery,d);
-            if (saved!=null) {
-                require(d.equals(saved));
-                continue;
-            }
+            // Keep all receipts in the ledger. Only reduce identical deliveries inside this knowledge prefix.
+            byDelivery.merge(d.delivery,item,(a,b) -> {
+                require(a.observation.equals(b.observation));
+                return a.captured.isAfter(b.captured) ? b : a;
+            });
+        }
+        for (var item : byDelivery.values()) {
+            var d=item.observation;
+            var side=d.sides.getFirst();
             var old=latest.get(side.side);
             if (old==null || comparePosition(d,old.observation)>0) latest.put(side.side,item);
         }

@@ -8,7 +8,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class QfaeApplication {
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
+        if (args.length == 1 && args[0].startsWith("--private-history=")) {
+            com.qfae.ingestion.shadow.HistoryApplication.run(args[0].substring("--private-history=".length()));
+            return;
+        }
 		SpringApplication.run(QfaeApplication.class, args);
 	}
 
