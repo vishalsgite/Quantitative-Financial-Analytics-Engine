@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-03 private evidence
+
+The optional provider plan adds financial, decisions, providerPlan, providerMode and consumerReceivedAt to the retained Dhan JSON evidence, preserving the original wire, body and physical positions. Dhan REFERENCE and DEPTH have ordered two-component forms. A paired book retains price separately. A previous OI is never a current count. A private chain may add providerEvidence with mode, version, policy digest, authority and frame IDs in spot then contract UUID order. The IV cohort can include sourceLineage. Pricing evidence can include vendorDiagnostics. Existing event keys, tables, SQL constraints and serving authority are unchanged. [Field extension](../verification/VYT-E2E-QFAE-03/field-extension.tsv).
+
 ## QFAE-02 pricing evidence
 
 A private v2 chain with optional `carryEvidence.pricing` carries the same immutable reference bundle as `carry.pricing` on its contracts. Each populated leg adds `pricing` and each premium can include `detail`. The selected coordinate, actual context observation, market input, optional independent valuation and separately qualified vendor comparison travel with the valuation. The summary may add a diagnostic `parityEstimate` and an `attributionStatus`. When pricing fails the envelope may have a null payload. Inspect reasons and per-member status before using any mark. Older scalar commands omit pricing. A scalar rate and dividend must both be explicit finite numbers.

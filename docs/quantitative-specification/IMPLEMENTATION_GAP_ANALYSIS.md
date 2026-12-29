@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-03
+
+[Operational boundaries](../verification/VYT-E2E-QFAE-03/activation.md) distinguish offline field qualification and present acquisition rights. Actual Dhan-only analytics and mixed-source certified pricing need a versioned upstream analytical grant, revocation and continuity contract and its QFAE consumer. Current Dhan and hybrid observations remain reference-only. Fixed and rolling archive consumers remain distinct. Exhaustive multi-session reconstruction stays in QFAE-04.
+
 ## QFAE-02
 
 [Private automatic pricing](../verification/VYT-E2E-QFAE-02/) extends the earlier BSM-only chain to offline pinned carry and exact-future policies. A scalar assumption remains admissible only with both explicit values. Dated references are supplied through the deployment manifest. Actual curve licensing, operational revision authority, hybrid input promotion and complete historical recertification remain separate gates. The last column in the [existing inventory](../verification/VYT-E2E-QFAE-01-R2/21-QFAE-FUTURE-IMPLEMENTATION-BACKLOG.tsv) controls roadmap ownership.

@@ -1,0 +1,51 @@
+original_or_extension_id	scope	trace_or_unpopulated_path	use_or_exclusion
+10A-001..148 / R1-01..15	R2 retained	Original protocol and handoff controls including tick, wide quantity, correction and unavailable examples	Original usage unchanged unless narrowed by provider gates
+PATH-0001..0067 / 0276..0347 / 0414..0476 / 0751..0768	Canonical bars and notices	MBDC event or approved history export -> canonical candle or SourceLedger -> SQL predecessor proof	Never grant price or provider continuity on correction
+PATH-0068..0115 / R1-01..07	Kite FULL and index	NormalizedTick wire -> admitted Binding, Wire, Quote -> ProviderFields.kite -> policy frame -> private chain, contract Kafka and SQL -> reverse replay	Exchange time gates price, counters and book. Last-trade gate remains separate. Index volume optional
+PATH-0116..0138	Calendar	MBDC dated calendar -> reference use at market and knowledge cut -> effective expiry	CalendarProbe verifies two generations. No clearing inference
+PATH-0139..0275 / 0769..0892 / R1-08..10	Ordinary, specialist and wide	NativeWire or specialist side -> acquisition v1/v2 -> DhanReference -> SourceLedger wire, body and evidence -> committed readback	Native receipt and trade clocks. No aggregation of providers, no truncation or candle right
+PATH-0348..0413	Option-chain REST	CHAIN result -> DhanReference.vendor and nativeData -> ProviderFields.evidence -> VendorComparison and PricingInputs.Evidence	Vendor raw IV and Greeks preserved. Conditional numerical comparison. No new chain REST record in automatic trial
+PATH-0477..0508	Rolling	RollingEvidence pins relative observation and preserves selected strike -> reference only	No assignment to fixed contract, live book or previous strike
+PATH-0509..0750	Hybrid split decisions	CURRENT_REFERENCE envelope -> HybridReference -> ProviderFields.hybrid -> per-group checks in ProviderProbe	Reference snapshots only. Captured state replay, no production hybrid SQL admission
+03-001	Prior OI/close	MBDC pair -> ordered components 0 and 1 -> PRIOR_CLOSE and PRIOR_OI in SQL evidence representation	Dual-component fixture, zero prior OI distinct from current OI. No SQL replay claimed for this additional pair
+03-002	Separate DEPTH + LAST_PRICE	Depth component 0 and price component 1, same packet -> ProviderWireTest	No fictitious trade, unique packet identity. Wire decoder test
+03-003	Source and policy lineage	Dated provider plan -> providerEvidence policy, authority and frame IDs -> Kafka chain and SQL -> cold recalculation	Applies to opt-in schedule. Contract projection links exact chain, IV cohort binds pricing sources
+03-004	Fixed historical archive	HistoricalArchiveRecord schema 1/2 -> FixedHistoryEvidence -> immutable bar plus pin	Archive sequence, bucket, availability and original source only. Offline consumer, no additional SQL writer
+03-005	Previous and vendor quantities	CHAIN providerLeg -> LAST, PRIOR_OI, PRIOR_VOLUME, OI, VOLUME, BID/ASK_QUANTITY and underlying	Native provider leg plus typed reference fields. Missing remains absent
+03-006	Reference ledger	Original acquisition positions -> same SQL transaction -> evidence.financial, decisions, plan digest, mode and consumerReceivedAt	Readback checks exact decimal and type, independent clocks, quantities, midpoint and sweep including unfilled units
+PATH-0142	NO_NON_NULL_WITNESS	dhan / binding.instrument.contractValidFrom	Dated valid-from missing on this upstream master. Do not fill from ingestion time
+PATH-0212	NO_NON_NULL_WITNESS	dhan / observations[].clocks.exchange	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0215	NO_NON_NULL_WITNESS	dhan / observations[].clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0259	NO_NON_NULL_WITNESS	dhan / observations[].revises	No explicit source revision ID. Duplicate delivery is not a correction
+PATH-0313	NO_NON_NULL_WITNESS	history / request.cumulative	Quarantine-only scalar fields absent in the fixed history request
+PATH-0315	NO_NON_NULL_WITNESS	history / request.oi	Quarantine-only scalar fields absent in the fixed history request
+PATH-0317	NO_NON_NULL_WITNESS	history / request.price	Quarantine-only scalar fields absent in the fixed history request
+PATH-0343	NO_NON_NULL_WITNESS	interruption / missingCount	Unconfirmed interval does not establish a missing count
+PATH-0350	NO_NON_NULL_WITNESS	option / binding.instrument.contractValidFrom	Dated valid-from missing on this upstream master. Do not fill from ingestion time
+PATH-0388	NO_NON_NULL_WITNESS	option / data.result.underlying.instrument.contractValidFrom	Dated valid-from missing on this upstream master. Do not fill from ingestion time
+PATH-0389	NO_NON_NULL_WITNESS	option / data.result.underlying.instrument.contractValidTo	Underlying is a spot index without derivative expiry, strike, right or contract end
+PATH-0391	NO_NON_NULL_WITNESS	option / data.result.underlying.instrument.expiryDate	Underlying is a spot index without derivative expiry, strike, right or contract end
+PATH-0394	NO_NON_NULL_WITNESS	option / data.result.underlying.instrument.optionType	Underlying is a spot index without derivative expiry, strike, right or contract end
+PATH-0396	NO_NON_NULL_WITNESS	option / data.result.underlying.instrument.strikePrice	Underlying is a spot index without derivative expiry, strike, right or contract end
+PATH-0407	NO_NON_NULL_WITNESS	option / observations	CHAIN supplies a REST provider leg and no ordinary observations
+PATH-0452	NO_NON_NULL_WITNESS	quarantine / request.conflict	No competing fixed-history conflict identity on quarantine
+PATH-0517	NO_NON_NULL_WITNESS	selection / decision.contract.bindings[].dhanRun	Kite history binding branch. No authorized Dhan history join in this selection
+PATH-0519	NO_NON_NULL_WITNESS	selection / decision.contract.bindings[].evidence	Kite history binding branch. No authorized Dhan history join in this selection
+PATH-0520	NO_NON_NULL_WITNESS	selection / decision.contract.bindings[].family	Kite history binding branch. No authorized Dhan history join in this selection
+PATH-0523	NO_NON_NULL_WITNESS	selection / decision.contract.bindings[].securityId	Kite history binding branch. No authorized Dhan history join in this selection
+PATH-0524	NO_NON_NULL_WITNESS	selection / decision.contract.bindings[].segment	Kite history binding branch. No authorized Dhan history join in this selection
+PATH-0530	NO_NON_NULL_WITNESS	selection / decision.contract.instrument.contractValidFrom	Dated valid-from missing on this upstream master. Do not fill from ingestion time
+PATH-0532	NO_NON_NULL_WITNESS	selection / decision.contract.instrument.createdAt	HistoricalContracts projection omits administrative times
+PATH-0544	NO_NON_NULL_WITNESS	selection / decision.contract.instrument.updatedAt	HistoricalContracts projection omits administrative times
+PATH-0547	NO_NON_NULL_WITNESS	selection / decision.dhanBinding.instrument.contractValidFrom	Dated valid-from missing on this upstream master. Do not fill from ingestion time
+PATH-0587	NO_NON_NULL_WITNESS	selection / decision.selection.comparison.DHAN.clocks.exchange	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0590	NO_NON_NULL_WITNESS	selection / decision.selection.comparison.DHAN.clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0615	NO_NON_NULL_WITNESS	selection / decision.selection.comparison.KITE.clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0644	NO_NON_NULL_WITNESS	selection / decision.selection.selected.BOOK.clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0675	NO_NON_NULL_WITNESS	selection / decision.selection.selected.OI.clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0700	NO_NON_NULL_WITNESS	selection / decision.selection.selected.PRICE.clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0725	NO_NON_NULL_WITNESS	selection / decision.selection.selected.VOLUME.clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0771	NO_NON_NULL_WITNESS	wide / binding.instrument.contractValidFrom	Dated valid-from missing on this upstream master. Do not fill from ingestion time
+PATH-0830	NO_NON_NULL_WITNESS	wide / observations[].clocks.exchange	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0833	NO_NON_NULL_WITNESS	wide / observations[].clocks.providerUpdate	Source clock absent. Preserve receipt, no exchange or provider-update substitution
+PATH-0876	NO_NON_NULL_WITNESS	wide / observations[].revises	No explicit source revision ID. Duplicate delivery is not a correction

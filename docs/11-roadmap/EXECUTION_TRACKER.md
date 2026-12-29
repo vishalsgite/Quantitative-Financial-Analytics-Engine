@@ -1,5 +1,9 @@
 # Execution tracker
 
+## VYT-E2E-QFAE-03
+
+[Provider qualification and combined verification](../verification/VYT-E2E-QFAE-03/) extends private pricing with field clocks, provider-specific reference handling, numerical comparison, fixed archive checks, and isolated synthetic positive controls. [Handoff](../verification/VYT-E2E-QFAE-03/activation.md) records the outstanding grant contract and live gates. Continue with QFAE-04 historical reconstruction under the existing authority restrictions. Preserve QFAE-05 positioning, QFAE-06 order flow and QFAE-13 full capacity qualification.
+
 ## VYT-E2E-QFAE-02
 
 [Private pricing and verification](../verification/VYT-E2E-QFAE-02/) covers versioned carry, BSM, fixed-forward Black-76, model selection, parity bands, IV quality and coordinate-specific outputs. The [acceptance record](../verification/VYT-E2E-QFAE-02/results.md) separates automatic deadlines from explicit workload tests. The owner-approved phase column in the existing 105-row inventory governs subsequent work. QFAE-03 covers DhanHQ Pro and Kite integration. Live provider and serving authority remain separate.

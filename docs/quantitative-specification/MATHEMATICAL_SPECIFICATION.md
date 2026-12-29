@@ -1,5 +1,11 @@
 # Mathematical specification
 
+## QFAE-03 field conventions
+
+Provider differences are first selected minus the other eligible observation in the same units. Vendor diagnostics use converted vendor minus internal, absolute magnitude and absolute residual divided by the magnitude of the internal value where finite and nonzero. Price ticks require an observed matching premium basis and a positive tick. IV percent divides by 100, Vega per point multiplies by 100 and a documented 365-day Theta multiplies by 365 for annual comparison. No daily or spot convention is inferred. A counter reset, source change or unproved reference continuity cannot supply an economic delta.
+
+Displayed liquidity uses the ordered, validated native book. Shorter views are prefixes of that book with explicit capacity and derivation. Cumulative side quantity is the sum to the requested rank. The spread is best ask less best bid. Sweep VWAP uses only filled displayed units, with any remainder separate. [Provider evidence](../verification/VYT-E2E-QFAE-03/providers.md).
+
 ## QFAE-02 automatic pricing
 
 Use the M01-M16 European kernels and annual elapsed-time derivatives below. A fixed forward can be a deliberately selected observed future proxy or a construction from the admitted spot. In the latter case F = S exp((r-q)T) and the source observation stays spot. Hold F fixed when differentiating Black-76. The same premium under equivalent assumptions does not imply matching sensitivities. Delta notional uses the selected coordinate x, and a 1% curvature amount is Gamma times (0.01 x) squared divided by two, scaled by verified units once.

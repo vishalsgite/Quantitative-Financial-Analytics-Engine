@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-03 provider qualification
+
+After canonical admission, an optional versioned ProviderPolicy evaluates exact instrument and field groups before pricing. Each decision retains the market cut, knowledge cut, separate economic clock, source generation and predecessor. Its reference path operates on retained observations without another mutable current-price store. Service 1 owns acquisition and the broker session service owns login. Dhan and CURRENT_REFERENCE decisions cannot enter the certified analytical stream. The positive Dhan issuer exists only in test sources. See the [authority matrix](../verification/VYT-E2E-QFAE-03/activation.md).
+
 ## QFAE-02 private pricing
 
 The certified worker resolves the financial policy once per exact expiry from the captured cut. An optional offline schedule pins dated references, a pricing convention and a model rule. The default remains scalar BSM. The new fields travel inside the existing private chain and contract documents. A consumer can replay a valuation from the selected observations and the embedded carry evidence without an external curve lookup. The broker proof, managed refresh, admission ownership and SQL eligibility boundaries remain in force. See [input policy and independent checks](../verification/VYT-E2E-QFAE-02/).

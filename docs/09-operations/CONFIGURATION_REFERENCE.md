@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-03 provider plans
+
+See [validated examples and activation steps](../verification/VYT-E2E-QFAE-03/activation.md). An optional analytics.providers object in the private manifest narrows admitted sources for the configured session. The separate qfae.evidence.provider-plan points to a strict local plan for reference decisions and diagnostics. Omission preserves the existing configuration. qfae.provider.configured and qfae.provider.reference.configured expose the configured modes. Broker login, entitlement, source continuity and field eligibility require their own evidence. No credentials or synthetic grants belong in either file.
+
 ## QFAE-02 offline pricing
 
 Use an isolated generic private deployment with cuts and causal admission enabled. Leave managed refresh and restricted live mode off when using `autoCuts[].carry.pricing`. Use a new manifest and epoch on deployment changes. The [synthetic schedule](../verification/VYT-E2E-QFAE-02/checks/automatic.py) shows the complete binding. Omit the optional object to retain scalar BSM and existing managed eligibility.

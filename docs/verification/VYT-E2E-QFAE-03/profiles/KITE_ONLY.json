@@ -1,0 +1,12 @@
+{"version":"offline-example-03","mode":"KITE_ONLY","reference":"qualified-fixture","session":"2026-12-29","maxInputs":128,
+  "rules":[
+    {"product":"SPOT","contract":null,"group":"PRICE","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"FUTURE","contract":null,"group":"PRICE","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"FUTURE","contract":null,"group":"TRADE","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"FUTURE","contract":null,"group":"OI","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"FUTURE","contract":null,"group":"VOLUME","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"OPTION","contract":null,"group":"PRICE","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"OPTION","contract":null,"group":"TRADE","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"OPTION","contract":null,"group":"BOOK","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":5}]},
+    {"product":"OPTION","contract":null,"group":"OI","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]},
+    {"product":"OPTION","contract":null,"group":"VOLUME","priority":[{"provider":"KITE","capability":"KITE_V3","fresh":"PT5S","depth":0}]}]}
