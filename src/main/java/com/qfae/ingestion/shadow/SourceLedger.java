@@ -18,7 +18,23 @@ final class SourceLedger {
     private final ObjectMapper json;
     private final String policy;
 
+    record Plan(ProviderPolicy policy, ChainCutAnalytics.Display display, java.util.List<ProviderFields.Link> links) {
+        Plan {
+            links = java.util.List.copyOf(links);
+            require(policy != null && display != null && links.size() <= policy.maxInputs()
+                    && policy.mode() != ProviderPolicy.Mode.KITE_ONLY
+                    && policy.rules().stream().flatMap(r -> r.priority().stream())
+                    .anyMatch(c -> c.provider() == ProviderFields.Provider.DHAN));
+        }
+    }
+    private final Plan plan;
+
     SourceLedger(JdbcTemplate jdbc, ObjectMapper base, String policy) {
+        this(jdbc,base,policy,null);
+    }
+
+    SourceLedger(JdbcTemplate jdbc, ObjectMapper base, String policy, Plan plan) {
+        this.plan = plan;
         this.jdbc = jdbc;
         this.json = ShadowConfiguration.codec(base).configure(
                 com.fasterxml.jackson.databind.cfg.JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES,false);
@@ -35,8 +51,20 @@ final class SourceLedger {
             if (schema == 0) item = notice(doc, record.key(), policy);
             else {
                 DhanReference d = DhanReference.decode(doc,schema,record.key());
+                com.fasterxml.jackson.databind.node.ObjectNode evidence = json.valueToTree(d);
+                if (plan != null) {
+                    var tick = doc.at("/binding/instrument/tickSize");
+                    var received = Instant.now();
+                    evidence.put("consumerReceivedAt",received.toString());
+                    evidence.put("providerPlan",CutIdentity.hash(plan));
+                    evidence.put("providerMode",plan.policy().mode().name());
+                    evidence.set("financial",json.valueToTree(ProviderFields.evidence(d,
+                            tick.isNumber() ? tick.decimalValue() : null,plan.display())));
+                    evidence.set("decisions",json.valueToTree(ProviderFields.referenceDecisions(
+                            d,doc,received,plan)));
+                }
                 item = new Entry("dhan/" + d.delivery(), record.key(), null, "DHAN/" + d.product(),
-                        d.known(), d.canonical(), json.valueToTree(d));
+                        d.known(), d.canonical(), evidence);
             }
             persist(record,item);
         } catch (JsonProcessingException e) {

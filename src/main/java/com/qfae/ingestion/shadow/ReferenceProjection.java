@@ -33,7 +33,9 @@ class ReferenceProjection {
                         @Value("${qfae.evidence.notice-v1}") String notices,
                         @Value("${qfae.evidence.policy}") String policy,
                         @Value("${qfae.shadow.projection-proof-budget:PT30S}") Duration budget,
-                        JdbcTemplate jdbc, ObjectMapper mapper, PlatformTransactionManager tx) {
+                        @Value("${qfae.evidence.provider-plan:}") String plan,
+                        JdbcTemplate jdbc, ObjectMapper mapper, PlatformTransactionManager tx,
+                        io.micrometer.core.instrument.MeterRegistry meters) throws java.io.IOException {
         for (String topic : Set.of(ordinary,wide,notices)) {
             if (!topic.matches("[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,248}") || topic.startsWith("qfae-shadow")
                     || topic.endsWith(".v2-chain") || topic.endsWith(".v2-contract"))
@@ -45,7 +47,17 @@ class ReferenceProjection {
         this.jdbc = jdbc;
         this.tx = tx;
         this.budget = budget;
-        this.inputs = new SourceLedger(jdbc,mapper,policy);
+        SourceLedger.Plan diagnostics = null;
+        if (!plan.isBlank()) {
+            var path = java.nio.file.Path.of(plan);
+            if (java.nio.file.Files.size(path) > 1024*1024) throw new IllegalArgumentException("Provider plan exceeds limit");
+            diagnostics = ShadowConfiguration.codec(mapper)
+                    .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                    .readValue(path.toFile(),SourceLedger.Plan.class);
+            meters.gauge("qfae.provider.reference.configured",java.util.List.of(
+                    io.micrometer.core.instrument.Tag.of("mode",diagnostics.policy().mode().name())),diagnostics,p -> 1.0);
+        }
+        this.inputs = new SourceLedger(jdbc,mapper,policy,diagnostics);
     }
 
     private KafkaMessageListenerContainer<String,String> reader(int schema) {

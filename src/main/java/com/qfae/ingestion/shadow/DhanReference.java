@@ -37,14 +37,19 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
 
     public static Pair specialist(List<Captured> scope, UUID activeSource, int capacity, Instant cut,
                                   java.time.Duration maxSkew) {
-        require((capacity==20 || capacity==200) && !maxSkew.isNegative());
+        return specialist(scope,activeSource,capacity,cut,cut,maxSkew);
+    }
+
+    public static Pair specialist(List<Captured> scope, UUID activeSource, int capacity, Instant cut,
+                                  Instant knowledge, java.time.Duration maxSkew) {
+        require((capacity==20 || capacity==200) && !maxSkew.isNegative() && !knowledge.isBefore(cut));
         var day = cut.atZone(com.qfae.instrument.client.MarketDataCalendarClient.IST_ZONE).toLocalDate();
         DhanReference first = null;
         var byDelivery = new java.util.HashMap<String,DhanReference>();
         var latest = new java.util.HashMap<String,Captured>();
         for (var item : scope) {
             DhanReference d = item.observation;
-            if (cut.isBefore(item.captured) || cut.isBefore(d.known)) continue;
+            if (knowledge.isBefore(item.captured) || knowledge.isBefore(d.known) || cut.isBefore(d.receipt)) continue;
             require(item.captured.compareTo(d.known)>=0 && activeSource.equals(d.source) && d.sides.size()==1);
             if (!day.equals(d.session)) continue;
             if (first==null) first=d;
@@ -67,7 +72,15 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
                 .between(bid.observation.receipt,ask.observation.receipt).abs().compareTo(maxSkew)<=0);
     }
 
-    private static int comparePosition(DhanReference a,DhanReference b) {
+    public static List<DisplayedBook.Band> bands(Pair pair, BigDecimal tick, BigDecimal bandBps, long sweep) {
+        if (!pair.withinSkew || pair.bid == null || pair.ask == null) return List.of();
+        var bid = pair.bid.observation.sides.getFirst();
+        var ask = pair.ask.observation.sides.getFirst();
+        require("BID".equals(bid.side) && "ASK".equals(ask.side) && bid.requested == ask.requested);
+        return DisplayedBook.bands(bid.requested,bid.levels,ask.levels,tick,bandBps,sweep);
+    }
+
+    static int comparePosition(DhanReference a,DhanReference b) {
         String[] x=a.delivery.split("/"), y=b.delivery.split("/");
         int order=Long.compare(Long.parseLong(x[1]),Long.parseLong(y[1]));
         if (order==0) order=Long.compare(Long.parseLong(x[2]),Long.parseLong(y[2]));
@@ -91,15 +104,29 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
         String segment = canonical == null ? null : text(b.path("key"),"segment");
         Long security = canonical == null ? null : integer(b.at("/key/securityId"));
         JsonNode data = doc.path("data"), observations = doc.path("observations");
-        require(observations.isArray() && observations.size() <= 1 && !data.isMissingNode());
+        boolean split = product.equals("REFERENCE") || product.equals("DEPTH");
+        require(observations.isArray() && !data.isMissingNode()
+                && (split ? observations.size() == 2 : observations.size() <= 1));
         var books = new ArrayList<BookSide>();
         BigDecimal price = null;
         Long oi = null, volume = null;
         Instant trade = null, known = receipt;
         VendorLeg vendor = null;
-        if (observations.size() == 1) {
-            var member = observations.get(0);
+        for (int component=0; component<observations.size(); component++) {
+            var member = observations.get(component);
             var scope = member.path("scope");
+            if (split) {
+                boolean previous = product.equals("REFERENCE");
+                String kind = previous ? component == 0 ? "PREVIOUS_CLOSE" : "PREVIOUS_OI"
+                        : component == 0 ? "DEPTH" : "LAST_PRICE";
+                var keys = previous ? component == 0 ? List.of("PRIOR_CLOSE") : List.of("PRIOR_OI")
+                        : component == 0 ? List.of("BIDS","ASKS") : List.of("PRICE");
+                require(kind.equals(text(member,"kind")) && member.path("fields").size() == keys.size()
+                        && keys.stream().allMatch(k -> member.path("fields").has(k))
+                        && observations.get(0).path("scope").equals(scope)
+                        && observations.get(0).path("clocks").equals(member.path("clocks")));
+            } else if (member.hasNonNull("kind")) require(product.equals(text(member,"kind")));
+            if (scope.hasNonNull("role")) require("LIVE".equals(text(scope,"role")));
             require(canonical != null && text(scope,"canonical").equals(key)
                     && text(scope,"master").equals(master.toString()) && text(scope,"segment").equals(segment)
                     && integer(scope.path("securityId")) == security);
@@ -111,8 +138,8 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
             var pos = member.path("delivery");
             require(text(pos,"provider").equals("DHAN") && text(pos,"generation").equals(source.toString()));
             require(delivery.equals("v1:DHAN:" + source + ":" + integer(pos.path("frame"))
-                    + ":" + integer(pos.path("packet")) + ":" + integer(pos.path("component"))));
-            if (clocks.hasNonNull("lastTrade")) trade = Instant.parse(text(clocks,"lastTrade"));
+                    + ":" + integer(pos.path("packet")) + ":0") && integer(pos.path("component")) == component);
+            if (!product.equals("REFERENCE") && clocks.hasNonNull("lastTrade")) trade = Instant.parse(text(clocks,"lastTrade"));
             var fields = member.path("fields");
             var p = fields.at("/PRICE/number");
             if (!p.isMissingNode() && !p.isNull()) price = decimal(p);
@@ -122,7 +149,8 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
                 var levels = fields.at("/" + side + "S/levels");
                 if (levels.isArray()) books.add(book(levels, side, 5, receipt, null, expectedSchema == 2));
             }
-        } else if (product.equals("CHAIN")) {
+        }
+        if (observations.isEmpty() && product.equals("CHAIN")) {
             require(canonical != null && delivery.startsWith(source + "/"));
             JsonNode result = data.path("result"), leg = result.path("providerLeg");
             var instrument = b.path("instrument");
@@ -155,7 +183,7 @@ public record DhanReference(String delivery, String product, UUID master, UUID s
                 List.copyOf(books), vendor, observations.deepCopy(), data.deepCopy());
     }
 
-    private static BookSide book(JsonNode values, String side, int capacity, Instant at, Instant stale, boolean wide) {
+    static BookSide book(JsonNode values, String side, int capacity, Instant at, Instant stale, boolean wide) {
         require(values.isArray() && values.size() <= capacity);
         var levels = new ArrayList<DisplayedBook.Level>();
         for (var row : values) {

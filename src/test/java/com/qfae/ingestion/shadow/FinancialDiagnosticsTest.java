@@ -92,11 +92,27 @@ class FinancialDiagnosticsTest {
                 assertEquals(-.12*365+42.47391150133644,report.difference().thetaPerYear(),1e-6);
                 assertEquals(11.4-11.39327545570521,report.difference().vegaPerAbsolute(),1e-7);
                 assertNull(report.difference().gamma());
+                var metrics = report.diagnostics();
+                assertEquals("UNEXPLAINED_RESIDUAL",metrics.interpretation());
+                assertNull(metrics.premiumDifferenceTicks());
+                var another = doc.deepCopy();
+                ((com.fasterxml.jackson.databind.node.ObjectNode)another.at("/data/result/providerLeg"))
+                        .put("top_bid_price",7).put("top_ask_price",7.10);
+                var fresh = DhanReference.decode(another,1,vendorId.toString());
+                var mismatch = VendorComparison.compare(fresh,result,proof,T);
+                assertEquals(VendorComparison.Status.DIFFERENT_BASIS,mismatch.status());
+                assertNull(mismatch.difference());
+                assertEquals(1,mismatch.diagnostics().premiumDifferenceTicks().intValueExact());
+                assertEquals(java.time.Duration.ZERO,metrics.receiptLag());
+                assertEquals(.005,metrics.vendorMinusInternal().get("DELTA").absolute(),1e-8);
+                assertTrue(metrics.vendorMinusInternal().get("DELTA").relative()>0);
+                assertFalse(metrics.vendorMinusInternal().containsKey("GAMMA"));
                 assertEquals(VendorComparison.Status.NOT_KNOWN,
                         VendorComparison.compare(source,result,proof,T.minusNanos(1)).status());
             } else {
                 assertEquals(VendorComparison.Status.DIFFERENT_BASIS,report.status());
                 assertNull(report.difference());
+                assertTrue(report.diagnostics().vendorMinusInternal().isEmpty());
             }
         }
     }

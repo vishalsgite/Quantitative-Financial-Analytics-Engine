@@ -76,7 +76,9 @@ final class PricingInputs {
                     String dayCount, String currency, String carryConvention, double rate, double dividend,
                     Double spot, Double forward, ChainCutAnalytics.Input context, BlackScholesFormula.Input input,
                     Comparison comparison, BlackScholesFormula.Valuation independentValue,
-                    Double independentMinusMid, Double providerIvMinusMid, String providerStatus) {}
+                    Double independentMinusMid, Double providerIvMinusMid, String providerStatus,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    VendorComparison.Diagnostics vendorDiagnostics) {}
 
     static Rates rates(ChainCut cut, Instant maturity) {
         var c = cut.carry();
@@ -196,10 +198,12 @@ final class PricingInputs {
         }
         String status = "NOT_SUPPLIED";
         Double providerDifference = null;
+        VendorComparison.Diagnostics diagnostics = null;
         if (p != null && p.providerIv() != null && result.option() != null) {
             var observed = p.providerIv();
             var report = VendorComparison.compare(observed.observation(), result, observed.convention(), cut.knowledgeCut());
             status = report.status().name();
+            diagnostics = report.diagnostics();
             if (report.difference() != null) providerDifference = report.difference().iv();
         }
         return new Evidence(p == null ? "legacy-bsm-v1" : p.version(), resolved.model(), resolved.coordinate(),
@@ -207,7 +211,7 @@ final class PricingInputs {
                 resolved.rates().dividend(), cash, forward,
                 resolved.context() == null ? null : ChainCutAnalytics.Input.of(resolved.context()), i, comparison,
                 value, value == null || mid == null ? null : value.price() - mid.observedPremium().doubleValue(),
-                providerDifference, status);
+                providerDifference, status, diagnostics);
     }
 
     private static boolean named(String s) { return s != null && !s.isBlank(); }

@@ -37,6 +37,21 @@ class DhanReferenceTest {
         assertFalse(decision.current("OI",receipt.plusSeconds(15)));
         assertFalse(decision.current("PRICE",receipt.plusSeconds(2)));
         assertFalse(decision.analyticsEligible());
+        ((ObjectNode)envelope.at("/decision/contract/instrument")).put("exchange","NFO").put("segment","NFO-OPT");
+        ((ObjectNode)envelope.at("/decision/selection/selected/OI/delivery"))
+                .put("frame",2).put("packet",1).put("component",0);
+        var b = new CanonicalObservation.Binding(canonical,new UUID(1,2),"kite",1026,"NFO","NFO-OPT","fixture",
+                CanonicalObservation.Product.OPTION,java.time.LocalDate.parse("2026-12-15"),
+                java.math.BigDecimal.valueOf(25000),CanonicalObservation.Side.PE,new java.math.BigDecimal("0.05"),65,"test");
+        var ref = HybridReference.decode(envelope,canonical,1026,"test",receipt.plusSeconds(2));
+        var fact = ProviderFields.hybrid(ref,b,"dated").getFirst();
+        assertEquals(local,fact.source().nativeId());
+        assertEquals(receipt,fact.at());
+        assertFalse(fact.continuous());
+        assertEquals(0,fact.fields().get("OI").signum());
+        ((ObjectNode)envelope.at("/decision/selection/selected/OI")).put("unit","INR");
+        var bad = HybridReference.decode(envelope,canonical,1026,"test",receipt.plusSeconds(2));
+        assertThrows(IllegalArgumentException.class,() -> ProviderFields.hybrid(bad,b,"dated"));
         ((ObjectNode)envelope.at("/decision/dhanBinding/instrument")).put("optionType","CE");
         assertThrows(IllegalArgumentException.class,()->HybridReference.decode(envelope,canonical,1026,"test",receipt));
     }

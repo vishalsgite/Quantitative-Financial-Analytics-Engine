@@ -17,7 +17,14 @@ public final class PointInTimeIvHistory {
     private PointInTimeIvHistory() {}
 
     public record Cohort(UUID contract, UUID underlying, Instant expiry, PricingModelType model,
-                         PremiumSource premiumSource, String generation, String formulaVersion) {}
+                         PremiumSource premiumSource, String generation, String formulaVersion,
+                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                         String sourceLineage) {
+        public Cohort(UUID contract, UUID underlying, Instant expiry, PricingModelType model,
+                      PremiumSource premiumSource, String generation, String formulaVersion) {
+            this(contract,underlying,expiry,model,premiumSource,generation,formulaVersion,null);
+        }
+    }
     public record Sample(Cohort cohort, UUID sourceIdentity, UUID valuationIdentity, Instant observedAt,
                          Instant valuationAt, Instant knownAt,
                          double strike, double timeToExpiry, ImpliedVolatilityResult inversion) {

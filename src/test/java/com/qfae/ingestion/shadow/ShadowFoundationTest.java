@@ -752,6 +752,15 @@ class ShadowFoundationTest {
         assertThat(result.baselineFuture()).isEqualTo(futureBefore);
         var rolled = new ChainCutAnalytics.PriorBasis(CALL, maturity.plusSeconds(1), "v1", "0.75", NOW, futureNow);
         assertThat(ChainCutAnalytics.basisChange(cut, prior, spotNow, rolled)).isNull();
+        var reconnected = new ChainCutAnalytics.Input(CALL,CALL,"kite",TICKS,0,"15",NOW,NOW,
+                "replacement",new CanonicalObservation.Delivery("KITE",CALL,2,0,0),SPOT);
+        var replacement = new ChainCutAnalytics.PriorBasis(CALL,maturity,"v1","1.75",NOW,reconnected);
+        assertThat(ChainCutAnalytics.basisChange(cut,prior,spotNow,replacement)).isNull();
+        var original = new ChainCutAnalytics.Input(CALL,CALL,"kite",TICKS,0,"13",previous,previous,
+                "replacement",new CanonicalObservation.Delivery("KITE",PUT,2,0,0),SPOT);
+        var other = new ChainCutAnalytics.PriorBasis(CALL,maturity,"v1","-1.75",previous,original);
+        var previousGeneration = new ChainCutAnalytics.Prior(previous,previous,"test",List.of(),spotBefore,List.of(other));
+        assertThat(ChainCutAnalytics.basisChange(cut,previousGeneration,spotNow,replacement)).isNull();
     }
 
     static ReferenceSnapshot cutReferences(Instant expiry) {

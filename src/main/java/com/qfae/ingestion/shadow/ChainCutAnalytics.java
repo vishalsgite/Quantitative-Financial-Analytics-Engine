@@ -37,7 +37,12 @@ final class ChainCutAnalytics {
             if (bandBps.signum() < 0 || sweepUnits < 1) throw new IllegalArgumentException("Invalid display units");
         }
     }
-    record Policy(AlignedOptionValuation.Policy pricing, Duration baselineAge, int fitSweeps, Display display, BigDecimal concentrationShare) {
+    record Policy(AlignedOptionValuation.Policy pricing, Duration baselineAge, int fitSweeps, Display display, BigDecimal concentrationShare,
+                  @JsonInclude(JsonInclude.Include.NON_NULL) ProviderPolicy providers) {
+        Policy(AlignedOptionValuation.Policy pricing, Duration baselineAge, int fitSweeps, Display display,
+               BigDecimal concentrationShare) {
+            this(pricing,baselineAge,fitSweeps,display,concentrationShare,null);
+        }
         Policy {
             Objects.requireNonNull(pricing);
             if (concentrationShare != null && (concentrationShare.signum() <= 0 || concentrationShare.compareTo(BigDecimal.ONE)>0))
@@ -134,10 +139,11 @@ final class ChainCutAnalytics {
     record AttributionPoint(UUID contract, String specVersion, BlackScholesFormula.Input input, double volatility,
                             String marketPremiumInrPerUnit, Input option, Input context) {}
     record Prior(Instant marketCut, Instant knowledgeCut, String referenceGeneration, List<AttributionPoint> points,
-                 Input spot, List<PriorBasis> basis, UUID eventId, ChainCut.Carry carry) {
+                 Input spot, List<PriorBasis> basis, UUID eventId, ChainCut.Carry carry,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) String providerPolicy) {
         Prior(Instant marketCut, Instant knowledgeCut, String referenceGeneration, List<AttributionPoint> points,
               Input spot, List<PriorBasis> basis) {
-            this(marketCut, knowledgeCut, referenceGeneration, points, spot, basis, null, null);
+            this(marketCut, knowledgeCut, referenceGeneration, points, spot, basis, null, null, null);
         }
     }
     record Attribution(UUID contract, Instant startingMarketCut, Instant startingKnowledgeCut, Input startingOption,
@@ -148,6 +154,8 @@ final class ChainCutAnalytics {
         Calculation(Envelope event, Prior next) { this(event, next, List.of()); }
     }
     record ShardPosition(String route, String observedShardPrefix) {}
+    record ProviderEvidence(String version, ProviderPolicy.Mode mode, String policyId,
+                            String authority, List<String> frames) {}
     record Summary(UUID underlying, Instant expiry, String exchange, String segment, Coverage coverage,
                    List<Leg> legs, List<Future> futures, List<ParityForwardCalculator.Band> parity,
                    String observedOiPcr, String putRawOi, String callRawOi, String quantityQuality,
@@ -159,7 +167,8 @@ final class ChainCutAnalytics {
                    Double volatilityRiskReversal25, Double volatilityButterfly25, List<UUID> outsideSession,
                    QuotedSurface.Fit estimatedSurface, ChainDiagnostics.Slice diagnostics,
                    @JsonInclude(JsonInclude.Include.NON_NULL) ParityForwardCalculator.Estimate parityEstimate,
-                   @JsonInclude(JsonInclude.Include.NON_NULL) String attributionStatus) {}
+                   @JsonInclude(JsonInclude.Include.NON_NULL) String attributionStatus,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) ProviderEvidence providerEvidence) {}
     record Envelope(int schemaVersion, String eventType, UUID eventId, String logicalKey, UUID revisionId,
                     UUID supersedesEventId,
                     String authority, Instant eventAt, Instant cutoffAt, Instant knowledgeCut, Instant inputKnownAt,
@@ -196,8 +205,33 @@ final class ChainCutAnalytics {
             }
             for (var baseline : part.baselines()) baselines.put(baseline.instrument().canonicalId(), baseline);
         }
+        var providers = policy.providers();
+        String providerId = providers == null ? null : CutIdentity.hash(providers);
+        if (prior != null && !Objects.equals(providerId,prior.providerPolicy())) prior = null;
+        ProviderEvidence providerEvidence = null;
+        if (providers != null) {
+            var frames = new ArrayList<String>();
+            String problem = spot == null ? "MISSING_CONTEXT" : null;
+            if (spot != null) {
+                var first = providers.admitted(spot,cut);
+                frames.add(first.id());
+                problem = first.unavailable();
+                for (var o : options.values()) {
+                    if (problem != null) break;
+                    var option = providers.admitted(o,cut);
+                    frames.add(option.id());
+                    problem = option.unavailable();
+                    if (problem == null && !PricingInputs.sameFeed(spot,o)) problem = "SOURCE_MISMATCH";
+                }
+            }
+            if (problem != null)
+                return new Calculation(envelope(active,now,"UNKNOWN",List.of("PROVIDER_" + problem),null,outputTopic),null);
+            providerEvidence = new ProviderEvidence(providers.version(),providers.mode(),providerId,
+                    "MBDC_ADMITTED_KITE",List.copyOf(frames));
+        }
         var candidates = cut.carry().pricing() == null ? List.<CanonicalObservation>of()
-                : captures.stream().flatMap(c -> c.futures().stream()).distinct().toList();
+                : captures.stream().flatMap(c -> c.futures().stream()).distinct()
+                        .filter(f -> providers == null || providers.reject(f,cut) == null).toList();
         var resolved = PricingInputs.resolve(cut, spot, candidates, options.values(), policy.pricing());
         if (resolved.failure() != null) {
             return new Calculation(envelope(active, now, "UNKNOWN", List.of(resolved.failure()), null, outputTopic), null);
@@ -218,7 +252,7 @@ final class ChainCutAnalytics {
                     cut.marketCut(), cut.knowledgeCut(), new AlignedOptionValuation.Terms(binding.canonicalId(),
                             binding.specVersion(), cut.generation(), cut.expiry(), carryEvidence.knownAt(),
                             resolved.rates().rate(), resolved.rates().dividend(), carryEvidence.rateRef(), carryEvidence.yieldRef()),
-                    policy.pricing(), PricingInputs.volatility(financial, binding), resolved.constructed());
+                    premiumPolicy(observation,cut), PricingInputs.volatility(financial, binding), resolved.constructed());
             if (result.calibrations().containsKey(MID)) priceResults.add(result);
             if (quote.openInterest() == null) missingOi++;
             else oi.merge(binding.side(), BigDecimal.valueOf(quote.openInterest()), BigDecimal::add);
@@ -291,7 +325,7 @@ final class ChainCutAnalytics {
                 financial == null ? null : prior == null ? "NO_COMPATIBLE_BASELINE"
                         : !forwardProgress ? "OUT_OF_ORDER"
                         : attributions.size() == legs.size() ? "MATCHED"
-                        : "UNMATCHED_CONTRACT_MODEL_SOURCE_OR_AGE");
+                        : "UNMATCHED_CONTRACT_MODEL_SOURCE_OR_AGE",providerEvidence);
         var reasons = new ArrayList<String>();
         if (!fenced) reasons.add("SOURCE_PREFIX_UNATTESTED");
         if (!rejected.isEmpty()) reasons.add("OUTSIDE_SESSION");
@@ -306,7 +340,8 @@ final class ChainCutAnalytics {
         var iv = event.eligibleForPointInTime() ? priceResults.stream().map(price ->
                 new com.qfae.volatility.implied.PointInTimeIvHistory.Sample(
                         new com.qfae.volatility.implied.PointInTimeIvHistory.Cohort(price.option().instrument().canonicalId(),
-                                cut.underlying(), cut.expiry(), price.input().model(), MID, cut.generation(), price.formulaVersion()),
+                                cut.underlying(), cut.expiry(), price.input().model(), MID, cut.generation(), price.formulaVersion(),
+                        ProviderFields.lineage(price.option(),price.context(),providers)),
                         price.option().id(), CutIdentity.id("live-mid-valuation-v1", event.revisionId(), price.option().id()),
                         price.option().clocks().marketAt(), cut.marketCut(), cut.knowledgeCut(), price.input().strike(),
                         price.input().time(), price.calibrations().get(MID).inversion())).toList()
@@ -315,7 +350,7 @@ final class ChainCutAnalytics {
                 (forwardProgress || cut.revisionAuthority() != null) && event.eligibleForPointInTime()
                         && (!points.isEmpty() || !priorBasis.isEmpty())
                         ? new Prior(cut.marketCut(), cut.knowledgeCut(), cut.generation(), points, Input.of(spot), priorBasis,
-                                event.eventId(), cut.carry()) : null, iv);
+                                event.eventId(), cut.carry(), providerId) : null, iv);
     }
 
     Envelope unavailable(ChainCutCoordinator.Pending active, Instant now, String outputTopic) {
@@ -398,8 +433,21 @@ final class ChainCutAnalytics {
         return List.copyOf(results);
     }
 
+    private AlignedOptionValuation.Policy premiumPolicy(CanonicalObservation observation, ChainCut cut) {
+        var p = policy.pricing();
+        if (!p.allowLastTrade() || policy.providers() == null || policy.providers().select(observation.instrument(),
+                ProviderFields.Group.TRADE, ProviderPolicy.Use.PRIVATE_ANALYSIS,cut.marketCut(),cut.knowledgeCut(),
+                ProviderFields.kite(observation),List.of(),null).qualified()) return p;
+        return new AlignedOptionValuation.Policy(p.maxOptionAge(),p.maxContextAge(),p.maxSkew(),p.maxTradeAge(),
+                p.maximumSpread(),p.allowLocked(),false);
+    }
+
     private static boolean consistent(Input a, Input b) {
-        return a.provider().equals(b.provider()) && a.instrumentId().equals(b.instrumentId())
+        return a.instrumentId().equals(b.instrumentId()) && sameSource(a,b);
+    }
+
+    private static boolean sameSource(Input a, Input b) {
+        return a.provider().equals(b.provider()) && a.topic().equals(b.topic())
                 && Objects.equals(a.instanceId(), b.instanceId()) && Objects.equals(a.masterVersion(), b.masterVersion())
                 && (a.delivery() == null ? b.delivery() == null : b.delivery() != null
                     && a.delivery().generation().equals(b.delivery().generation()));
@@ -555,6 +603,8 @@ final class ChainCutAnalytics {
         var byExpiry = new TreeMap<Instant, List<CanonicalObservation>>();
         for (var part : active.captures().values()) {
             for (var observation : part.futures()) {
+                if (policy.providers() != null && (policy.providers().reject(observation,cut) != null
+                        || !PricingInputs.sameFeed(spot,observation))) continue;
                 var traded = observation.clocks().lastTradeAt();
                 if (traded == null || traded.isAfter(observation.clocks().marketAt())
                         || Duration.between(traded, cut.marketCut()).compareTo(policy.pricing().maxTradeAge()) > 0
@@ -592,9 +642,7 @@ final class ChainCutAnalytics {
             var oi = ((Quote) obs.body()).openInterest();
             var units = multiplier == null || multiplier <= 0 || oi == null || oi < 0 ? null
                     : BigDecimal.valueOf(oi).multiply(BigDecimal.valueOf(multiplier));
-            boolean aligned = prior != null && prior.input().provider().equals(obs.instrument().provider())
-                    && prior.input().instanceId() != null && prior.input().instanceId().equals(obs.source().instanceId())
-                    && Objects.equals(prior.input().masterVersion(), basisPoint.input().masterVersion())
+            boolean aligned = prior != null && prior.input().instanceId() != null && sameSource(prior.input(),basisPoint.input())
                     && Duration.between(prior.tradedAt(), tradedAt).abs().compareTo(policy.pricing().maxSkew()) <= 0;
             Rollover pair = null;
             if (aligned && units != null && prior.openInterestUnits() != null
@@ -622,13 +670,12 @@ final class ChainCutAnalytics {
         if (baseline == null || baseline.spot() == null || baseline.basis() == null
                 || !cut.generation().equals(baseline.referenceGeneration())
                 || !cut.marketCut().isAfter(baseline.marketCut()) || cut.knowledgeCut().isBefore(baseline.knowledgeCut())
-                || !spot.instrumentId().equals(baseline.spot().instrumentId())
-                || !spot.provider().equals(baseline.spot().provider()) || spot.eventAt().isBefore(baseline.spot().eventAt())) return null;
+                || !consistent(spot,baseline.spot()) || spot.eventAt().isBefore(baseline.spot().eventAt())) return null;
         var elapsed = Duration.between(baseline.marketCut(), cut.marketCut());
         var seconds = BigDecimal.valueOf(elapsed.getSeconds()).add(BigDecimal.valueOf(elapsed.getNano(), 9));
         for (var old : baseline.basis()) {
             if (!future.contract().equals(old.contract()) || !future.contractVersion().equals(old.contractVersion())
-                    || !future.maturity().equals(old.maturity()) || !future.input().provider().equals(old.input().provider())
+                    || !future.maturity().equals(old.maturity()) || !consistent(future.input(),old.input())
                     || future.tradedAt().isBefore(old.tradedAt())) continue;
             var change = new BigDecimal(future.basisInrPerUnit()).subtract(new BigDecimal(old.basisInrPerUnit()));
             return new BasisChange(decimal(change), decimal(change.divide(seconds, DECIMAL)), baseline.marketCut(),

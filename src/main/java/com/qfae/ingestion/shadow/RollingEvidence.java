@@ -86,6 +86,13 @@ public final class RollingEvidence {
             require(!market.isBefore(q.from) && !until.isAfter(q.to) && !ingested.isBefore(until));
             for (var field:List.of("open","high","low","close","actualStrike","underlyingSpot","impliedVolatility"))
                 if (r.hasNonNull(field)) require(r.get(field).isNumber() && r.get(field).decimalValue().signum()>=0);
+            var high = value(r,"high");
+            var low = value(r,"low");
+            require(high == null || low == null || high.compareTo(low)>=0);
+            for (var field : List.of("open","close")) {
+                var v = value(r,field);
+                require(v == null || (high == null || high.compareTo(v)>=0) && (low == null || low.compareTo(v)<=0));
+            }
             for (var field:List.of("sourceJobId","sourceChunkId")) text(r,field);
             observations.add(new Observation(text(r,"recordId"),q.series,snapshot,q.underlying,q.segment,q.instrument,q.side,
                     market,until,ingested,receipt,value(r,"actualStrike"),value(r,"underlyingSpot"),value(r,"impliedVolatility"),

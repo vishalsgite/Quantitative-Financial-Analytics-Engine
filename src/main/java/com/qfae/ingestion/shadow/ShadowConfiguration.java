@@ -112,6 +112,12 @@ class ShadowConfiguration {
             throw new IllegalArgumentException("Shadow deployment manifest exceeds 8 MiB");
         }
         Deployment config = json.readValue(manifest, Deployment.class);
+        if (config.analytics() != null && config.analytics().providers() != null) {
+            var policy = config.analytics().providers();
+            policy.validate(config.references(),cutsEnabled);
+            metrics.gauge("qfae.provider.configured",java.util.List.of(
+                    io.micrometer.core.instrument.Tag.of("mode",policy.mode().name())),policy,p -> 1.0);
+        }
         if (config.autoCuts() != null) {
             for (var schedule : config.autoCuts()) {
                 var pricing = schedule.carry().pricing();

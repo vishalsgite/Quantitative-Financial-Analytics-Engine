@@ -23,9 +23,44 @@ public final class VendorComparison {
 
     /** Vendor minus independent inversion, in absolute IV and raw per-unit model coordinates. */
     public record Difference(Double iv, Double delta, Double gamma, Double thetaPerYear, Double vegaPerAbsolute) {}
+    public record Residual(double signed, double absolute, Double relative) {}
+    public record Diagnostics(Status status, String interpretation, java.time.Duration receiptLag,
+                              java.util.Map<String,Residual> vendorMinusInternal, BigDecimal premiumDifferenceTicks) {}
     public record Report(Status status, Convention convention, DhanReference evidence,
                          Result local, Instant knowledge, Difference difference) {
         public boolean analyticsEligible() { return false; }
+        public Diagnostics diagnostics() {
+            var residuals = new java.util.TreeMap<String,Residual>();
+            var lag = evidence == null || local == null ? null
+                    : java.time.Duration.between(local.valuationTime(),evidence.receipt());
+            BigDecimal ticks = null;
+            if (evidence != null && local != null && convention != null && convention.source != null
+                    && (status == Status.COMPARABLE || status == Status.DIFFERENT_BASIS)
+                    && local.valuationTime().equals(convention.valued)) {
+                var tick = local.option().instrument().tickSize();
+                var observed = premium(evidence,convention.source);
+                var point = local.calibrations().get(convention.source);
+                if (observed != null && tick != null && tick.signum()>0 && point != null)
+                    ticks = observed.subtract(point.observedPremium()).divide(tick,java.math.MathContext.DECIMAL128);
+            }
+            if (difference != null) {
+                var point = local.calibrations().get(convention.source);
+                var g = point.marketCalibratedReprice().greeks();
+                add(residuals,"IV",difference.iv,point.inversion().impliedVolatility());
+                add(residuals,"DELTA",difference.delta,g.delta());
+                add(residuals,"GAMMA",difference.gamma,g.gamma());
+                add(residuals,"THETA_ANNUAL",difference.thetaPerYear,g.theta());
+                add(residuals,"VEGA_RAW",difference.vegaPerAbsolute,g.vega());
+            }
+            String quality = status != Status.COMPARABLE ? "UNAVAILABLE" : residuals.isEmpty() ? "NO_VALUES"
+                    : residuals.values().stream().anyMatch(x -> x.absolute > 0) ? "UNEXPLAINED_RESIDUAL" : "MATCH";
+            return new Diagnostics(status,quality,lag,java.util.Map.copyOf(residuals),ticks);
+        }
+        private static void add(java.util.Map<String,Residual> values,String name,Double diff,double reference) {
+            if (diff == null) return;
+            double relative = Math.abs(diff/reference);
+            values.put(name,new Residual(diff,Math.abs(diff),Double.isFinite(relative) ? relative : null));
+        }
     }
 
     public static Report compare(DhanReference d, Result local, Convention c, Instant knowledge) {
@@ -41,6 +76,22 @@ public final class VendorComparison {
                     minus(v.vega(),c.vegaUnit==VegaUnit.PER_POINT?100:1,g.vega()));
         }
         return new Report(status,c,d,local,knowledge,diff);
+    }
+
+    private static BigDecimal premium(DhanReference d, PremiumSource source) {
+        var v = d.vendor();
+        if (source == PremiumSource.LAST_TRADE) {
+            if (d.nativeData() == null) return null;
+            var n = d.nativeData().at("/result/providerLeg/last_price");
+            return n.isNumber() && n.decimalValue().signum()>0 ? n.decimalValue() : null;
+        }
+        if (v.bid() == null || v.ask() == null || v.bid().signum() <= 0 || v.bid().compareTo(v.ask())>0) return null;
+        return switch (source) {
+            case BID -> v.bid();
+            case ASK -> v.ask();
+            case MID -> v.bid().add(v.ask()).divide(BigDecimal.TWO);
+            default -> null;
+        };
     }
 
     private static Status qualify(DhanReference d, Result local, Convention c, Instant knowledge) {
@@ -65,7 +116,10 @@ public final class VendorComparison {
         if (point==null || !point.inversion().isSuccess() || point.marketCalibratedReprice()==null
                 || point.marketCalibratedReprice().greeks()==null || v.iv()!=null && v.iv().signum()<0)
             return Status.INELIGIBLE;
-        if (!local.valuationTime().equals(c.valued) || point.observedPremium().compareTo(c.premium)!=0
+        var vendorPremium = premium(d,c.source);
+        if (vendorPremium != null && vendorPremium.compareTo(c.premium)!=0
+                || (v.bid()!=null || v.ask()!=null) && c.source != PremiumSource.LAST_TRADE && vendorPremium == null
+                || !local.valuationTime().equals(c.valued) || point.observedPremium().compareTo(c.premium)!=0
                 || c.model!=local.input().model() || c.rate.compareTo(BigDecimal.valueOf(local.input().rate()))!=0
                 || c.yield.compareTo(BigDecimal.valueOf(local.input().yield()))!=0
                 || c.coordinate.compareTo(BigDecimal.valueOf(local.input().underlying()))!=0
