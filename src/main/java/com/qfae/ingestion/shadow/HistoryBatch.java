@@ -169,7 +169,7 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
             var page=a.pages.get(i);
             var body=page.response;
             check(page.revisionId.equals(revisionId()) && page.instrumentId.equals(b.canonicalId())
-                    && page.scope.equals("UNVERIFIED_V1") && !page.received.isAfter(approved)
+                    && (page.scope.equals("UNVERIFIED_V1") || page.scope.equals(MbdcImport.SCOPE)) && !page.received.isAfter(approved)
                     && !page.received.isBefore(time(revision,"publishedAt"))
                     && integer(body.path("resolvedSnapshotId"))==a.snapshot
                     && body.path("truncated").isBoolean() && !body.path("truncated").asBoolean(),"MOVING_SNAPSHOT");
@@ -187,6 +187,7 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                 var proof=page.proofs.get(at++);
                 var bar=FixedHistoryEvidence.read(proof.archive,pin,reference,page.received,knowledge);
                 check(bar.job().equals(id(c,"sourceJobId")) && same(row,bar),"ARCHIVE_MISMATCH");
+                check(page.scope.equals(MbdcImport.SCOPE)==MbdcImport.SCOPE.equals(proof.scope),"PROOF_ORIGIN");
                 String missing=qualification(proof,bar,c);
                 if(missing!=null) reason=missing;
                 samples.add(new Sample(bar,resolved.expiresAt(),missing));
@@ -198,15 +199,25 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
 
     private String qualification(Proof proof,Bar bar,JsonNode c) {
         if(!bar.availableAt(knowledge)) return "UNKNOWN_AVAILABILITY";
-        if(!bar.pin().contract().provider().equals("kite")) return "REFERENCE_ONLY";
         var d=proof.decision;
-        if(!"LOCAL_INVENTORY_V1".equals(proof.scope) || d==null || !d.hasNonNull("eligibleCandle"))
+        var binding=bar.pin().contract();
+        boolean joined=MbdcImport.SCOPE.equals(proof.scope);
+        if(joined) {
+            if(d.hasNonNull("exclusion")) return text(d,"exclusion");
+            check(d.hasNonNull("permission") && bar.ingested().compareTo(proof.cutoff)<=0,"MISSING_PERMISSION");
+            if(binding.product()!=Product.SPOT && policy.units.stream().noneMatch(u->
+                    u.unit().name().equals(text(d,"unit")) && u.verifiedMultiplier(binding)!=null
+                    && u.appliesAt(bar.end(),knowledge))) return "MISSING_QUANTITY_PROOF";
+        } else if(!binding.provider().equals("kite")) return "REFERENCE_ONLY";
+        if(!joined && !"LOCAL_INVENTORY_V1".equals(proof.scope) || d==null || !d.hasNonNull("eligibleCandle"))
             return "CANDLE_AUTHORITY_MISSING";
         if(!Set.of("COMPLETE_LOCAL","RECOVERED_ORIGINAL").contains(text(d,"coverage"))
                 || !"AVAILABLE".equals(text(d,"availability")) || !"FULL".equals(text(d,"alignment"))
                 || !d.path("evidence").isArray() || d.path("evidence").isEmpty()) return "COVERAGE_DENIED";
         var candle=d.get("eligibleCandle");
         Instant evidence=time(d,"evidenceAt");
+        check(!joined || !evidence.isAfter(proof.cutoff) && !time(candle,"generatedAt").isAfter(proof.cutoff),
+                "FUTURE_DECISION");
         check(bar.end().equals(bar.start().plusSeconds(Candle.nominalSeconds(text(candle,"timeFrame"))))
                 && !proof.received.isAfter(approved) && !proof.cutoff.isAfter(proof.received)
                 && !proof.cutoff.isBefore(bar.available()) && !evidence.isAfter(proof.received)

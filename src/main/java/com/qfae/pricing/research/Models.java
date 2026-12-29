@@ -40,6 +40,25 @@ public final class Models {
     }
     public record Parameters(double sigma,Heston heston,Jump jump,Kou kou,Sabr sabr) {
         public Parameters { require(sigma>=0 && Double.isFinite(sigma),"DIFFUSION_VOL"); }
+
+        /** Retain exactly the active law. Zero in an unused coordinate is a cache-key convention. */
+        public Parameters forFamily(Family f) {
+            boolean stochasticVariance=switch(f) {
+                case HESTON,HESTON_MC,BATES,BATES_MC -> true;
+                default -> false;
+            };
+            boolean lognormalJump=switch(f) {
+                case BATES,BATES_MC,MERTON,MERTON_MC -> true;
+                default -> false;
+            };
+            boolean doubleExponential=f==Family.KOU || f==Family.KOU_MC;
+            require(!stochasticVariance || heston!=null,"MISSING_HESTON");
+            require(!lognormalJump || jump!=null,"MISSING_JUMP");
+            require(!doubleExponential || kou!=null,"MISSING_KOU");
+            require(f!=Family.SABR || sabr!=null,"MISSING_SABR");
+            return new Parameters(stochasticVariance || f==Family.SABR?0:sigma,stochasticVariance?heston:null,
+                    lognormalJump?jump:null,doubleExponential?kou:null,f==Family.SABR?sabr:null);
+        }
     }
     public record Budget(int steps,int panels,double cutoff,double precision,int poissonTerms,double poissonError) {
         public Budget {

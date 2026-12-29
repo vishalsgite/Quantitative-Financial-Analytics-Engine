@@ -33,13 +33,20 @@ final class HistoryWorker {
     }
     record Result(String formula,String digest,UUID series,View view,UUID revision,UUID cause,
                   String predecessor,Instant market,Instant knowledge,String disposition,
-                  HistoryAnalytics.Reconstruction reconstruction) {}
+                  HistoryAnalytics.Reconstruction reconstruction,
+                  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                  MbdcImport.Evidence authority) {}
     private final JdbcTemplate db;
     private final TransactionTemplate tx;
     private final Path approved;
     private final Limits limits;
+    private final MbdcImport.Trust trust;
 
     HistoryWorker(JdbcTemplate db,TransactionTemplate tx,Path approved,Limits limits) {
+        this(db,tx,approved,limits,null);
+    }
+    HistoryWorker(JdbcTemplate db,TransactionTemplate tx,Path approved,Limits limits,MbdcImport.Trust trust) {
+        this.trust=trust;
         this.db=db;
         this.tx=tx;
         this.approved=approved;
@@ -71,15 +78,35 @@ final class HistoryWorker {
                 Objects.toString(command.value(),"").matches("[0-9a-f]{64}") ? command.value() : "INVALID",state);
     }
 
+    /** A published retry needs neither the retained megabyte payload nor a second Kafka send. */
+    boolean projected(ConsumerRecord<String,String> command) {
+        if(command.key()==null || command.value()==null) return false;
+        boolean done=Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select 1 from history_result r join history_capture c using(digest)
+                where r.digest=? and c.series::text=? and c.view_name=? and r.sent_at is not null)
+                """,Boolean.class,command.value(),command.key(),limits.view.name()));
+        if(done) audit(command,"COMPLETE");
+        return done;
+    }
     byte[] process(ConsumerRecord<String,String> command,int sliceBudget) throws IOException {
         try {
             byte[] result=resume(command,sliceBudget);
             audit(command,result==null ? "CHECKPOINT" : "COMPLETE");
             return result;
-        } catch(IllegalArgumentException | DateTimeException | ArithmeticException | NullPointerException | IndexOutOfBoundsException e) {
+        } catch(IllegalArgumentException | DateTimeException | ArithmeticException | ClassCastException | NullPointerException | IndexOutOfBoundsException e) {
             String reason=Objects.toString(e.getMessage(),"");
             audit(command,"QUARANTINE_"+(reason.matches("[A-Z_]{1,64}") ? reason : "INVALID_EVIDENCE"));
             throw new IllegalArgumentException("HISTORY_QUARANTINED",e);
+        } catch(NoSuchFileException missing) {
+            if(trust==null) {
+                audit(command,"RETRY_EXPORT");
+                throw missing;
+            }
+            audit(command,"QUARANTINE_MISSING_EXPORT");
+            throw new IllegalArgumentException("HISTORY_QUARANTINED",missing);
+        } catch(UncheckedIOException e) {
+            audit(command,"RETRY_EXPORT");
+            throw e.getCause();
         } catch(IOException e) {
             audit(command,"RETRY_EXPORT");
             throw e;
@@ -99,7 +126,11 @@ final class HistoryWorker {
             original=in.readNBytes(limits.maxBytes+1);
         }
         check(original.length<=limits.maxBytes && digest(original).equals(hash),"PIN_MISMATCH");
-        var job=parse(original,HistoryBatch.class);
+        var importer=trust==null?null:new MbdcImport(trust,limits.maxRows);
+        var imported=importer==null?null:importer.read(original);
+        var job=imported==null?parse(original,HistoryBatch.class):imported.job();
+        if(imported==null) check(job.slices().stream().flatMap(s->s.pages().stream())
+                .noneMatch(c->MbdcImport.SCOPE.equals(c.scope())),"PRIVATE_EXPORT_REQUIRED");
         check(job.series().toString().equals(command.key()) && job.view()==limits.view,"WRONG_STREAM");
         var index=job.validate(limits.root,limits.maxRows);
         var reference=job.withdraw() ? null : new ReferenceSnapshot(job.references());
@@ -115,7 +146,9 @@ final class HistoryWorker {
             check(heads.isEmpty() ? job.predecessor()==null : heads.getFirst().get("digest").equals(job.predecessor()),
                     "WRONG_PREDECESSOR");
             if(!heads.isEmpty()) {
-                var prior=parse((byte[])heads.getFirst().get("original"),HistoryBatch.class);
+                var previous=(byte[])heads.getFirst().get("original");
+                var prior=imported==null?parse(previous,HistoryBatch.class):
+                        new MbdcImport(trust,limits.maxRows).predecessor(previous,imported.evidence());
                 check(job.knowledge().isAfter(prior.knowledge())
                         && job.revision().path("revisionNumber").asLong()>=prior.revision().path("revisionNumber").asLong()
                         && (job.revisionId().equals(prior.revisionId()) ? job.revision().equals(prior.revision())
@@ -150,8 +183,9 @@ final class HistoryWorker {
                 ? "WITHHELD" : !value.withheld().isEmpty() || value.bars().stream().anyMatch(b->!b.usable())
                 ? "PARTIAL" : "RECONSTRUCTED";
         byte[] payload=bytes(new Result("private-history-v1",hash,job.series(),job.view(),job.revisionId(),job.cause(),
-                job.predecessor(),job.market(),job.knowledge(),state,value));
+                job.predecessor(),job.market(),job.knowledge(),state,value,imported==null?null:imported.evidence()));
         check(payload.length<=limits.maxBytes,"OUTPUT_BUDGET");
+        if(imported!=null) importer.current(imported.evidence().journal(),job.knowledge());
         tx.executeWithoutResult(status->{
             lock(job.series());
             var current=db.queryForList("""

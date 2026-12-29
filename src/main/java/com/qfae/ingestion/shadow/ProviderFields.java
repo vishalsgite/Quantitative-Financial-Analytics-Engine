@@ -16,7 +16,7 @@ final class ProviderFields {
     private ProviderFields() {}
     enum Group { PRICE, TRADE, OI, VOLUME, DAY, BOOK, PREVIOUS_CLOSE, PREVIOUS_OI, VENDOR, HISTORY }
     enum Provider { KITE, DHAN }
-    enum Origin { ADMITTED_KITE, DHAN_REFERENCE, HYBRID_REFERENCE, SYNTHETIC_QUALIFICATION }
+    enum Origin { ADMITTED_KITE, DHAN_REFERENCE, HYBRID_REFERENCE, MBDC_ANALYTICAL, SYNTHETIC_QUALIFICATION }
     enum Clock { EXCHANGE, LAST_TRADE, RECEIPT, REFERENCE }
     record Source(Provider provider, Origin origin, String capability, Binding target, UUID nativeId,
                   String segment, long token, UUID master, String mapping, UUID generation,
@@ -58,7 +58,7 @@ final class ProviderFields {
                 require(depth == 5 || depth == 20 || depth == 200);
                 if (issue == null) issue = DisplayedBook.quality(depth,bids,asks);
             } else {
-                require(depth == 0 && bids.isEmpty() && asks.isEmpty() && !fields.isEmpty());
+                require(depth == 0 && bids.isEmpty() && asks.isEmpty() && (!fields.isEmpty() || issue!=null));
                 if (group == Group.PRICE || group == Group.TRADE || group == Group.OI || group == Group.VOLUME) {
                     BigDecimal n = fields.get(group.name());
                     if (n == null || n.signum() < 0 || (group == Group.PRICE || group == Group.TRADE) && n.signum() == 0)

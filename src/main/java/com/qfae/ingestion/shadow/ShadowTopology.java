@@ -539,6 +539,20 @@ final class ShadowTopology {
     private record CalendarWatch(CandleEvidenceControl.Job job, Instant nextCheck) {}
 
     private final class ShardOwner extends Stage {
+        // Adjacent context replicas in one task carry identical wire bytes. Never share a
+        // mutable consumer buffer, an admission decision or a position across routes.
+        private byte[] contextBytes;
+        private Routed contextValue;
+        private Routed decodeRoute(byte[] bytes) {
+            if (contextBytes != null && java.util.Arrays.equals(contextBytes, bytes)) return contextValue;
+            Routed decoded = read(observationWire, bytes, Routed.class);
+            if (decoded.contextVersion() != null) {
+                contextBytes = bytes.clone();
+                contextValue = decoded;
+            }
+            return decoded;
+        }
+
         private ShardQuoteStore quotes;
         private WindowStore<String, byte[]> candles;
         private WindowStore<String, byte[]> dailyCandles;
@@ -554,6 +568,8 @@ final class ShadowTopology {
         @Override
         public void init(ProcessorContext<String, byte[]> context) {
             super.init(context);
+            contextBytes = null;
+            contextValue = null;
             quotes = new ShardQuoteStore(context.getStateStore(TIMELINES), context.getStateStore(QUOTE_COUNTS),
                     history,Math.max(history,cutLimit),clock,protection,quoteIndexPages);
             if (protection != null) {
@@ -588,7 +604,7 @@ final class ShadowTopology {
                 prefixes.put("shard-input", coordinate().offset() + 1);
                 return;
             }
-            Routed routed = read(observationWire, record.value(), Routed.class);
+            Routed routed = decodeRoute(record.value());
             if (routed.version() != 1 || !fingerprint.equals(routed.planFingerprint())
                     || partition(topics.shards(), record.key(), record.value(), plan.partitions()) != coordinate().partition()) {
                 throw new IllegalStateException("Wrong shadow route epoch or partition");

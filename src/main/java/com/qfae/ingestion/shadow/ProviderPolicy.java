@@ -155,6 +155,11 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
 
     Decision select(Binding target, Group group, Use use, Instant market, Instant knowledge,
                     List<Fact> inputs, List<Attestation> grants, Decision prior) {
+        return select(target,group,use,market,knowledge,inputs,grants,prior,Map.of());
+    }
+
+    Decision select(Binding target, Group group, Use use, Instant market, Instant knowledge,
+                    List<Fact> inputs, List<Attestation> grants, Decision prior,Map<Fact,Candidate> certified) {
         require(target != null && group != null && use != null && market != null && knowledge != null
                 && !knowledge.isBefore(market) && inputs.size() <= maxInputs && grants.size() <= maxInputs);
         require(prior == null || prior.target.canonicalId().equals(target.canonicalId()) && prior.group == group
@@ -163,7 +168,7 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
         var reviewed = new ArrayList<Candidate>();
         var allowed = new ArrayList<Candidate>();
         if (r != null) for (var choice : r.priority) {
-            var candidate = evaluate(target,group,choice,use,market,knowledge,inputs,grants);
+            var candidate = evaluate(target,group,choice,use,market,knowledge,inputs,grants,certified);
             reviewed.add(candidate);
             if ("SELECTABLE".equals(candidate.reason)) allowed.add(candidate);
         }
@@ -219,7 +224,7 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
     }
 
     private Candidate evaluate(Binding target, Group group, Choice choice, Use use, Instant market,
-                               Instant knowledge, List<Fact> inputs, List<Attestation> grants) {
+                               Instant knowledge, List<Fact> inputs, List<Attestation> grants,Map<Fact,Candidate> certified) {
         var byPosition = new TreeMap<Position,Fact>();
         Source current = null;
         for (var f : inputs) {
@@ -252,6 +257,8 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
             return new Candidate(f,"REFERENCE_ONLY",null);
         if (current.origin() == Origin.ADMITTED_KITE && current.provider() == Provider.KITE)
             return new Candidate(f,"SELECTABLE","MBDC_ADMITTED");
+        if (current.origin() == Origin.MBDC_ANALYTICAL)
+            return certified.getOrDefault(f,new Candidate(f,"NO_AUTHORITY",null));
         if (current.origin() != Origin.SYNTHETIC_QUALIFICATION)
             return new Candidate(f,"REFERENCE_ONLY",null);
         return synthetic(f,market,knowledge,grants);

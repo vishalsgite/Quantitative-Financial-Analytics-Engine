@@ -17,7 +17,7 @@ final class ResearchPortfolio {
     record Path(Family model,String name,String status,List<Leg> activeOptions,Double beforeFees,
                 Double differenceFromBasePath,Double net,Double liquidityNet) {}
     record Joint(Family law,String status,Simulation.Estimate optionPv) {}
-    record Analysis(String strategy,UUID source,List<Path> stresses,List<Joint> jointOptionValues) {}
+    record Analysis(String strategy,UUID source,List<Path> stresses,List<Joint> jointOptionValues,String status) {}
     private static Input input(Input old,double x,double t,double r,double q) {
         return new Input(old.model(),old.call(),x,old.strike(),t,r,old.model()==BLACK_76?0:q);
     }
@@ -33,19 +33,22 @@ final class ResearchPortfolio {
         } catch(IllegalArgumentException outside) { /* price can exist at a support boundary */ }
         return new Leg(l.order().id(),price,l.units()*(price-l.entry().doubleValue()),delta,gamma);
     }
-    private static Parameters shifted(Parameters p,double delta) {
+    static Parameters shifted(Family family,Parameters law,double delta) {
+        var p=law.forFamily(family);
+        if(delta==0) return p;
         var h=p.heston();
         if(h!=null) {
             double v=sqrt(h.v0())+delta;
             if(v<0) throw new IllegalArgumentException("INVALID_INITIAL_VARIANCE");
-            h=new Heston(v*v,h.kappa(),h.theta(),h.xi(),h.rho());
+            return new Parameters(0,new Heston(v*v,h.kappa(),h.theta(),h.xi(),h.rho()),p.jump(),null,null);
         }
         var s=p.sabr();
         if(s!=null) {
-            if(p.sigma()==0) throw new IllegalArgumentException("SABR_REFERENCE_SCALE");
-            s=new Sabr(s.alpha()*(1+delta/p.sigma()),s.beta(),s.rho(),s.nu(),s.maxAbsLogK(),s.maxNuRootT());
+            if(law.sigma()==0) throw new IllegalArgumentException("SABR_REFERENCE_SCALE");
+            var shifted=new Sabr(s.alpha()*(1+delta/law.sigma()),s.beta(),s.rho(),s.nu(),s.maxAbsLogK(),s.maxNuRootT());
+            return new Parameters(0,null,null,null,shifted);
         }
-        return new Parameters(p.sigma()+delta,h,p.jump(),p.kou(),s);
+        return new Parameters(p.sigma()+delta,null,p.jump(),p.kou(),null);
     }
     private static Path value(ResearchStudy engine,PortfolioStudy.Cut c,Family f,PortfolioScenarios.Path path,
                               PortfolioScenarios.Result original) {
@@ -76,7 +79,7 @@ final class ResearchPortfolio {
                                 i.yield()+path.dividend()+twist.yield());
                         // A full law replacement is absolute. Otherwise transport the observed annualized IV change once.
                         p=engine.settings.overrides().get(name);
-                        if(p==null) p=shifted(engine.settings.law(),m.volatility()-mark.sigma());
+                        if(p==null) p=shifted(f,engine.settings.law(),m.volatility()-mark.sigma());
                     }
                     var model=leg(engine,l,i,p,f);
                     rows.add(model);
@@ -103,6 +106,13 @@ final class ResearchPortfolio {
         var out=new ArrayList<Analysis>();
         var paths=engine.portfolios.request().scenarios();
         for(var cut:engine.portfolios.results()) if(cut.at().equals(at) && cut.ledger()!=null && cut.stress()!=null) {
+            // The source cut owns all realized cash, settlement publications and fees.
+            boolean settled="SETTLED".equals(cut.status());
+            if(settled || cut.stress().scenarios().size()!=paths.size()) {
+                out.add(new Analysis(cut.strategy(),cut.revision(),List.of(),List.of(),
+                        settled?"SETTLED":"INCOMPLETE_SCENARIOS"));
+                continue;
+            }
             var rows=new ArrayList<Path>();
             for(var f:engine.settings.stress()) {
                 rows.add(value(engine,cut,f,null,null));
@@ -122,7 +132,7 @@ final class ResearchPortfolio {
                     joint.add(new Joint(f,"SHARED_Q_OPTION_SUBSET",engine.simulate(f,contracts,List.of())));
                 } catch(IllegalArgumentException e) { joint.add(new Joint(f,e.getMessage(),null)); }
             }
-            out.add(new Analysis(cut.strategy(),cut.revision(),List.copyOf(rows),List.copyOf(joint)));
+            out.add(new Analysis(cut.strategy(),cut.revision(),List.copyOf(rows),List.copyOf(joint),cut.status()));
         }
         return List.copyOf(out);
     }

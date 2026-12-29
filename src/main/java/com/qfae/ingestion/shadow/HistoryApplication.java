@@ -17,10 +17,14 @@ public final class HistoryApplication {
     private HistoryApplication() {}
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(HistoryApplication.class);
 
-    record Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands) {
+    record Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands,
+                    MbdcImport.Trust upstream) {
+        Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands) {
+            this(servers,prefix,approved,limits,timeoutMs,maxCommands,null);
+        }
         Settings {
             if(!prefix.matches("qfae[.]private[.]history[.][a-z0-9-]+") || servers.isBlank()
-                    || timeoutMs<=0 || maxCommands<=0 || !Files.isDirectory(approved)) throw new IllegalArgumentException();
+                    || limits.maxBytes()>Integer.MAX_VALUE-1024 || timeoutMs<=0 || maxCommands<=0 || !Files.isDirectory(approved)) throw new IllegalArgumentException();
         }
         String input() { return prefix+".request"; }
         String output() { return prefix+".result"; }
@@ -35,37 +39,40 @@ public final class HistoryApplication {
     private static <V> KafkaConsumer<String,V> reader(Settings s,String topic,Deserializer<V> decoder) {
         var c=new KafkaConsumer<>(Map.of("bootstrap.servers",s.servers,"group.id",topic+".v1",
                 "enable.auto.commit",false,"auto.offset.reset","earliest","isolation.level","read_committed",
-                "max.poll.interval.ms",s.timeoutMs,"max.poll.records",1),
+                "max.poll.interval.ms",s.timeoutMs,"max.poll.records",1,
+                "max.partition.fetch.bytes",transport(s),"fetch.max.bytes",transport(s)),
                 new StringDeserializer(),decoder);
         c.subscribe(List.of(topic));
         return c;
     }
 
+    // The application budget is a value length. Kafka limits include keys and batch framing.
+    static int transport(Settings s) { return Math.addExact(s.limits.maxBytes(),1024); }
+
     static void execute(Settings s,javax.sql.DataSource db) throws Exception {
         var jdbc=new JdbcTemplate(db);
-        var worker=new HistoryWorker(jdbc,new TransactionTemplate(new DataSourceTransactionManager(db)),s.approved,s.limits);
+        var worker=new HistoryWorker(jdbc,new TransactionTemplate(new DataSourceTransactionManager(db)),s.approved,s.limits,s.upstream);
         try(var requests=reader(s,s.input(),new StringDeserializer());
             var projection=reader(s,s.output(),new ByteArrayDeserializer());
             var sender=new KafkaProducer<>(Map.of("bootstrap.servers",s.servers,"transactional.id",s.prefix+".writer",
-                    "max.request.size",s.limits.maxBytes(),"acks","all"),new StringSerializer(),new ByteArraySerializer())) {
+                    "max.request.size",transport(s),"acks","all"),new StringSerializer(),new ByteArraySerializer())) {
             sender.initTransactions();
             var wait=Duration.ofMillis(Math.min(500,s.timeoutMs));
             long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(s.timeoutMs);
             int complete=0;
             var pending=new HashSet<String>();
             while((complete<s.maxCommands || !pending.isEmpty()) && System.nanoTime()<deadline) {
-                if(complete<s.maxCommands) for(var rec:requests.poll(wait)) {
+                if(complete<s.maxCommands && pending.isEmpty()) for(var rec:requests.poll(wait)) {
                     long started=System.nanoTime();
-                    byte[] result;
-                    try { result=worker.process(rec,s.limits.maxRows()); }
-                    catch(IllegalArgumentException invalid) {
-                        if(!"HISTORY_QUARANTINED".equals(invalid.getMessage())) throw invalid;
+                    if(worker.projected(rec)) {
                         requests.commitSync();
                         complete++;
                         continue;
                     }
-                    if(jdbc.queryForObject("select sent_at is not null from history_result where digest=?",
-                            Boolean.class,rec.value())) {
+                    byte[] result;
+                    try { result=worker.process(rec,s.limits.maxRows()); }
+                    catch(IllegalArgumentException invalid) {
+                        if(!"HISTORY_QUARANTINED".equals(invalid.getMessage())) throw invalid;
                         requests.commitSync();
                         complete++;
                         continue;
