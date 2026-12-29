@@ -30,7 +30,7 @@ final class AdvancedVolatility {
     record Season(String field,String cohort,UUID instrument,double value,Stats previousSessions) {}
     record Path(UUID bar,Instant at,String status,Double logReturn,Double overnight,Double intraday,Measure sample,
                 Move realized,State regime,List<Season> seasonal) {}
-    record Contract(UUID option,UUID bar,Instant at,Instant expiry,double strike,Side right,double iv,Move dynamics,
+    record Contract(UUID option,UUID bar,UUID priorRevision,Instant at,Instant expiry,double strike,Side right,double iv,Move dynamics,
                     PremiumAttribution.Change attribution) {}
     record Context(UUID observation,Instant at,double points,double annualVolatility,double integrated30d,
                    Move dynamics,Double openChange,Double niftyLogReturn,Double returnProduct,
@@ -77,7 +77,9 @@ final class AdvancedVolatility {
                 if(point.intensity()!=null) seasons.add(out,b,key,"QUOTE_RATE",point.intensity().quotes());
             }
         }
+        var calendar=calendar(job);
         var previous=new HashMap<UUID,HistoryPricing.Leg>();
+        var contexts=new HashMap<UUID,HistoryPricing.Chain>();
         var trackers=new HashMap<UUID,Tracker>();
         for(var chain:chains) for(var leg:chain.options()) {
             var b=byId.get(leg.bar());
@@ -88,14 +90,17 @@ final class AdvancedVolatility {
                 trackers.remove(id);
                 continue;
             }
-            boolean compatible=old!=null && b.same(byId.get(old.bar())) && b.previousClose()!=null
-                    && old.input().model()==leg.input().model() && (b.start().equals(byId.get(old.bar()).end())
-                    || b.frame().equals("ONE_DAY") && b.previousClose().equals(byId.get(old.bar()).close()));
+            var context=contexts.put(id,chain);
+            boolean compatible=old!=null && adjacent(b,byId.get(old.bar()),calendar)
+                    && old.input().model()==leg.input().model() && chain.premium().equals(context.premium())
+                    && adjacent(byId.get(chain.spot()),byId.get(context.spot()),calendar)
+                    && (leg.input().model()!=com.qfae.pricing.model.PricingModelType.BLACK_76
+                    || adjacent(byId.get(chain.future()),byId.get(context.future()),calendar));
             if(!compatible) trackers.remove(id);
             double value=leg.iv().impliedVolatility();
             var move=trackers.computeIfAbsent(id,k->new Tracker(request.rules)).add(b.end(),value);
             var changes=compatible ? PremiumAttribution.change(old.input(),old.iv().impliedVolatility(),leg.input(),value) : null;
-            series.add(new Contract(id,b.id(),b.end(),b.expiry(),leg.strike().doubleValue(),leg.side(),value,move,changes));
+            series.add(new Contract(id,b.id(),compatible ? old.bar() : null,b.end(),b.expiry(),leg.strike().doubleValue(),leg.side(),value,move,changes));
             if(move.change()!=null && b.frame().equals(request.frame))
                 seasons.add(profiles.computeIfAbsent(b.end(),k->new ArrayList<>()),b,
                         cohort(b,job,request,maturityDays),"IV_CHANGE",move.change());
@@ -114,9 +119,25 @@ final class AdvancedVolatility {
             }
         }
         var vix=context(job,request,spot,constant);
-        return new Report("advanced-variation-v1",CutIdentity.hash(request,job.policy()),request.frame,path,
+        return new Report("advanced-variation-v2",CutIdentity.hash(request,job.policy()),request.frame,path,
                 series,surface,spreads,vix,vix.isEmpty() ? "NO_QUALIFIED_CONTEXT" : "CONTEXT_ONLY",
                 "chains[].evaluationOnly (matched integrated variance, excluded from histories and fits)");
+    }
+
+    static Map<String,NavigableSet<Instant>> calendar(HistoryBatch job) {
+        var days=new HashMap<String,NavigableSet<Instant>>();
+        for(var day:job.references().sessions()) if(!day.knownAt().isAfter(job.knowledge()))
+            days.computeIfAbsent(day.segment(),k->new TreeSet<>()).add(day.from());
+        return days;
+    }
+
+    static boolean adjacent(Bucket current,Bucket prior,Map<String,NavigableSet<Instant>> calendar) {
+        if(current==null || !current.same(prior) || current.previousClose()==null
+                || !prior.origin().logical().equals(current.origin().previous())) return false;
+        if(!current.frame().equals("ONE_DAY"))
+            return current.start().equals(prior.end()) && current.session().equals(prior.session());
+        var days=calendar.get(current.contract().segment());
+        return days!=null && days.contains(current.session()) && prior.session().equals(days.lower(current.session()));
     }
 
     private static String cohort(Bucket b,HistoryBatch job,Request r,Set<LocalDate> expiryDays) {
@@ -155,12 +176,12 @@ final class AdvancedVolatility {
         Jump previous=null;
         boolean daily=request.frame.equals("ONE_DAY");
         Bucket old=null;
+        var calendar=calendar(job);
         for(var b:grid.values()) {
             var seasonal=profiles.computeIfAbsent(b.end(),k->new ArrayList<>());
             double duration=Positioning.seconds(b.start(),b.end());
             boolean full=daily || duration==Candle.nominalSeconds(request.frame);
-            boolean linked=b.same(old) && b.previousClose()!=null && (daily || b.start().equals(old.end())
-                    && b.session().equals(old.session()));
+            boolean linked=adjacent(b,old,calendar);
             boolean newSession=b.start().equals(b.session());
             if(!linked || !full) {
                 samples.clear();
@@ -185,10 +206,18 @@ final class AdvancedVolatility {
             boolean regular=widths.stream().allMatch(x->x==duration) && (!daily || old!=null
                     && duration==Positioning.seconds(old.start(),old.end()));
             var measure=measure(samples,r,regular ? job.policy().annualPeriods().get(request.frame) : null,previous);
-            var move=tracker.add(b.end(),measure.volatility());
+            // Integrated RV is preserved for every prefix. Only compare complete, equal horizons.
+            boolean ready=regular && measure.n()==r.window() && samples.stream().allMatch(x->x.dt()==samples.getFirst().dt());
+            if(!ready) {
+                tracker=new Tracker(r);
+                state=null;
+            }
+            var move=ready ? tracker.add(b.end(),measure.volatility()) : warmup(regular && measure.n()<r.window()
+                    ? "WINDOW_FILL" : "IRREGULAR_HORIZON");
             state=regime(b.end(),move,measure,books.drought(b.end()),state,r);
             previous=measure.jump();
-            seasons.add(seasonal,b,cohort(b,job,request,expiry),"REALIZED",measure.volatility());
+            if(ready) seasons.add(seasonal,b,cohort(b,job,request,expiry)+"/"+duration+"/"+samples.getFirst().dt(),
+                    "REALIZED",measure.volatility());
             result.add(new Path(b.id(),b.end(),linked ? "CLOSE_TO_CLOSE" : "OPEN_TO_CLOSE",
                     value,gap,intra,measure,move,state,seasonal));
             old=b;

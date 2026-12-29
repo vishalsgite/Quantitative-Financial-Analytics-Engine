@@ -181,7 +181,7 @@ final class Positioning {
                 z!=null && Math.abs(z)>=p.threshold || robust!=null && Math.abs(robust)>=p.threshold);
     }
 
-    private static ChainCut.QuantityEvidence evidence(Bucket b,List<ChainCut.QuantityEvidence> candidates,Instant known) {
+    static ChainCut.QuantityEvidence evidence(Bucket b,List<ChainCut.QuantityEvidence> candidates,Instant known) {
         ChainCut.QuantityEvidence proof=null;
         for(var e:candidates) if(e.appliesAt(b.start(),known) && e.appliesAt(b.end().minusNanos(1),known)
                 && e.verifiedMultiplier(b.contract())!=null) {

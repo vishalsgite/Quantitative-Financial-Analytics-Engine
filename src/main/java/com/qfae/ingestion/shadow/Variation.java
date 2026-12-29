@@ -119,6 +119,11 @@ final class Variation {
                 weights*weights/sumSquares,annual ? Math.sqrt(periods*rv/n) : null,test);
     }
 
+    static Move warmup(String reason) {
+        var empty=describe(0,List.of(),1);
+        return new Move(null,null,null,null,null,null,null,empty,empty,reason,0,null);
+    }
+
     static final class Tracker {
         final Rules rules;
         private final List<Sample> prior=new ArrayList<>();

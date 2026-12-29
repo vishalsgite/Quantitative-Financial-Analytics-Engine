@@ -89,6 +89,25 @@ public final class PremiumAttribution {
         }).toList();
     }
 
+    public record Extended(double initialPremium,double finalPremium,double initialPrice,double finalPrice,
+                           Change base,double speed,double color,double zomma,double ultima,double veta,
+                           double approximation,double taylorResidual,double marketResidual) {}
+
+    public static Extended extended(Input a,double v0,double premium0,Input b,double v1,double premium1) {
+        var before=BlackScholesFormula.prepare(a).evaluate(v0);
+        var extra=com.qfae.pricing.blackscholes.Sensitivities.higher(a,v0,before);
+        var base=change(a,v0,b,v1);
+        if(!extra.usable() || base.components()==null) return null;
+        double x=b.underlying()-a.underlying(),v=v1-v0,time=a.time()-b.time();
+        double speed=extra.speed()*x*x*x/6,color=extra.color()*x*x*time/2,zomma=extra.zomma()*x*x*v/2;
+        double ultima=extra.ultima()*v*v*v/6,veta=extra.veta()*v*time;
+        double approx=base.components().selectedSecondOrder()+speed+color+zomma+ultima+veta;
+        double exact=base.exactModelChange();
+        if(!Double.isFinite(approx) || !Double.isFinite(premium1-premium0-exact)) return null;
+        return new Extended(premium0,premium1,before.price(),BlackScholesFormula.prepare(b).price(v1),base,
+                speed,color,zomma,ultima,veta,approx,exact-approx,premium1-premium0-exact);
+    }
+
     public static Change change(Input initial, double initialVol, Input end, double endVol) {
         if (initial.model() != end.model() || initial.call() != end.call() || initial.strike() != end.strike()) {
             throw new IllegalArgumentException("Incompatible attribution coordinates");

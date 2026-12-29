@@ -99,14 +99,17 @@ final class ChainCutAnalytics {
                    BlackScholesFormula.Greeks rawGreeksPerUnit, int iterations, Double bracketLow, Double bracketHigh,
                    @JsonInclude(JsonInclude.Include.NON_NULL) CalibrationDetail detail) {}
     record CalibrationDetail(Double rawVega, Double repricedInr, Double vegaPerPoint, Double rhoPerPoint,
-                             Double thetaPerCalendarDay, Double charmPerCalendarDay, String numericalQuality) {
-        static CalibrationDetail of(AlignedOptionValuation.Calibration calibration) {
+                             Double thetaPerCalendarDay, Double charmPerCalendarDay, String numericalQuality,
+                             @JsonInclude(JsonInclude.Include.NON_NULL)
+                             com.qfae.pricing.blackscholes.Sensitivities.Higher higher) {
+        static CalibrationDetail of(AlignedOptionValuation.Calibration calibration, BlackScholesFormula.Input input) {
             var iv = calibration.inversion();
             var value = calibration.marketCalibratedReprice();
             var g = value == null ? null : value.greeks();
             return new CalibrationDetail(iv.rawVega(), iv.repricedPremium(), g == null ? null : g.vegaPerPoint(),
                     g == null ? null : g.rhoPerPoint(), g == null ? null : g.thetaPerDay(365),
-                    g == null ? null : g.charmPerDay(365), value == null ? iv.status().name() : value.status().name());
+                    g == null ? null : g.charmPerDay(365), value == null ? iv.status().name() : value.status().name(),
+                    value==null ? null : com.qfae.pricing.blackscholes.Sensitivities.higher(input,iv.impliedVolatility(),value));
         }
     }
     record Book(String status, String bidInrPerUnit, String askInrPerUnit, String midInrPerUnit,
@@ -268,7 +271,7 @@ final class ChainCutAnalytics {
                                 iv.impliedVolatility(), iv.status().name(), iv.finalPriceResidual(),
                                 iv.halfTickVolatilityUncertainty(), iv.marketPolicy(), value == null ? null : value.greeks(),
                                 iv.iterations(), iv.bracketLow(), iv.bracketHigh(),
-                                financial == null ? null : CalibrationDetail.of(calibrated));
+                                financial == null ? null : CalibrationDetail.of(calibrated,result.input()));
                     }).toList();
             legs.add(new Leg(binding.canonicalId(), decimal(binding.strike()), binding.side(), binding.specVersion(),
                     binding.lotSize(), decimal(binding.tickSize()), decimal(quote.lastPrice()),

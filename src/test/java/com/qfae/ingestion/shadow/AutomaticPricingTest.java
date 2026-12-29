@@ -90,6 +90,8 @@ class AutomaticPricingTest {
             assertNotEquals(0,proof.independentMinusMid());
             var mid = leg.premiums().stream().filter(v -> v.source().equals("MID")).findFirst().orElseThrow();
             assertEquals(.12,mid.impliedVolatilityDecimal(),1e-7);
+            assertTrue(mid.detail().higher().usable());
+            assertNotNull(mid.detail().higher().elasticity());
             assertEquals(mid.rawGreeksPerUnit().theta()/365,mid.detail().thetaPerCalendarDay());
             assertEquals(mid.rawGreeksPerUnit().vega()*.01,mid.detail().vegaPerPoint());
             assertEquals(-new BigDecimal(mid.observedInrPerUnit()).doubleValue()/365,mid.rawGreeksPerUnit().rho(),1e-8);
