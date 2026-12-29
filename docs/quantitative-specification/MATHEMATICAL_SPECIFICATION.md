@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## QFAE-08 advanced sensitivities and dated scenarios
+
+Use the explicit [partial derivatives, units and hedge conventions](../verification/VYT-E2E-QFAE-08/method.md). Integrated RV remains a sum over the sample prefix. Dynamics and realized seasonality require full matching windows. Consecutive successful IVs must reference adjacent logical buckets under the same dated contract and context. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).
+
 ## QFAE-07 variation and private surfaces
 
 The [advanced definitions](../verification/VYT-E2E-QFAE-07/method.md) cover signed variation, EWMA, bipower, Parzen, local jump diagnostics, descriptive regimes, SVI, SSVI and compatible contextual India VIX. Keep forward total variance, observed premium, historical estimate, ex-post evaluation and physical expectation distinct. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).

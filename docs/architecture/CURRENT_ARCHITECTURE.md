@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## QFAE-08 advanced sensitivities and dated scenarios
+
+Existing automatic financial calibration calls Sensitivities. HistoryAnalytics adds optional ExposureHistory, Hedge and GammaProfile after aligned pricing and advanced fits. Expensive profiles run only on requested private history jobs. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).
+
 ## QFAE-07 variation and private surfaces
 
 AdvancedVolatility consumes the approved HistoryWorker reconstruction and the optional tape. SurfaceHistory and SmileCalibration share the existing price, inversion and projection kernels. A certified live route can add matched single-expiry PCR movement. Heavy fit work stays in the bounded private worker. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).

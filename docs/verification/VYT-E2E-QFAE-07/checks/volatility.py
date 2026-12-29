@@ -149,9 +149,14 @@ for index in (0,2):
         if j%5==0:byTime['observed']=[]
         byTime['observed'].append(current)
         check(41,path['sample']['volatility'],goal)
-        if len(rv)>=3:
+        warming=advanced['formula']=='advanced-variation-v2' and len(byTime['observed'])<request['advanced']['rules']['window']
+        if warming:
+            assert path['realized']['state']=='WINDOW_FILL' and path['realized']['change'] is None
+            assert path['realized']['level']['percentile'] is None
+            check(45,path['realized']['level']['count'],0)
+        if not warming and len(rv)>=3:
             check(41,path['realized']['volOfVol'],stdev([y-x for x,y in zip(rv,rv[1:])]))
-        if len(rv)>=2:
+        if not warming and len(rv)>=2:
             percentile=sum(1 if y<goal else .5 if y==goal else 0 for y in rv)/len(rv)
             check(45,path['realized']['level']['percentile'],percentile)
             if percentile>=.95 or (state=='EXTREME' and percentile>=.9):state='EXTREME'

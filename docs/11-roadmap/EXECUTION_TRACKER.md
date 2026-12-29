@@ -1,5 +1,9 @@
 # Execution tracker
 
+## QFAE-08 advanced sensitivities and dated scenarios
+
+Reproduced and corrected both reported QFAE-07 issues. Added model-coordinate partials and private hypothetical portfolio analysis. Exchange methodology reconstruction follows under QFAE-09. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).
+
 ## QFAE-07 variation and private surfaces
 
 Integrated QFAE-06 liquidity and QFAE-07 variation, surface and contextual measurements through private replay. The next assigned work is advanced Greeks and exposure in QFAE-08 and exchange reconstruction in QFAE-09. Preserve QFAE-12A, QFAE-13 through 15 and OPS-09 obligations. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).

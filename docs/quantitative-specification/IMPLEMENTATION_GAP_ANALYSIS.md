@@ -1,5 +1,9 @@
 # Implementation gap analysis
 
+## QFAE-08 advanced sensitivities and dated scenarios
+
+QF-017 through 022 and 025 through 027 use bounded conditional analytics. No dealer inventory, regulatory margin or impact prediction is inferred. QF-044 still requires an admissible physical and risk-neutral pair. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).
+
 ## QFAE-07 variation and private surfaces
 
 QF-035 through 052 and 084?085 have private historical workflows. Expected QF-044 needs a qualified physical forecast and suitable risk-neutral measure. Current comparisons are descriptive and evaluation-only. QF-083 remains assigned to QFAE-09. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).

@@ -1,5 +1,9 @@
 # Existing configuration and verification
 
+## QFAE-08 advanced sensitivities and dated scenarios
+
+Select the exposure block only for an approved private history job with qualified pricingFrame and quantity evidence. See [policy and tests](../verification/VYT-E2E-QFAE-08/README.md). A missing block disables profiles. Retain deployment and broker restrictions. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).
+
 ## QFAE-07 variation and private surfaces
 
 Use advanced.frame and advanced.rules for variation and prior-only baselines. advanced.fit, premium, age, skew, budget, cadence, change threshold and warm policy govern optional smile work. vixId and independent vix captures are for context only. The runbook includes a synthetic example. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).

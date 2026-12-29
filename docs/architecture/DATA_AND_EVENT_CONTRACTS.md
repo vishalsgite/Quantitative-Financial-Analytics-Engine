@@ -1,5 +1,9 @@
 # Data and event contracts
 
+## QFAE-08 advanced sensitivities and dated scenarios
+
+Optional calibration detail higher, optional request exposure and reconstruction exposure are additive. advanced-variation-v2 includes exact priorRevision on adjacent IVs and WINDOW_FILL or IRREGULAR_HORIZON movement states. Preserve the V28 capture digest, revision and original knowledge cut. A withdrawal has no optional workload. See the [QFAE-08 evidence](../verification/VYT-E2E-QFAE-08/).
+
 ## QFAE-07 variation and private surfaces
 
 Optional advanced request and reconstruction.volatility retain the immutable V28 parent, independent observations, chronological variation, compatible contract IV histories and fit status by cut. chains[].evaluationOnly remains isolated. ChainCutAnalytics.Summary.matchedPositions is omitted without complete matched proof. See the [QFAE-07 evidence](../verification/VYT-E2E-QFAE-07/).
