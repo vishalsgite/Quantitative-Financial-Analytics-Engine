@@ -29,7 +29,9 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
                     PortfolioStudy.Request portfolio,
                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                    PortfolioHistory.Convention historyShock) {
+                    PortfolioHistory.Convention historyShock,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                    ResearchStudy.Request research) {
     enum View { AS_KNOWN, LATEST_APPROVED, SYNTHETIC_REPLAY }
     enum Volume { INTERVAL, SESSION_COUNTER }
     record Policy(List<String> frames, int lookback, Map<String,Double> annualPeriods, String convention,
@@ -74,6 +76,8 @@ record HistoryBatch(UUID series, View view, UUID cause, String predecessor, Inst
                 && !time(revision,"createdAt").isAfter(time(revision,"publishedAt"))
                 && "PUBLISHED".equals(text(revision,"status")) && !text(revision,"outputContentHash").isBlank(),
                 "UNPUBLISHED_REVISION");
+        check(research==null || !withdraw && policy.pricingFrame()!=null
+                && !research.cuts().getLast().isAfter(market),"RESEARCH_SCOPE");
         check(historyShock==null || portfolio!=null,"SHOCK_WITHOUT_PORTFOLIO");
         if(withdraw) {
             check(predecessor!=null && slices.isEmpty() && rolling.isEmpty() && tape==null && advanced==null && exposure==null && exchange==null && analytics==null && portfolio==null,"INVALID_WITHDRAWAL");
