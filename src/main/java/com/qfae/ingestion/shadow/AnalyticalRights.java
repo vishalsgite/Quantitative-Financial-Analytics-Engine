@@ -46,20 +46,33 @@ final class AnalyticalRights {
 
     Verdict resolve(Scope scope,Instant at,Instant end,UUID master,String roster,String generation,LocalDate session,
                     String clock,String unit,String counter,String position) {
+        return resolve(scope,at,end,false,master,roster,generation,session,clock,unit,counter,position);
+    }
+
+    Verdict point(Scope scope,Instant at,Instant cut,UUID master,String roster,String generation,LocalDate session,
+                  String clock,String unit,String counter,String position) {
+        if(at.isAfter(cut)) return new Verdict(null,"FUTURE_OBSERVATION");
+        return resolve(scope,at,cut,true,master,roster,generation,session,clock,unit,counter,position);
+    }
+
+    private Verdict resolve(Scope scope,Instant at,Instant end,boolean point,UUID master,String roster,
+                            String generation,LocalDate session,String clock,String unit,String counter,String position) {
         var chain=chains.getOrDefault(scope,List.of());
         Decision active=null;
         for(var d:chain) {
             if(d.known.isAfter(knowledge)) break;
-            // A denial that intersects a bucket disqualifies the whole bucket.
-            if(!d.from.isAfter(at) || !d.positive() && d.from.isBefore(end)) active=d;
+            // Candles cover [at,end). A point quote must remain authorised through end inclusive.
+            // A fresh grant covering only the suffix cannot confer continuity on a prior observation.
+            if(!d.from.isAfter(at) || d.from.isBefore(end) || point && d.from.equals(end)) active=d;
         }
         if(active==null) return new Verdict(null,"NO_GRANT");
         var d=active;
         if(!d.positive()) return new Verdict(d,d.action.name());
+        if(d.from.isAfter(at)) return new Verdict(d,"AUTHORITY_CHANGED");
         if(!d.privateUse || !d.retention || !d.healthy || !d.continuous || d.entitlement.isBlank()
                 || scope.field.equals("HISTORY") && (!d.candle || !d.history))
             return new Verdict(d,"UNPROVEN");
-        if(!at.isBefore(d.until) || end.isAfter(d.until) || !knowledge.isBefore(d.until))
+        if(!at.isBefore(d.until) || end.isAfter(d.until) || point && end.equals(d.until) || !knowledge.isBefore(d.until))
             return new Verdict(d,"EXPIRED");
         if(!master.equals(d.master) || !roster.equals(d.roster) || !generation.equals(d.generation)
                 || !session.equals(d.session) || !clock.equals(d.clock) || !unit.equals(d.unit)

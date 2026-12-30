@@ -53,6 +53,17 @@ class CausalCutControl {
     private static final int BATCH_SIZE = 4;
     private static final int MAX_AUTOMATIC_ATTEMPTS = 4;
     private static final Duration AUTOMATIC_ATTEMPT = Duration.ofSeconds(3);
+
+    static Instant automaticAttempt(Instant now, Instant earliest, boolean retryOnly) {
+        var remaining = Duration.between(now, earliest);
+        if (remaining.isNegative()) return earliest;
+        var budget = AUTOMATIC_ATTEMPT;
+        if (retryOnly && remaining.compareTo(budget.multipliedBy(2)) > 0) {
+            var share = remaining.dividedBy(2);
+            budget = share.compareTo(budget.multipliedBy(2)) < 0 ? share : budget.multipliedBy(2);
+        }
+        return budget.compareTo(remaining) < 0 ? now.plus(budget) : earliest;
+    }
     static final String AUTOMATIC_RETRY_HEADER = "qfae-automatic-admission-retry-v1";
     private static final String PROGRESS_HINT_HEADER = "qfae-automatic-progress-hint-v1";
     @Bean
@@ -300,10 +311,16 @@ class CausalCutControl {
             activeProofs.set(1);
             try {
                 var deadline = representative.bound().deadline();
-                var attemptDeadline = clock.instant().plus(AUTOMATIC_ATTEMPT);
-                if (automatic && attemptDeadline.isBefore(deadline)) deadline = attemptDeadline;
                 boolean retryOnly = automatic && ready.stream()
                         .allMatch(request -> request.record().headers().lastHeader(AUTOMATIC_RETRY_HEADER) != null);
+                if (automatic) {
+                    // A fresh attempt samples a later broker end. Under backlog, repeatedly discarding
+                    // an almost complete prefix can make every attempt chase the next three seconds.
+                    // Amortize one additional quantum only across already queued retries. Keep a
+                    // downstream share of the earliest remaining budget. No fence survives this poll.
+                    var first = ready.stream().map(r -> r.bound().deadline()).min(Instant::compareTo).orElseThrow();
+                    deadline = automaticAttempt(clock.instant(), first, retryOnly);
+                }
                 proof = attestor.attest(admin, reader, representative.bound(), runtime.settings().sourceTopics(),
                         runtime.topics(), deadline, retryOnly ? progressHint(representative.record()) : null,
                         requiredShards.isEmpty() ? null : requiredShards, runtime.plan().partitions());

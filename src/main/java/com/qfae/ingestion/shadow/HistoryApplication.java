@@ -35,11 +35,14 @@ public final class HistoryApplication {
         String input() { return prefix+".request"; }
         String output() { return prefix+".result"; }
     }
-    public static void run(String file) throws Exception {
+    public static void run(String file) throws Exception { start(file,false); }
+    public static void stream(String file) throws Exception { start(file,true); }
+
+    private static void start(String file,boolean continuous) throws Exception {
         var settings=HistoryWorker.JSON.readValue(Path.of(file).toFile(),Settings.class);
         var db=new SingleConnectionDataSource(Objects.requireNonNull(System.getenv("QFAE_HISTORY_JDBC_URL")),
                 System.getenv("QFAE_HISTORY_USER"),System.getenv("QFAE_HISTORY_PASSWORD"),true);
-        try { execute(settings,db); } finally { db.destroy(); }
+        try { execute(settings,db,continuous); } finally { db.destroy(); }
     }
 
     private static <V> KafkaConsumer<String,V> reader(Settings s,String topic,Deserializer<V> decoder) {
@@ -56,6 +59,13 @@ public final class HistoryApplication {
     static int transport(Settings s) { return Math.addExact(s.limits.maxBytes(),1024); }
 
     static void execute(Settings s,javax.sql.DataSource db) throws Exception {
+        execute(s,db,false);
+    }
+
+    // The private stream leases an idle interval per completed projection. Each advancing
+    // market cut has its own series. Same-series commands remain strictly ordered revisions.
+    static void execute(Settings s,javax.sql.DataSource db,boolean continuous) throws Exception {
+        if(continuous && s.upstream==null) throw new IllegalArgumentException("MBDC_AUTHORITY_REQUIRED");
         var jdbc=new JdbcTemplate(db);
         var worker=new HistoryWorker(jdbc,new TransactionTemplate(new DataSourceTransactionManager(db)),s.approved,s.limits,s.upstream);
         try(var requests=reader(s,s.input(),new StringDeserializer());
@@ -103,7 +113,8 @@ public final class HistoryApplication {
                     worker.project(rec);
                     LOG.info("history sqlProjectionUs={}",(System.nanoTime()-started)/1000);
                     projection.commitSync();
-                    pending.remove(rec.key());
+                    if(pending.remove(rec.key()) && continuous)
+                        deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(s.timeoutMs);
                 }
             }
             if(!pending.isEmpty() || worker.outstanding(s.input()))

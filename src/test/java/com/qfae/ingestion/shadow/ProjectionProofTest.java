@@ -48,7 +48,7 @@ class ProjectionProofTest {
             String test = url + "?currentSchema=" + schema;
             var db = new JdbcTemplate(new DriverManagerDataSource(test,"postgres",""));
             try (var files = Files.list(Path.of("src/main/resources/db/migration"))) {
-                for (Path file : files.filter(p -> p.getFileName().toString().matches("V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25)__.*"))
+                for (Path file : files.filter(p -> p.getFileName().toString().matches("V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25|30)__.*"))
                         .sorted(java.util.Comparator.comparingInt(p -> Integer.parseInt(
                                 p.getFileName().toString().split("__")[0].substring(1)))).toList()) {
                     db.execute(Files.readString(file));
@@ -137,6 +137,13 @@ class ProjectionProofTest {
             assertEquals(receipt.content(),retry.content());
             assertFalse(receipt.superseded());
             assertTrue(ledger.noticeReceipt("other",at).isEmpty());
+            var visible=db.queryForObject("select max(visible_at) from shadow_notice_delivery",java.sql.Timestamp.class);
+            assertEquals(2,db.queryForObject("""
+                    select count(*) from shadow_notice_delivery where event_key=? and visible_at<=?
+                    and disposition='RECEIPT_ONLY' and not restores_coverage and source_instance is null
+                    """,Integer.class,receipt.id(),visible));
+            assertEquals(0,db.queryForObject("select count(*) from shadow_notice_delivery where visible_at<?",
+                    Integer.class,java.sql.Timestamp.from(at)));
             assertEquals(1,asOf(db,scope,event.calculationConfigHash(),at.minusNanos(1)));
             assertEquals(0,asOf(db,scope,event.calculationConfigHash(),at));
             assertEquals(0,asOf(db,scope,event.calculationConfigHash(),after));

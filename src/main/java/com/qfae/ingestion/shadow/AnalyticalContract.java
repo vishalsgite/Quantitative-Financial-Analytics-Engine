@@ -154,11 +154,13 @@ final class AnalyticalContract {
         String projection=digest(head.result());
         var location=head.delivery();
         var available=Collections.max(List.of(location.calculated(),location.projected(),location.acknowledged(),known));
-        return bytes(new Report("qfae.private.analytical.v1",query.series(),limits.view().name(),limits.root(),
+        var report=new Report("qfae.private.analytical.v1",query.series(),limits.view().name(),limits.root(),
                 head.digest(),source.path("predecessor").asText(null),UUID.fromString(source.required("revision").asText()),
                 UUID.fromString(source.required("cause").asText()),market,known,query.knowledge(),available,location,
                 CutIdentity.hash("analytical-read-v1",head.digest(),projection,location),method,digest(bytes(job.path("policy"))),
                 projection,state,authority.path("manifest").asText(null),authority.path("journal").asText(null),
-                false,false,List.copyOf(samples),List.copyOf(blocks)));
+                false,false,List.copyOf(samples),List.copyOf(blocks));
+        AnalyticalSemantics.validate(report,job.path("policy"));
+        return bytes(report);
     }
 }

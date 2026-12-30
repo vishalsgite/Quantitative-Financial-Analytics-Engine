@@ -72,7 +72,7 @@ final class MbdcFields {
                 var at=clock==Clock.RECEIPT?receipt:Instant.parse(text(clocks,field));
                 var key=new AnalyticalRights.Scope(provider.name().toLowerCase(Locale.ROOT),record.account,
                         record.product,lane.instrument,group.name());
-                var right=rights.resolve(key,at,job.market(),master,record.roster,generation.toString(),session,
+                var right=rights.point(key,at,job.market(),master,record.roster,generation.toString(),session,
                         clock.name(),lane.unit,lane.counter,record.position);
                 String issue=right.reason();
                 if(issue==null) {
@@ -86,6 +86,8 @@ final class MbdcFields {
                         .contains(text(source,"kind"))) issue="UNRESOLVED_UPDATE";
                 var raw=values.path(code).path("number");
                 if(!book && !raw.isNumber()) issue="MISSING_FIELD";
+                if(issue==null && !book && !AnalyticalSemantics.validValue(group.name(),raw.decimalValue(),target.tickSize()))
+                    issue="INVALID_FIELD_VALUE";
                 var src=new ProviderFields.Source(provider,Origin.MBDC_ANALYTICAL,record.product,target,lane.instrument,
                         target.segment(),token,master,record.position,generation,session,record.account,record.roster);
                 var bids=book?levels(values.path("BIDS")):List.<DisplayedBook.Level>of();

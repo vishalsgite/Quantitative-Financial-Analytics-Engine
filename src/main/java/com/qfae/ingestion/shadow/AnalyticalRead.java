@@ -60,6 +60,10 @@ public final class AnalyticalRead {
     }
 
     static byte[] read(JdbcTemplate db,Query query) throws Exception {
+        return read(db,query,false);
+    }
+
+    static byte[] read(JdbcTemplate db,Query query,boolean expanded) throws Exception {
         var s=query.settings();
         var current=head(db,query);
         var location=current.delivery();
@@ -87,6 +91,11 @@ public final class AnalyticalRead {
             new MbdcImport(s.upstream(),s.limits().maxRows()).verifyRead(current.input(),query.knowledge(),result.required("authority"));
         }
         var document=AnalyticalContract.describe(current,query,result);
+        if(expanded) {
+            var input=JSON.readTree(current.input());
+            document=AnalyticalValues.extract(parse(document,AnalyticalContract.Report.class),current.result(),
+                    input.has("calculation")?input.get("calculation"):input,s.limits());
+        }
         if(document.length>s.limits().maxBytes()) throw new IllegalArgumentException("CONTRACT_BUDGET");
         var latest=head(db,query);
         if(!latest.digest().equals(current.digest()) || !latest.delivery().equals(location)
