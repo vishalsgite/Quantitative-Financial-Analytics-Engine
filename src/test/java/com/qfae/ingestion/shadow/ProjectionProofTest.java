@@ -130,6 +130,13 @@ class ProjectionProofTest {
             tx.executeWithoutResult(s -> ledger.accept(0,new ConsumerRecord<>("fixture",0,2L,"gateway/41",gap.toString())));
             var at = db.queryForObject("SELECT captured_at FROM shadow_source_invalidations",
                     java.sql.Timestamp.class).toInstant();
+            assertTrue(ledger.noticeReceipt(gap.path("id").asText(),at.minusNanos(1)).isEmpty());
+            var receipt=ledger.noticeReceipt(gap.path("id").asText(),at).orElseThrow();
+            var retry=ledger.noticeReceipt(receipt.id(),at).orElseThrow();
+            assertEquals(receipt.id(),retry.id());
+            assertEquals(receipt.content(),retry.content());
+            assertFalse(receipt.superseded());
+            assertTrue(ledger.noticeReceipt("other",at).isEmpty());
             assertEquals(1,asOf(db,scope,event.calculationConfigHash(),at.minusNanos(1)));
             assertEquals(0,asOf(db,scope,event.calculationConfigHash(),at));
             assertEquals(0,asOf(db,scope,event.calculationConfigHash(),after));

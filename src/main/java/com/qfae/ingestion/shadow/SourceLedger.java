@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Optional;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -43,6 +44,26 @@ final class SourceLedger {
 
     record Entry(String id, String stream, String parent, String kind, Instant available,
                  UUID canonical, JsonNode projection) {}
+
+    // Receipt of the notice is separate from restoration or an upstream publisher grant.
+    record NoticeReceipt(String id,String stream,String kind,
+                         String predecessor,Instant available,Instant captured,String content,boolean superseded) {}
+
+    Optional<NoticeReceipt> noticeReceipt(String id,Instant asOf) {
+        var cut=Timestamp.from(asOf.truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        return jdbc.query("""
+                select n.event_key,n.stream_key,n.kind,n.predecessor,n.available_at,n.captured_at,e.wire,
+                    exists(select 1 from shadow_source_invalidations s where s.predecessor=n.event_key
+                           and s.captured_at<=? and s.available_at<=?)
+                from shadow_source_invalidations n
+                join shadow_input_evidence e using(event_key)
+                where n.event_key=? and n.available_at<=? and n.captured_at<=?
+                  and exists(select 1 from shadow_input_position p where p.event_key=n.event_key)
+                """,(r,i)->new NoticeReceipt(r.getString(1),r.getString(2),r.getString(3),
+                r.getString(4),r.getTimestamp(5).toInstant(),r.getTimestamp(6).toInstant(),
+                HistoryWorker.digest(r.getString(7).getBytes(java.nio.charset.StandardCharsets.UTF_8)),r.getBoolean(8)),
+                cut,cut,id,cut,cut).stream().findFirst();
+    }
 
     void accept(int schema, ConsumerRecord<String,String> record) {
         try {
