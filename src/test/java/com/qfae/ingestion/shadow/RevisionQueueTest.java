@@ -184,11 +184,11 @@ class RevisionQueueTest {
             execute(db,servers,test,dir,reader);
             transitiveCalendar(db,servers);
             statusTimeline(db);
-            realized(db);
+            Instant gapEnd=realized(db);
             // The independent process gap still brackets the pre-halt market time.
             assertTrue(db.queryForObject("select shadow_source_impacted(?::jsonb,?,0)",Boolean.class,
                     "{\"eventAt\":\"2026-12-08T03:47:59.999999999Z\",\"payload\":{\"segment\":\"NFO-OPT\"}}",
-                    Instant.now().getEpochSecond()+2));
+                    gapEnd.getEpochSecond()+2));
         } finally {
             broker.destroy();
             admin.execute("DROP SCHEMA IF EXISTS "+schema+" CASCADE");
@@ -231,7 +231,7 @@ class RevisionQueueTest {
         assertTrue(blocked.test("50:00"));
     }
 
-    static void realized(JdbcTemplate db) throws Exception {
+    static Instant realized(JdbcTemplate db) throws Exception {
         var p=plan(UUID.randomUUID().toString(),2);
         var result=new HistoricalReplay(p.reference(),p.approvals(),p.originals())
                 .calculate(Mode.AS_KNOWN,p.request()).result();
@@ -254,14 +254,20 @@ class RevisionQueueTest {
         var prior=Instant.now();
         assertEquals(1,db.queryForObject(query,Integer.class,topic,key,prior.getEpochSecond(),prior.getNano()));
         var gap=(ObjectNode)JSON.readTree(sample("interruption").getFirst());
-        var cut=Instant.now().plusSeconds(1).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(101);
+        // The knowledge fence is max(local capture, original notice time).
+        // Leave time for the insert even if this test starts at the last instant of a second.
+        var dbSecond=db.queryForObject("select floor(extract(epoch from clock_timestamp()))::bigint",Long.class);
+        var cut=Instant.ofEpochSecond(dbSecond+60,101);
         gap.put("from",BUCKET.plusSeconds(121).toString()).put("until",cut.toString());
         var ledger=new SourceLedger(db,JSON,POLICY);
         tx.executeWithoutResult(s->ledger.accept(0,new ConsumerRecord<>("notice",0,0L,"gateway/1",gap.toString())));
+        assertTrue(db.queryForObject("select captured_at < to_timestamp(?) from shadow_input_evidence "
+                +"where body->>'until'=?",Boolean.class,cut.getEpochSecond(),cut.toString()));
         for (int n=-1;n<=1;n++) assertEquals(n<0?1:0,
                 db.queryForObject(query,Integer.class,topic,key,cut.getEpochSecond(),cut.getNano()+n));
         assertEquals(1,db.queryForObject("select count(*) from shadow_pending_revision where target=?",Integer.class,event));
         assertEquals(2,db.queryForObject("select count(*) from shadow_realized_position",Integer.class));
+        return cut;
     }
 
     static void execute(JdbcTemplate db,String servers,String test,Path dir,String reviewer) throws Exception {
