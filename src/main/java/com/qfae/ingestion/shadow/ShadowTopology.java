@@ -87,6 +87,8 @@ final class ShadowTopology {
 
     private final ObjectMapper json;
     private final ObjectMapper observationWire;
+    private final WireMemo<JournalEntry> journals;
+    private final WireMemo<Routed> routes;
     private final MbdcObservationDecoder decoder;
     private final RoutingPlan plan;
     private final Topics topics;
@@ -145,6 +147,11 @@ final class ShadowTopology {
                    boolean diagnosticTiming, ObjectMapper observationWire) {
         this.json = json;
         this.observationWire = observationWire;
+        // Only memoize this topology's own canonical JSON quotes. The binary
+        // benchmark and alternate codecs always execute their own round trip.
+        int entries = observationWire == json ? history * ShardQuoteStore.DEFAULT_INDEX_PAGES : 0;
+        journals = new WireMemo<>(entries, ChainCut.MAX_ADMISSION_BYTES);
+        routes = new WireMemo<>(entries, ChainCut.MAX_ADMISSION_BYTES);
         this.references = references;
         this.decoder = new MbdcObservationDecoder(json, references);
         this.plan = plan;
@@ -378,7 +385,10 @@ final class ShadowTopology {
 
         void send(String sink, String key, Object value, long timestamp) {
             var mapper = value instanceof JournalEntry ? observationWire : json;
-            context().forward(new Record<>(key, encode(mapper, value), timestamp), sink);
+            byte[] encoded = encode(mapper, value);
+            if (value instanceof JournalEntry entry && entry.observation().body() instanceof Quote)
+                journals.remember(encoded, entry);
+            context().forward(new Record<>(key, encoded, timestamp), sink);
         }
 
         void progress(String route, Coordinate upstream, Coordinate source, UUID observationId,
@@ -393,6 +403,7 @@ final class ShadowTopology {
             if (shards.isEmpty()) return;
             var routed = new Routed(1, fingerprint, observation, contextVersion, coordinate());
             byte[] payload = routeEncode.record(() -> encode(observationWire, routed));
+            if (observation.body() instanceof Quote) routes.remember(payload, routed);
             for (var shard : shards) {
                 context().forward(new Record<>(plan.route(shard), payload, ts), stage + "-shards-v1");
             }
@@ -545,7 +556,9 @@ final class ShadowTopology {
         private Routed contextValue;
         private Routed decodeRoute(byte[] bytes) {
             if (contextBytes != null && java.util.Arrays.equals(contextBytes, bytes)) return contextValue;
-            Routed decoded = read(observationWire, bytes, Routed.class);
+            Routed decoded = routes.find(bytes);
+            if (decoded == null) decoded = read(observationWire, bytes, Routed.class);
+            else metrics.counter("qfae.shadow.wire.reused","stage","shard").increment();
             if (decoded.contextVersion() != null) {
                 contextBytes = bytes.clone();
                 contextValue = decoded;
@@ -1425,7 +1438,9 @@ final class ShadowTopology {
     }
 
     private CanonicalObservation journalObservation(byte[] bytes) {
-        JournalEntry entry = read(observationWire, bytes, JournalEntry.class);
+        JournalEntry entry = journals.find(bytes);
+        if (entry == null) entry = read(observationWire, bytes, JournalEntry.class);
+        else metrics.counter("qfae.shadow.wire.reused","stage","journal").increment();
         if (entry.version() != 1 || !fingerprint.equals(entry.planFingerprint())) {
             throw new IllegalStateException("Wrong shadow journal epoch");
         }

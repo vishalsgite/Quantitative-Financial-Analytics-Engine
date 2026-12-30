@@ -317,6 +317,11 @@ final class BrokerCutAttestor {
         var complete = new ArrayList<CausalPrefix.Fence>();
         Map<TopicPartition, OffsetAndMetadata> committed = progress.current();
         var lastProbe = new HashMap<TopicPartition, Long>();
+        // A single read-committed witness near the tail can prove that an entire
+        // lagging prefix is still pending. It can never prove completion. Do not
+        // refetch that prefix at every intermediate group position.
+        var visibleThrough = new HashMap<TopicPartition,Long>();
+        var sampled = new java.util.HashSet<TopicPartition>();
         long fallbackAt = 0;
         while (!awaiting.isEmpty() && budget.remainingNanos() > 0) {
             var lagging = new ArrayList<TopicPartition>();
@@ -342,6 +347,7 @@ final class BrokerCutAttestor {
             for (var partition : lagging) {
                 var position = committed.get(partition);
                 long next = position == null ? begins.get(partition) : position.offset();
+                if (next < visibleThrough.getOrDefault(partition, next)) continue;
                 if (now >= fallbackAt || !Objects.equals(lastProbe.get(partition), next)) {
                     lastProbe.put(partition, next);
                     probe.add(partition);
@@ -350,13 +356,31 @@ final class BrokerCutAttestor {
             if (!probe.isEmpty()) {
                 reader.assign(probe);
                 reader.resume(probe);
-                for (var partition : probe) reader.seek(partition, lastProbe.get(partition));
+                var tailOnly = new java.util.HashSet<TopicPartition>();
+                for (var partition : probe) {
+                    long start = lastProbe.get(partition);
+                    long target = ends.get(partition).offset();
+                    if (target-start > 2 && sampled.add(partition)) {
+                        tailOnly.add(partition);
+                        start = target-2; // Last data plus a possible transaction marker.
+                    }
+                    reader.seek(partition,start);
+                }
                 var pending = timed("visible_gap_poll", () -> reader.poll(budget.limit(Duration.ofMillis(PROOF_POLL_MS))));
                 for (var partition : probe) {
                     long target = ends.get(partition).offset();
                     // A visible record before the stable boundary still needs committed processor progress.
-                    if (pending.records(partition).stream().anyMatch(record -> record.offset() < target)
-                            || reader.position(partition, budget.limit(BROKER_DEADLINE)) < target) continue;
+                    long witnessed = pending.records(partition).stream().mapToLong(record->record.offset()+1)
+                            .filter(offset->offset<=target).max().orElse(-1L);
+                    if (witnessed >= 0) {
+                        visibleThrough.put(partition,witnessed);
+                        continue;
+                    }
+                    if (tailOnly.contains(partition)) {
+                        lastProbe.remove(partition);
+                        continue;
+                    }
+                    if (reader.position(partition, budget.limit(BROKER_DEADLINE)) < target) continue;
                     var position = committed.get(partition);
                     long start = begins.get(partition);
                     complete.add(new CausalPrefix.Fence(stage, partition.topic(), partition.partition(),

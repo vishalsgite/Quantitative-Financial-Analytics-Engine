@@ -39,6 +39,17 @@ class ShadowConfiguration {
     @Value("${qfae.shadow.maintenance-rows:128}")
     private int maintenanceRows = ChainCutCoordinator.Budget.DEFAULT.sweepRows();
 
+    // Optional transport-only tuning. No effect on the evidence, retention or scheduling policies.
+    record Transport(int pollMs,int commitMs,int batchBytes,int lingerMs,int retryMs,
+                     int fetchBytes,int fetchWaitMs,int pollRecords,boolean lz4) {
+        Transport {
+            if(pollMs<1 || pollMs>100 || commitMs<1 || commitMs>500 || batchBytes<1 || batchBytes>1048576 ||
+                    lingerMs<0 || lingerMs>commitMs || retryMs<1 || retryMs>1000 || fetchBytes<1 || fetchBytes>1048576 ||
+                    fetchWaitMs<1 || fetchWaitMs>500 || pollRecords<1 || pollRecords>1000)
+                throw new IllegalArgumentException("Invalid bounded shadow transport settings");
+        }
+    }
+
     @ConfigurationProperties("qfae.shadow")
     record Settings(String bootstrapServers,
                     @DefaultValue("qfae-shadow") String namespace,
@@ -51,7 +62,12 @@ class ShadowConfiguration {
                     @DefaultValue("4294967296") long topicBudgetBytes,
                     @DefaultValue({"marketdata.ticks.normalized", "marketdata.candles.1m",
                             "marketdata.candles.5m", "marketdata.candles.15m", "marketdata.candles.corrected"})
-                    List<String> sourceTopics) {
+                    List<String> sourceTopics, Transport transport) {
+        Settings(String servers,String namespace,Path manifest,Path state,boolean earliest,int threads,int history,
+                 Duration retention,long budget,List<String> topics) {
+            this(servers,namespace,manifest,state,earliest,threads,history,retention,budget,topics,null);
+        }
+        @org.springframework.boot.context.properties.bind.ConstructorBinding
         Settings {
             if (bootstrapServers == null || bootstrapServers.isBlank() || manifest == null
                     || !namespace.matches("qfae-shadow[a-z0-9-]{0,35}") || threads < 1 || threads > 8

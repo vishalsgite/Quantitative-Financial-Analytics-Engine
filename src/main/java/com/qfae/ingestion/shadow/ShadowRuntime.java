@@ -83,6 +83,18 @@ final class ShadowRuntime implements SmartLifecycle, HealthIndicator {
                 settings.bootstrapFromEarliest() ? "earliest" : "none");
         properties.put(StreamsConfig.consumerPrefix(ConsumerConfig.ALLOW_AUTO_CREATE_TOPICS_CONFIG), false);
         properties.put(StreamsConfig.consumerPrefix(ConsumerConfig.MAX_POLL_RECORDS_CONFIG), 250);
+        var t=settings.transport();
+        if(t!=null) {
+            properties.put(StreamsConfig.POLL_MS_CONFIG,t.pollMs());
+            properties.put(StreamsConfig.COMMIT_INTERVAL_MS_CONFIG,t.commitMs());
+            properties.put(StreamsConfig.consumerPrefix(ConsumerConfig.MAX_POLL_RECORDS_CONFIG),t.pollRecords());
+            properties.put(StreamsConfig.consumerPrefix(ConsumerConfig.FETCH_MIN_BYTES_CONFIG),t.fetchBytes());
+            properties.put(StreamsConfig.consumerPrefix(ConsumerConfig.FETCH_MAX_WAIT_MS_CONFIG),t.fetchWaitMs());
+            properties.put(StreamsConfig.producerPrefix("batch.size"),t.batchBytes());
+            properties.put(StreamsConfig.producerPrefix("linger.ms"),t.lingerMs());
+            properties.put(StreamsConfig.producerPrefix("retry.backoff.ms"),t.retryMs());
+            if(t.lz4()) properties.put(StreamsConfig.producerPrefix("compression.type"),"lz4");
+        }
         return properties;
     }
 
