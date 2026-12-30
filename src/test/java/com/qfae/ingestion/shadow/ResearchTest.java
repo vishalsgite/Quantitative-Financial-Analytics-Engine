@@ -62,6 +62,22 @@ class ResearchTest {
                 .put("known",PortfolioTest.C.plusSeconds(1).toString()))).status());
         assertNull(replay(PortfolioTest.job(0,null)).research());
     }
+    @Test void cacheAndWorkExhaustionKeepTheirOwnRefusalReasons() {
+        var task=job(0,null);
+        var baseline=replay(task).research();
+        for(var budget:Map.of("work",baseline.charged(),"cache",(long)baseline.evaluations()).entrySet()) {
+            var name=budget.getKey();
+            long limit=budget.getValue();
+            var exact=change(task,x->nodeAt(x,"/research/limits").put(name,limit));
+            var shortByOne=change(task,x->nodeAt(x,"/research/limits").put(name,limit-1));
+            var error=assertThrows(IllegalArgumentException.class,()->replay(shortByOne));
+            assertEquals("MODEL_"+name.toUpperCase(Locale.ROOT)+"_LIMIT",error.getMessage());
+            var accepted=replay(exact).research();
+            assertEquals(baseline.charged(),accepted.charged());
+            assertEquals(baseline.evaluations(),accepted.evaluations());
+        }
+    }
+
     @Test void causalReleaseAndLimits() {
         var j=job(0,null);
         var earlier=first(change(j,x->nodeAt(x,"/research").putArray("cuts").add(PortfolioTest.B.toString())));

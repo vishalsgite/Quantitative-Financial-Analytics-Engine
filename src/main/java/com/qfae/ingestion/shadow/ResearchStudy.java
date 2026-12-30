@@ -92,7 +92,7 @@ final class ResearchStudy {
     private final BrentImpliedVolatilitySolver solver;
     private long work;
     private int count,hits;
-    private boolean exhausted;
+    private String exhausted;
 
     private String formula() {
         return settings.monitor().isEmpty() ? "model-study-v2" : "model-study-v3";
@@ -129,20 +129,26 @@ final class ResearchStudy {
         long bytes=HistoryWorker.bytes(e.settings).length;
         for(var t:e.settings.cuts) {
             var c=e.at(t);
+            e.requireBudget();
             bytes+=HistoryWorker.bytes(c).length;
             check(bytes<=e.settings.limits.bytes,"MODEL_OUTPUT_LIMIT");
             results.add(c);
         }
-        check(!e.exhausted,"MODEL_WORK_LIMIT");
         var report=new Report(e.formula(),"CONDITIONAL_Q_AND_SEPARATE_DESCRIPTIVE/"+job.view(),
                 job.revisionId(),job.knowledge(),e.policy,e.settings,List.copyOf(results),e.work,e.hits,e.prices.size());
         check(HistoryWorker.bytes(report).length<=e.settings.limits.bytes,"MODEL_OUTPUT_LIMIT");
         return report;
     }
+    // Family-level numerical abstention can catch an exception. Budget failure
+    // is job-wide: retain its first cause through to the command quarantine.
+    private void requireBudget() {
+        if (exhausted != null) throw new IllegalArgumentException(exhausted);
+    }
     void debit(long cost) {
+        requireBudget();
         if(cost<0 || cost>settings.limits.work-work) {
-            exhausted=true;
-            throw new IllegalArgumentException("MODEL_WORK_LIMIT");
+            exhausted="MODEL_WORK_LIMIT";
+            throw new IllegalArgumentException(exhausted);
         }
         work+=cost;
     }
@@ -164,8 +170,8 @@ final class ResearchStudy {
         debit(cost(f));
         var v=evaluate(f,i,p,settings.budget);
         if(prices.size()>=settings.limits.cache) {
-            exhausted=true;
-            throw new IllegalArgumentException("MODEL_CACHE_LIMIT");
+            exhausted="MODEL_CACHE_LIMIT";
+            throw new IllegalArgumentException(exhausted);
         }
         prices.put(key,v);
         return v;
