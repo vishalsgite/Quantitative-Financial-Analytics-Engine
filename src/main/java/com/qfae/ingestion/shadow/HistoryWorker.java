@@ -17,7 +17,16 @@ import static com.qfae.ingestion.shadow.HistoryBatch.*;
 
 /** One writer per isolated job namespace. Checkpoints are receipts for completed bounded slices. */
 final class HistoryWorker {
+    // Reflection does not guarantee the order of the last two computed properties.
+    // Only the historical wire uses this order. CutIdentity retains its alphabetical determinants.
+    @com.fasterxml.jackson.annotation.JsonPropertyOrder({
+            "leg","bar","evidence","status","market","realized","openPnl","entryFees","terminalFees",
+            "volatilitySource","sigma","model","intrinsic","timeValue","surface","lowK","highK","greeks",
+            "pnlPerLongUnit","pnlPerSignedLot"})
+    private interface MarkWireOrder {}
+
     static final JsonMapper JSON=JsonMapper.builder().addModule(new JavaTimeModule())
+            .addMixIn(PortfolioStudy.Mark.class,MarkWireOrder.class)
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS,DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES,
                     DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
@@ -113,14 +122,24 @@ final class HistoryWorker {
         }
     }
 
+    // An interrupted losing writer can restart after the winner and its successors were
+    // projected. Its terminal disposition must not depend on the export still being online.
+    private byte[] replay(String hash,String key) {
+        return db.query("""
+            select c.state,r.payload from history_capture c left join history_result r using(digest)
+            where c.digest=? and c.series::text=? and c.view_name=?
+            """,rows->{
+                if(!rows.next()) return null;
+                check(!"SUPERSEDED".equals(rows.getString(1)),"SUPERSEDED");
+                return rows.getBytes(2);
+            },hash,key,limits.view.name());
+    }
+
     private byte[] resume(ConsumerRecord<String,String> command,int budget) throws IOException {
         var hash=command.value();
         check(hash!=null && hash.matches("[0-9a-f]{64}") && budget>0,"INVALID_COMMAND");
-        var ready=db.queryForList("""
-            select r.payload from history_result r join history_capture c using(digest)
-            where r.digest=? and c.series::text=? and c.view_name=?
-            """,byte[].class,hash,command.key(),limits.view.name());
-        if(!ready.isEmpty()) return ready.getFirst();
+        var ready=replay(hash,command.key());
+        if(ready!=null) return ready;
         byte[] original;
         try(var in=Files.newInputStream(approved.resolve(hash+".json"),LinkOption.NOFOLLOW_LINKS)) {
             original=in.readNBytes(limits.maxBytes+1);
@@ -134,9 +153,10 @@ final class HistoryWorker {
         check(job.series().toString().equals(command.key()) && job.view()==limits.view,"WRONG_STREAM");
         var index=job.validate(limits.root,limits.maxRows);
         var reference=job.withdraw() ? null : new ReferenceSnapshot(job.references());
-        tx.executeWithoutResult(status->{
+        var concurrent=tx.execute(status->{
             lock(job.series());
-            if(db.update("update history_capture set attempts=attempts+1 where digest=?",hash)>0) return;
+            if(db.update("update history_capture set attempts=attempts+1 where digest=?",hash)>0)
+                return replay(hash,command.key());
             check(db.queryForObject("select count(*) from history_capture where series=? and view_name=? and cause=?",
                     Long.class,job.series(),job.view().name(),job.cause())==0,"CONFLICTING_CAUSE");
             var heads=db.queryForList("""
@@ -164,7 +184,9 @@ final class HistoryWorker {
                 """,hash,job.series(),job.view().name(),job.cause(),job.predecessor(),
                     job.revision().path("researchDatasetId").asText(),job.revisionId(),SourceLedger.ceiling(job.approved()),
                     SourceLedger.ceiling(job.knowledge()),original);
+            return null;
         });
+        if(concurrent!=null) return concurrent;
         var slices=new ArrayList<>(db.query("select body from history_checkpoint where digest=? order by ordinal",
                 (rs,i)->parse(rs.getBytes(1),Checked.class),hash));
         int stop=slices.size()+Math.min(budget,job.slices().size()-slices.size());
@@ -172,6 +194,9 @@ final class HistoryWorker {
             int pos=slices.size(), until=pos+Math.min(limits.checkpointEvery,stop-pos);
             for(var a:job.slices().subList(pos,until)) slices.add(job.readSlice(a,index.get(a.constituent()),reference));
             tx.executeWithoutResult(status->{
+                // Serialize only this checkpoint with a terminal transition on the same row.
+                check(!"SUPERSEDED".equals(db.queryForObject(
+                        "select state from history_capture where digest=? for share",String.class,hash)),"SUPERSEDED");
                 for(int i=pos;i<until;i++) db.update("""
                     insert into history_checkpoint(digest,ordinal,body) values(?,?,?) on conflict do nothing
                     """,hash,i,bytes(slices.get(i)));
@@ -186,18 +211,28 @@ final class HistoryWorker {
                 job.predecessor(),job.market(),job.knowledge(),state,value,imported==null?null:imported.evidence()));
         check(payload.length<=limits.maxBytes,"OUTPUT_BUDGET");
         if(imported!=null) importer.current(imported.evidence().journal(),job.knowledge());
-        tx.executeWithoutResult(status->{
+        return tx.execute(status->{
             lock(job.series());
             var current=db.queryForList("""
                 select digest from history_capture where series=? and view_name=? and state='COMPLETE'
                 order by knowledge_at desc limit 1
                 """,String.class,job.series(),job.view().name());
-            if(current.contains(hash)) return;
-            check(Objects.equals(job.predecessor(),current.isEmpty() ? null : current.getFirst()),"SUPERSEDED");
+            if(!Objects.equals(job.predecessor(),current.isEmpty() ? null : current.getFirst())) {
+                var persisted=replay(hash,command.key());
+                check(persisted!=null,"SUPERSEDED");
+                return persisted;
+            }
             db.update("insert into history_result(digest,predecessor,payload) values(?,?,?)",hash,job.predecessor(),payload);
-            db.update("update history_capture set state='COMPLETE' where digest=?",hash);
+            check(db.update("update history_capture set state='COMPLETE' where digest=? and state='STAGING'",hash)==1,
+                    "SUPERSEDED");
+            // The winner closes every competing branch, including a writer that never
+            // restarts. No scheduling gap between its commit and the losers' retirement.
+            db.update("""
+                update history_capture set state='SUPERSEDED'
+                where series=? and view_name=? and state='STAGING' and predecessor is not distinct from ?
+                """,job.series(),job.view().name(),job.predecessor());
+            return payload;
         });
-        return payload;
     }
 
     boolean outstanding(String input) {
@@ -219,14 +254,21 @@ final class HistoryWorker {
         });
     }
 
+    // Distinct accepted knowledge times strictly increase at database precision. Rank
+    // before joining delivery, so pending work (including a withdrawal) still fences reads.
+    static final String HEAD_AT="""
+            with latest as (
+                select digest,original,state from history_capture where series=? and view_name=?
+                and knowledge_at<=? and state<>'SUPERSEDED'
+                order by knowledge_at desc,created_at desc,digest desc limit 1
+            )
+            """;
+
     Optional<byte[]> asOf(UUID series,Instant knowledge) {
-        // Never fall through to an older result during projection lag, even for withdrawals.
         Instant at=knowledge.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-        return db.queryForList("""
-            select p.payload from history_projection p join history_result r using(digest)
-            where p.payload=r.payload and r.sent_at is not null and p.digest=(
-                select digest from history_capture where series=? and view_name=?
-                and knowledge_at<=? order by knowledge_at desc,created_at desc,digest desc limit 1)
+        return db.queryForList(HEAD_AT+"""
+            select p.payload from latest c join history_projection p using(digest) join history_result r using(digest)
+            where c.state='COMPLETE' and p.payload=r.payload and r.sent_at is not null
             """,byte[].class,series,limits.view.name(),Timestamp.from(at)).stream().findFirst();
     }
 }

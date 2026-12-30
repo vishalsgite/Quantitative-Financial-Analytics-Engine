@@ -40,15 +40,11 @@ public final class AnalyticalRead {
     // Rank the revision before testing delivery. A pending successor must not revive an older price.
     static Head head(JdbcTemplate db,Query query) {
         var s=query.settings();
-        var heads=db.query("""
-            with latest as (
-                select digest,original from history_capture where series=? and view_name=? and knowledge_at<=?
-                order by knowledge_at desc,created_at desc,digest desc limit 1
-            )
+        var heads=db.query(HEAD_AT+"""
             select c.digest,c.original,r.payload,p.topic,p.partition_id,p.position_id,
                    r.persisted_at,p.projected_at,r.sent_at
             from latest c join history_result r using(digest) join history_projection p using(digest)
-            where r.sent_at is not null and r.payload=p.payload and p.topic=?
+            where c.state='COMPLETE' and r.sent_at is not null and r.payload=p.payload and p.topic=?
               and octet_length(c.original)<=? and octet_length(r.payload)<=?
             """,(row,n)->new Head(row.getString(1),row.getBytes(2),row.getBytes(3),
                     new Delivery(row.getString(4),row.getInt(5),row.getLong(6),row.getTimestamp(7).toInstant(),
