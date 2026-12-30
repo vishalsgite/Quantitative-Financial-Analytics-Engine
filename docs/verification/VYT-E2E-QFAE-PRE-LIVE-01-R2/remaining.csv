@@ -1,0 +1,54 @@
+id,priority,original,owner,phase,outcome,remaining
+Q2-SAFE-01,P0,Partial,Deployment witness,Independent offline qualification,Not reassessed,Loopback fixtures and opt-in profiles verified individually. No packet or DNS census of every role.
+Q2-SAFE-04,P0,Partial,Profile activation,Independent offline qualification,Not reassessed,No all-profile fresh cache boot against disabled endpoints.
+Q2-SAFE-07,P0,Partial,Reference and provider identity,Independent offline qualification,Not reassessed,Unknown token and product withheld. Cross-index mapping still needs a dated master and full profile witness.
+Q2-SAFE-10,P0,Partial,Gateway and Streams ownership,Independent offline qualification,Not reassessed,No matched takeover of two distinct private gateway namespaces.
+Q2-SAFE-12,P0,Partial,Operations and consuming services,Independent offline qualification,Not reassessed,Encoder control has no complete denial-to-UI trace.
+Q2-SAFE-14,P0,Partial,Worker lifecycle,Independent offline qualification,Not reassessed,Successful disposable child exits do not count live gateway threads across overlapping owners.
+Q2-LEG-02,P1,Partial,Reference and pricing,Independent offline qualification,Not reassessed,"R1 combined holiday, special session, tick and lot remap. Packet scaling and revised calendar not exercised together on one wire."
+Q2-LEG-07,P1,Partial,MBDC and QFAE candles,Independent offline qualification,Not reassessed,Private field policy fences transitions. Need an open candle with qualified native changes across both providers.
+Q2-LEG-08,P1,Partial,Tape and candles,Independent offline qualification,Not reassessed,Exact retries and distinct frame positions survive. Native sequence still lacks candle-level contribution receipts.
+Q2-LEG-19,P1,Partial,Relative history,Independent offline qualification,Not reassessed,Same symbol and token split at terms change. Relative series and month correlation have no joint observation population.
+Q2-LEG-25,P1,Partial,Provider and participant evidence,Independent offline qualification,Not reassessed,Independent carry controlled. Vendor conventions and dated participant publications are unavailable.
+Q2-ID-11,P0,Partial,Notices and historical revision,Independent offline qualification,Not reassessed,Review withdrawal tested. Missing automatic bridge from delayed venue halt to prior candle.
+Q2-ID-12,P0,Partial,Candle qualification,Independent offline qualification,Not reassessed,No single denominator proving attested inactivity versus missing feed.
+Q2-ID-13,P0,Partial,Exchange evidence,Independent offline qualification,Not reassessed,Auction eligibility tested separately from mixed index and security participation.
+Q2-CLOCK-39,P0,Partial,Scheduler clocks,Independent offline qualification,Not reassessed,Synthetic backwards cut rejected. No wall-clock step during live worker scheduling.
+Q2-CLOCK-40,P0,Partial,Streams restoration,Independent offline qualification,Not reassessed,Restored high water and stale rejection exercised. No full alert fanout ledger through a purge.
+Q2-FIELD-40,P0,Partial,MBDC vendor reference,Independent offline qualification,Not reassessed,No authorized percent tag on CHAIN IV. Retain 20 as raw reference only.
+Q2-FIELD-41,P0,Partial,MBDC vendor reference,Independent offline qualification,Not reassessed,Vendor vega values lack per-point versus unit tags.
+Q2-SET-06,P0,Partial,MBDC frame and QFAE contribution,Independent offline qualification,Not reassessed,"Compound frame counter checks lack full eligible fanout across source, committed results and SQL."
+Q2-SET-11,P0,Partial,Producer coverage,Independent offline qualification,Not reassessed,Known missing journal coordinate counted. Before receipt there is no complete independent provider enumeration.
+Q2-SET-18,P0,Partial,Session and incident ledger,Independent offline qualification,Not reassessed,Halt semantics and active-slot enumeration exercised separately. No automatic notice-to-obligation proof.
+Q2-ROUTE-19,P0,Partial,Research scoring,Independent offline qualification,Not reassessed,Common and tail population RMSE independently reconciled. Native own-population diagnostics omit paired error decomposition.
+Q2-GREEK-32,P1,Partial,Positioning and exposure,Independent offline qualification,Not reassessed,Native cross-master abstention preserved. Terms-only decomposition computed separately.
+Q2-JUMP-48,P0,Partial,Operational notices and scheduler,Independent offline qualification,Not reassessed,"Numeric threshold tested versus actual state, no joined reopening and scheduling witness."
+Q2-JUMP-49,P0,Partial,Reopening tape,Independent offline qualification,Not reassessed,"Auction, later print and event link checked separately. No common corrected auction-volume lineage."
+Q2-AUTH-23,P0,Partial,Field authority and positioning,Independent offline qualification,Not reassessed,"Selective OI revocation preserved premium, book and historical approvals. No full descendant PCR ledger."
+Q2-AUTH-24,P0,Partial,"BSS, MBDC and QFAE",Independent offline qualification,Not reassessed,Cold denial survives credential and generation changes. No simultaneous three-process rotation and restore.
+Q2-AUTH-26,P0,Partial,Session owner,Independent offline qualification,Not reassessed,Missing synchronized manual simulated reapproval during the exact concurrent burst.
+Q2-AUTH-29,P0,Partial,Provider authority and research,Independent offline qualification,Not reassessed,Mid-fit and retained-view invalidations tested. No simultaneous retroactive revision of every descendant family.
+Q2-AUTH-33,P0,Partial,Field freshness,Independent offline qualification,Not reassessed,Aged OI and ask withheld independently. Vendor and PCR paths have no joint current financial output.
+Q2-AUTH-34,P0,Partial,Provider and BSS,Independent offline qualification,Not reassessed,Private synthetic replay omits full subscription and production configuration rehearsal.
+Q2-AUTH-35,P0,Partial,BSS and MBDC,Independent offline qualification,Not reassessed,Independent history and simulated lease loss exercised separately. No joint managed session outage.
+Q2-HIST-24,P0,Partial,MBDC and historical import,Independent offline qualification,Not reassessed,Point deliveries and aggregate bars deduplicated independently. Aggregate OHLC does not enumerate constituent trades.
+Q2-REC-12,P0,Partial,MBDC dispatch and QFAE recovery,Independent offline qualification,Not reassessed,Broker shutdown and upstream backlog drain exercised. Single dual-service obligation ledger absent.
+Q2-REC-14,P0,Partial,Cache and session owner,Independent offline qualification,Not reassessed,Denial survives cold JVM. No aligned Redis eviction on the exact denied scope.
+Q2-REC-18,P0,Partial,Provider selection and correction,Independent offline qualification,Not reassessed,No synchronized termination at a hybrid correction transaction.
+Q2-REC-21,P0,Partial,Surface and calibration,Independent offline qualification,Not reassessed,Joint rank and mid-fit authority controls exercised. No killed live worker with the same resident calibration cache.
+Q2-LOAD-13,P2,Failed,QFAE runtime and test platform,R2,Failed,"Exploratory only. 153285/300000 pairs at limit, 306897 routes."
+Q2-LOAD-14,P2,Failed,QFAE runtime and test platform,R2,Failed,"Exploratory only. 290767/300000 by limit, 300000 later. Enlarged retention control 155628/300000."
+Q2-LOAD-17,P0,Failed,QFAE runtime and test platform,R2,Failed,Controls and bounded competition complete. Unrestricted one/two workers 68/96 and 84/96. Keep all unsatisfied 25-second obligations.
+Q2-LOAD-18,P0,Failed,QFAE runtime and test platform,R2,Failed,"Only 49 chains and 198 eligible positions unrestricted. Quiet and isolated both 480 eligible documents, 1152 IV and 9216 Greeks each."
+Q2-LOAD-19,P0,Failed,QFAE runtime and test platform,R2,Failed,"192 deliveries across 96 keys. 96 cold recoveries quiet and isolated, 49/96 unrestricted. No late replacement credit."
+Q2-LOAD-22,P0,Partial,QFAE runtime and test platform,R2,Partial,"Concurrent EVT, Heston and twelve scenarios progressed. Isolated 96/96, unrestricted 68 or 84. Heavy Heston used iteration-limited abstention. Successful independent fits and queue controls are separate."
+Q2-EDGE-01,P0,Partial,OPS-09 publisher and consumers,Independent offline qualification,Not reassessed,Physical notice receipts retained. No authenticated publisher instance or cross-reader closure.
+Q2-EDGE-03,P0,Partial,OPS-09 review,Independent offline qualification,Not reassessed,Approved revision and withdrawal recovered. No common review decision and financial successor across all consumers.
+Q2-EDGE-04,P0,Partial,OPS-09 quarantine,Independent offline qualification,Not reassessed,Duplicates reconciled locally. No full downstream successor audit.
+Q2-EDGE-05,P0,Partial,QFAE private contract and FE,Independent offline qualification,Not reassessed,33 allowlisted metrics tested. Tail-specific reason and coverage absent. Existing FE parser rejects raw v2.
+Q2-EDGE-11,P1,Simulated only,Provider owner and BSS,Separate authorized qualification,Not reassessed,Only simulated permission evidence available.
+Q2-DAY-04,P0,Partial,Provider fallback and historical revision,Independent offline qualification,Not reassessed,Freshness and gap fences exercised. No single cross-service delivery of the corrected shock path.
+Q2-FINAL-15,P0,Failed,QFAE runtime and test platform,R2,Failed,Automatic proof at 1000/s missed 28 and 12 original keys under unrestricted competition. Bounded competitor completed both 96/96.
+Q2-FINAL-18,P0,Failed,QFAE runtime and test platform,R2,Failed,"Competing explicit 192 deliveries. 33 prefix, 8 admission, 3 work, 1 command and 2 incomplete outcomes. Isolated/quiet 96/96 within 58 s."
+Q2-FINAL-21,P0,Partial,Original clock authority,Independent offline qualification,Not reassessed,Missing clock or publisher denied analytical selection. Cross-service publisher identity unresolved.
+Q2-FINAL-22,P0,Partial,QFAE runtime and test platform,R2,Partial,"Same-identity event, source, read-committed and independent SQL observations. Exact internal pickup, SQL commit, native receipt and downstream latency unobserved. Exclusions lack budget."
