@@ -72,7 +72,7 @@ final class MbdcFields {
                 var at=clock==Clock.RECEIPT?receipt:Instant.parse(text(clocks,field));
                 var key=new AnalyticalRights.Scope(provider.name().toLowerCase(Locale.ROOT),record.account,
                         record.product,lane.instrument,group.name());
-                var right=rights.resolve(key,at,at,master,record.roster,generation.toString(),session,
+                var right=rights.resolve(key,at,job.market(),master,record.roster,generation.toString(),session,
                         clock.name(),lane.unit,lane.counter,record.position);
                 String issue=right.reason();
                 if(issue==null) {
@@ -91,7 +91,15 @@ final class MbdcFields {
                 var bids=book?levels(values.path("BIDS")):List.<DisplayedBook.Level>of();
                 var asks=book?levels(values.path("ASKS")):List.<DisplayedBook.Level>of();
                 int depth=book?Math.max(bids.size(),asks.size()):0;
-                check(!book || depth==5 || depth==20 || depth==200,"BOOK_DEPTH");
+                if(book) {
+                    if(depth==0) issue=absence(values,text(source,"kind"));
+                    else if(depth!=5 && depth!=20 && depth!=200) {
+                        issue="UNSUPPORTED_DEPTH";
+                        depth=0;
+                        bids=List.of();
+                        asks=List.of();
+                    } else if(issue==null) issue=DisplayedBook.quality(depth,bids,asks);
+                }
                 var fact=new Fact(src,group,position,CutIdentity.hash(source),clock,at,receipt,known,null,
                         book?Map.of():raw.isNumber()?Map.of(group.name(),raw.decimalValue()):Map.of(),
                         depth,bids,asks,issue==null,issue);
@@ -103,6 +111,20 @@ final class MbdcFields {
         }
         return List.copyOf(results);
     }
+    static String absence(JsonNode values,String kind) {
+        var reasons=new HashSet<String>();
+        for(var name:List.of("BIDS","ASKS")) {
+            if(!values.has(name)) continue;
+            var side=values.path(name);
+            if(!"missing".equals(side.path("type").asText())) return "EMPTY_BOOK";
+            reasons.add(side.path("presence").asText());
+        }
+        if("WITHDRAWAL".equals(kind) && reasons.equals(Set.of("WITHDRAWN"))) return "BOOK_WITHDRAWN";
+        if(reasons.equals(Set.of("PROVIDER_UNAVAILABLE"))) return "PROVIDER_UNAVAILABLE";
+        if(reasons.equals(Set.of("ABSENT_BY_MODE"))) return "ABSENT_BY_MODE";
+        return "UNRESOLVED_BOOK";
+    }
+
     private static List<DisplayedBook.Level> levels(JsonNode side) {
         var out=new ArrayList<DisplayedBook.Level>();
         for(var row:side.path("levels")) {

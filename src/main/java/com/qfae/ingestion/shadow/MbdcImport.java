@@ -29,7 +29,9 @@ final class MbdcImport {
     record Page(UUID revision,long constituent,long snapshot,int number,List<Item> items) {}
     record Item(ObjectNode observation,UUID root,ObjectNode original,JsonNode amendment,ObjectNode decision) {}
     record Evidence(String manifest,String previous,String approval,String journal,Instant cutoff,
-                    List<ProviderPolicy.Decision> fields) {}
+                    List<ProviderPolicy.Decision> fields,
+                    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+                    List<ProviderPricing.Price> prices) {}
     record Imported(HistoryBatch job,Evidence evidence) {}
 
     private final Trust trust;
@@ -78,11 +80,30 @@ final class MbdcImport {
         } catch(IOException e) { throw new java.io.UncheckedIOException(e); }
         return parse(bytes(plan),HistoryBatch.class);
     }
-    Imported read(byte[] command) throws IOException {
+    Imported read(byte[] command) throws IOException { return read(command,null); }
+
+    // The installed journal can itself contain decisions that post-date the job.
+    // Recheck both actual archive permissions and selected fields before a later read.
+    void verifyRead(byte[] command,Instant knowledge,JsonNode authority) throws IOException {
+        var captured=read(command);
+        check(JSON.readTree(bytes(captured.evidence())).equals(authority),"AUTHORITY_MISMATCH");
+        if(!knowledge.equals(captured.job().knowledge())) {
+            var later=new MbdcImport(trust,rows).read(command,knowledge);
+            check(Arrays.equals(bytes(later.job().slices()),bytes(captured.job().slices()))
+                    && later.evidence().fields().equals(captured.evidence().fields()),"REQUALIFICATION_REQUIRED");
+        }
+        current(captured.evidence().journal(),knowledge);
+    }
+
+    private Imported read(byte[] command,Instant at) throws IOException {
         var req=parse(command,Submission.class);
         var plan=req.calculation;
         var approved=Instant.parse(text(plan,"approved"));
         var knowledge=Instant.parse(text(plan,"knowledge"));
+        if(at!=null) {
+            check(!at.isBefore(knowledge),"FUTURE_JOB");
+            knowledge=at;
+        }
         var export=get(req.manifest,Manifest.class);
         check("mbdc-archive-v2".equals(export.schema) && !export.approval.isBlank()
                 && !export.cutoff.isAfter(export.approved) && !export.approved.isAfter(approved)
@@ -174,7 +195,8 @@ final class MbdcImport {
         var job=parse(bytes(plan),HistoryBatch.class);
         var fields=req.fields==null?List.<ProviderPolicy.Decision>of():
                 MbdcFields.evaluate(req.fields,get(req.fields.digest(),MbdcFields.Capture.class),job,rights,rows);
-        return new Imported(job,new Evidence(req.manifest,export.previous,export.approval,req.journal,export.cutoff,fields));
+        return new Imported(job,new Evidence(req.manifest,export.previous,export.approval,req.journal,export.cutoff,fields,
+                ProviderPricing.calculate(job,req.fields,fields)));
     }
     private static JsonNode page(int index,int size,int total,List<JsonNode> records) {
         var p=JSON.createObjectNode().put("page",index).put("size",size).put("totalElements",total)

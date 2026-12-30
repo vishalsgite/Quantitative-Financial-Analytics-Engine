@@ -231,7 +231,9 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
             var s = f.source();
             if (f.group() != group || !s.target().canonicalId().equals(target.canonicalId())
                     || choice.provider != s.provider() || !choice.capability.equals(s.capability())
-                    || choice.depth != f.depth() || f.known().isAfter(knowledge) || f.at().isAfter(market)) continue;
+                    // A depthless exclusion fences the entire matching native capability.
+                    || (choice.depth != f.depth() && !(group == Group.BOOK && f.depth() == 0))
+                    || f.known().isAfter(knowledge) || f.at().isAfter(market)) continue;
             if (!s.target().equals(target) || !s.reference().equals(reference))
                 return new Candidate(null,"MAPPING_MISMATCH",null);
             if (!session.equals(s.session()) || !session.equals(f.at().atZone(MARKET_ZONE).toLocalDate())) continue;

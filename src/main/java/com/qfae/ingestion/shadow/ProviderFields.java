@@ -55,7 +55,10 @@ final class ProviderFields {
             if (source.origin == Origin.DHAN_REFERENCE || source.origin == Origin.HYBRID_REFERENCE
                     || clock == Clock.RECEIPT || clock == Clock.REFERENCE) continuous = false;
             if (group == Group.BOOK) {
-                require(depth == 5 || depth == 20 || depth == 200);
+                // Zero carries a scoped MBDC exclusion only. It never describes a depth product.
+                require(depth == 5 || depth == 20 || depth == 200
+                        || depth == 0 && source.origin == Origin.MBDC_ANALYTICAL && issue != null
+                        && !continuous && bids.isEmpty() && asks.isEmpty() && fields.isEmpty());
                 if (issue == null) issue = DisplayedBook.quality(depth,bids,asks);
             } else {
                 require(depth == 0 && bids.isEmpty() && asks.isEmpty() && (!fields.isEmpty() || issue!=null));

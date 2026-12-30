@@ -30,6 +30,17 @@ final class HistoryPricing {
         return (d.getSeconds()+d.getNano()*1e-9)/(365d*86400);
     }
 
+    record Mark(BlackScholesFormula.Input input, ImpliedVolatilityResult iv,
+                BlackScholesFormula.Valuation inversionCheck) {}
+
+    static Mark invert(HistoryBatch.Policy policy, BrentImpliedVolatilitySolver solver, Binding b,
+                       double coordinate, double t, double r, double q, BigDecimal premium) {
+        var input=new BlackScholesFormula.Input(policy.model(),b.side()==Side.CE,coordinate,
+                b.strike().doubleValue(),t,r,policy.model()==BLACK_76 ? 0 : q);
+        var iv=solver.solveMarket(input,premium.doubleValue(),b.tickSize()==null ? null : b.tickSize().doubleValue());
+        return new Mark(input,iv,iv.isSuccess() ? BlackScholesFormula.prepare(input).evaluate(iv.impliedVolatility()) : null);
+    }
+
     static List<Chain> price(HistoryBatch job,List<Bucket> bars) {
         var policy=job.policy();
         if(policy.pricingFrame()==null) return List.of();
@@ -76,10 +87,10 @@ final class HistoryPricing {
                         var b=bar.contract();
                         var sides=strikes.computeIfAbsent(b.strike(),k->new EnumMap<>(Side.class));
                         check(sides.put(b.side(),bar.close().doubleValue())==null,"AMBIGUOUS_PAIR");
-                        var input=new BlackScholesFormula.Input(policy.model(),b.side()==Side.CE,coordinate,
-                                b.strike().doubleValue(),t,r,fixed ? 0 : q);
-                        var iv=solver.solveMarket(input,bar.close().doubleValue(),b.tickSize()==null ? null : b.tickSize().doubleValue());
-                        var mark=iv.isSuccess() ? BlackScholesFormula.prepare(input).evaluate(iv.impliedVolatility()) : null;
+                        var priced=invert(policy,solver,b,coordinate,t,r,q,bar.close());
+                        var input=priced.input();
+                        var iv=priced.iv();
+                        var mark=priced.inversionCheck();
                         Double v=mark==null ? null : iv.impliedVolatility()*iv.impliedVolatility()*t;
                         legs.add(new Leg(bar.id(),b.strike(),b.side(),input,iv,mark,v,Math.log(input.strike()/f)));
                         if(realized!=null && v!=null) {
