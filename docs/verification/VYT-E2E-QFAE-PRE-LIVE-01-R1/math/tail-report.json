@@ -1,0 +1,197 @@
+{
+  "fixtures": 179,
+  "directions": 2,
+  "byStatus": {
+    "DESCRIPTIVE": 9,
+    "INSUFFICIENT_OR_TIED": 164,
+    "INVALID_SUPPORT": 1,
+    "OUTSIDE_EMPIRICAL_SUPPORT": 1,
+    "UNSTABLE": 4
+  },
+  "errors": {
+    "shapeError": 2.140865609789877e-15,
+    "relativeScaleError": 1.1102230246251565e-15,
+    "relativeQuantileError": 1.9984014443252818e-15,
+    "relativeEsError": 1.5913936834976994e-12
+  },
+  "details": {
+    "gpd-0.2": {
+      "n": 4096,
+      "hits": 1058,
+      "peaks": 1058,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.24161296228037965,
+      "referenceScale": 0.000680159545918555,
+      "shapeError": 1.4432899320127035e-15,
+      "relativeScaleError": 7.771561172376096e-16,
+      "relativeQuantileError": 1.887379141862766e-15,
+      "relativeEsError": 1.0680345496894006e-13
+    },
+    "gpd0": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.0018068145681194834,
+      "referenceScale": 0.0008506366746114815,
+      "shapeError": 9.968154773831728e-16,
+      "relativeScaleError": 6.661338147750939e-16,
+      "relativeQuantileError": 8.881784197001252e-16,
+      "relativeEsError": 1.5543122344752192e-15
+    },
+    "scale1e-12": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.0018068145681192952,
+      "referenceScale": 8.506366746114812e-16,
+      "shapeError": 2.140865609789877e-15,
+      "relativeScaleError": 1.1102230246251565e-15,
+      "relativeQuantileError": 1.9984014443252818e-15,
+      "relativeEsError": 3.552713678800501e-15
+    },
+    "scale0.05": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.0018068145681194956,
+      "referenceScale": 4.253183373057408e-05,
+      "shapeError": 1.6555767173853653e-15,
+      "relativeScaleError": 8.881784197001252e-16,
+      "relativeQuantileError": 1.3322676295501878e-15,
+      "relativeEsError": 2.3314683517128287e-15
+    },
+    "scale1000000.0": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.0018068145681195238,
+      "referenceScale": 850.6366746114816,
+      "shapeError": 2.0714766707508048e-15,
+      "relativeScaleError": 8.881784197001252e-16,
+      "relativeQuantileError": 1.887379141862766e-15,
+      "relativeEsError": 3.219646771412954e-15
+    },
+    "scale1000000000000.0": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.0018068145681195305,
+      "referenceScale": 850636674.6114815,
+      "shapeError": 2.883977778811442e-16,
+      "relativeScaleError": 1.1102230246251565e-16,
+      "relativeQuantileError": 3.3306690738754696e-16,
+      "relativeEsError": 9.992007221626409e-16
+    },
+    "rounded": {
+      "n": 4096,
+      "hits": 1306,
+      "peaks": 1306,
+      "status": "DESCRIPTIVE",
+      "referenceShape": -0.0034378866200046004,
+      "referenceScale": 0.0008526863265740235,
+      "shapeError": 2.8145888397723695e-16,
+      "relativeScaleError": 2.220446049250313e-16,
+      "relativeQuantileError": 0.0,
+      "relativeEsError": 1.1102230246251565e-15
+    },
+    "offSupport": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "OUTSIDE_EMPIRICAL_SUPPORT",
+      "referenceShape": -0.0018068145681194834,
+      "referenceScale": 0.0008506366746114815,
+      "shapeError": 9.968154773831728e-16,
+      "relativeScaleError": 6.661338147750939e-16
+    },
+    "declustered": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 910,
+      "status": "UNSTABLE",
+      "referenceShape": -0.15813901685836249,
+      "referenceScale": 0.0011844513919240759,
+      "shapeError": 4.718447854656915e-16,
+      "relativeScaleError": 3.3306690738754696e-16
+    },
+    "badTick": {
+      "n": 4096,
+      "hits": 1307,
+      "peaks": 1307,
+      "status": "UNSTABLE",
+      "referenceShape": 0.9890006661807446,
+      "referenceScale": 0.00043010978730655873,
+      "shapeError": 1.1102230246251565e-16,
+      "relativeScaleError": 6.661338147750939e-16
+    },
+    "sparse": {
+      "n": 108,
+      "hits": 3,
+      "peaks": 3,
+      "status": "INSUFFICIENT_OR_TIED"
+    },
+    "gpd0.18": {
+      "n": 4096,
+      "hits": 1425,
+      "peaks": 1425,
+      "status": "DESCRIPTIVE",
+      "referenceShape": 0.1882235474984863,
+      "referenceScale": 0.0010386157922095455,
+      "shapeError": 2.7755575615628914e-16,
+      "relativeScaleError": 4.440892098500626e-16,
+      "relativeQuantileError": 3.3306690738754696e-16,
+      "relativeEsError": 4.890532423473815e-13
+    },
+    "gpd0.4": {
+      "n": 4096,
+      "hits": 1547,
+      "peaks": 1547,
+      "status": "DESCRIPTIVE",
+      "referenceShape": 0.3728219120062161,
+      "referenceScale": 0.0012450905628173983,
+      "shapeError": 2.7755575615628914e-16,
+      "relativeScaleError": 2.220446049250313e-16,
+      "relativeQuantileError": 6.661338147750939e-16,
+      "relativeEsError": 1.5913936834976994e-12
+    },
+    "original": {
+      "n": 256,
+      "hits": 12,
+      "peaks": 12,
+      "status": "INSUFFICIENT_OR_TIED"
+    },
+    "plateau": {
+      "n": 130,
+      "hits": 130,
+      "peaks": 130,
+      "status": "UNSTABLE",
+      "referenceShape": 0.4157894736842104,
+      "referenceScale": 0.0003145748987854252,
+      "shapeError": 5.551115123125783e-16,
+      "relativeScaleError": 5.551115123125783e-16
+    },
+    "endpoint": {
+      "n": 128,
+      "hits": 12,
+      "peaks": 12,
+      "status": "INVALID_SUPPORT",
+      "referenceShape": -11.000000000000004,
+      "referenceScale": 0.13000000000000003
+    },
+    "deletion": {
+      "n": 128,
+      "hits": 12,
+      "peaks": 12,
+      "status": "UNSTABLE",
+      "referenceShape": 0.75,
+      "referenceScale": 0.0125,
+      "shapeError": 2.220446049250313e-16,
+      "relativeScaleError": 2.220446049250313e-16
+    }
+  }
+}

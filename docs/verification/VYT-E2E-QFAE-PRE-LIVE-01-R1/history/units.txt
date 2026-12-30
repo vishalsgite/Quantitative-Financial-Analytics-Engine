@@ -1,0 +1,18 @@
+COMMAND i=0 digest=aa3c1a9fd89c5f819e9729e9c3cd15fb56ad7dd7d2221c25196611900c15bd93 known=2026-12-04T04:50:00Z predecessor=null
+COMMAND i=1 digest=d066766d04b31a30cbeda651936eb106144071a16a8dfada95a9a52624a16746 known=2026-12-04T04:50:01Z predecessor=aa3c1a9fd89c5f819e9729e9c3cd15fb56ad7dd7d2221c25196611900c15bd93
+COMMAND i=2 digest=ffb92f745bf3501fd467fc40338a8af2efdc8baa6a64b698a6d43f0d7c3d1cc0 known=2026-12-04T04:50:02Z predecessor=d066766d04b31a30cbeda651936eb106144071a16a8dfada95a9a52624a16746
+COMMAND i=3 digest=2e404d8b922328c0a177ad2cb50c8d3d7589df704913988ff063256e60d99786 known=2026-12-04T04:50:03Z predecessor=ffb92f745bf3501fd467fc40338a8af2efdc8baa6a64b698a6d43f0d7c3d1cc0
+COMMAND i=4 digest=e4b88a0f2704faa1faa73ede3da078b3b7cc85c1f2f23d1bd0ec9842ff13ec10 known=2026-12-04T04:50:04Z predecessor=2e404d8b922328c0a177ad2cb50c8d3d7589df704913988ff063256e60d99786
+PIN canonical=00000000-0000-002a-0000-000000000002 record=00000000-0000-002a-0000-000000002ee4 snapshot=00000000-0000-002a-0000-00000000012c market=2026-12-04T03:50:00Z archive=90f9f8286878e13de1c7079b63598c0aeeb8748835810cb3775a40e779436168 series=00000000-0000-002a-0000-000000000064 bucketEnd=2026-12-01T03:50:00Z
+OBS i=0 mark="56d7b5d4-efca-8617-a9a0-ba22d2b18785" known="2026-12-04T04:50:00Z" raw=100 multiplier=null contracts=null units=null rawVolume=530 volumeUnits=34450
+OBS i=0 mark="56d7b5d4-efca-8617-a9a0-ba22d2b18785" known="2026-12-04T04:50:00Z" raw=100 multiplier=null contracts=null units=null rawVolume=530 volumeUnits=34450
+RECONCILED i=0 offset=0 result=4457dde8fa70c73ba666c78a26d7fe946b5e7c480c96d68a19694582b5dc7075
+OBS i=1 mark="56d7b5d4-efca-8617-a9a0-ba22d2b18785" known="2026-12-04T04:50:01Z" raw=100 multiplier=65 contracts=100 units=6500 rawVolume=530 volumeUnits=34450
+RECONCILED i=1 offset=2 result=5bdf6b2941254e45a6a8a6f6ac7b722e88f83df188c0bba233b9b12977a8b61f
+OBS i=2 mark="56d7b5d4-efca-8617-a9a0-ba22d2b18785" known="2026-12-04T04:50:02Z" raw=100 multiplier=null contracts=null units=null rawVolume=530 volumeUnits=34450
+RECONCILED i=2 offset=4 result=d4dfd083e81f5618897320c60da52d2ca6c82df2ce537c36a3e2ba66465b8143
+OBS i=3 mark="56d7b5d4-efca-8617-a9a0-ba22d2b18785" known="2026-12-04T04:50:03Z" raw=100 multiplier=65 contracts=100 units=6500 rawVolume=530 volumeUnits=34450
+RECONCILED i=3 offset=6 result=f02741bc2a7b74216dc026574ebe3a6f05a29b401b67b272ea3a2790bbf82089
+OBS i=4 WITHDRAWN
+RECONCILED i=4 offset=8 result=fbf676d3b08929301ddee680584860a31344328ada3c8086b93832480b85aebd
+SUCCESS input=6 captures=5 sql=5 kafka=5 oldParentUnchanged=true oldV2Unchanged=true pending=0

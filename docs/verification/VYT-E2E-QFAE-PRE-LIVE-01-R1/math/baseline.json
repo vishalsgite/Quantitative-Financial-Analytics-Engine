@@ -1,0 +1,138 @@
+{
+  "R1": [
+    [
+      {
+        "status": "DESCRIPTIVE",
+        "threshold": 0.01,
+        "exceedances": 42,
+        "peaks": 42,
+        "frequency": 0.328125,
+        "shape": -2882303761517117.0,
+        "scale": 57646075230342.39,
+        "higherShape": -2882303761517117.5,
+        "leaveMaxOut": -2882303761517117.0,
+        "shapeLow": -2882303761517117.0,
+        "shapeHigh": -2882303761517117.0,
+        "quantile": 0.03000000000000002,
+        "es": 0.03000000000000002
+      }
+    ]
+  ],
+  "Q12": [
+    [
+      {
+        "status": "DESCRIPTIVE",
+        "threshold": 0.002,
+        "exceedances": 12,
+        "peaks": 12,
+        "frequency": 0.046875,
+        "shape": -4611686018427387.0,
+        "scale": 4611686018427.389,
+        "higherShape": -4611686018427387.0,
+        "leaveMaxOut": -4611686018427387.0,
+        "shapeLow": -4611686018427387.0,
+        "shapeHigh": -4611686018427387.0,
+        "quantile": 0.0030000000000000005,
+        "es": 0.0030000000000000005
+      }
+    ]
+  ],
+  "PATH": [
+    [
+      {
+        "status": "DESCRIPTIVE",
+        "threshold": 0.002,
+        "exceedances": 28,
+        "peaks": 28,
+        "frequency": 0.109375,
+        "shape": -5042918013366702.0,
+        "scale": 2757236939800.4365,
+        "higherShape": -5042918013366702.0,
+        "leaveMaxOut": -5042918013366702.0,
+        "shapeLow": -5042918013366702.0,
+        "shapeHigh": -5042918013366702.0,
+        "quantile": 0.0025467542665758465,
+        "es": 0.0025467542665758465
+      },
+      {
+        "status": "DESCRIPTIVE",
+        "threshold": 0.002,
+        "exceedances": 28,
+        "peaks": 28,
+        "frequency": 0.109375,
+        "shape": -5042918013366702.0,
+        "scale": 2757236939800.4365,
+        "higherShape": -5042918013366702.0,
+        "leaveMaxOut": -5042918013366702.0,
+        "shapeLow": -5042918013366702.0,
+        "shapeHigh": -5042918013366702.0,
+        "quantile": 0.0025467542665758465,
+        "es": 0.0025467542665758465
+      }
+    ]
+  ],
+  "valid": [
+    [
+      "FITTED"
+    ]
+  ],
+  "missingLast": [
+    [
+      "NullPointerException",
+      "Cannot invoke \"java.time.Instant.isAfter(java.time.Instant)\" because \"s.expiry\" is null"
+    ]
+  ],
+  "missingFirst": [
+    [
+      "NullPointerException",
+      "Cannot read field \"seconds\" because \"otherInstant\" is null"
+    ]
+  ],
+  "raw": [
+    [
+      "FITTED"
+    ]
+  ],
+  "law": [
+    [
+      "FITTED_FINITE_SUPPORT"
+    ]
+  ],
+  "local": [
+    [
+      "INTERIOR_ONLY"
+    ]
+  ],
+  "candle": [
+    [
+      {
+        "version": "ohlc-action-v1",
+        "body": 2.0,
+        "upperShadow": 3.0,
+        "lowerShadow": 2.0,
+        "range": 7.0,
+        "bodyFraction": 0.2857142857142857,
+        "closeLocation": 0.14285714285714285,
+        "openReturn": 0.02,
+        "change": null,
+        "fractionalChange": null,
+        "logReturn": null,
+        "trueRange": null
+      },
+      {
+        "version": "ohlc-action-v1",
+        "body": 0.0,
+        "upperShadow": 0.0,
+        "lowerShadow": 0.0,
+        "range": 0.0,
+        "bodyFraction": null,
+        "closeLocation": null,
+        "openReturn": 0.0,
+        "change": null,
+        "fractionalChange": null,
+        "logReturn": null,
+        "trueRange": null
+      }
+    ]
+  ]
+}

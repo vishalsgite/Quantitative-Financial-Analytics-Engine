@@ -1,0 +1,101 @@
+upgrade
+CHILD initial status=0 elapsedMs=7510
+TIMING source K0 n=50 headMedianUs=3292 p95us=4338 threadBytesPerOp=342484
+CHILD beforeCommit status=81 elapsedMs=3220
+HEAD 2026-12-04T04:50:01Z both=WITHHELD
+HEAD 2026-12-04T04:50:00Z both=0
+CHILD afterCommit status=82 elapsedMs=2417
+HEAD 2026-12-04T04:50:01Z both=WITHHELD
+CHILD publish status=0 elapsedMs=5525
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+UPGRADE unchangedExceptState=[history_attempt=5, history_capture=5, history_checkpoint=52, history_projection=2, history_result=2]
+HEAD 2026-12-04T04:50:01Z both=1
+HEAD 2026-12-04T04:50:01.000001Z both=1
+HEAD 2026-12-04T04:50:02Z both=WITHHELD
+RECEIPT revision=0 offset=0 v2Count=0 duplicateAck=true
+RECEIPT revision=1 offset=2 v2Count=0 duplicateAck=true
+CHILD stranded status=0 elapsedMs=4987
+CHILD beforeProjection status=83 elapsedMs=5328
+HEAD 2026-12-04T04:50:02Z both=WITHHELD
+CHILD recover status=0 elapsedMs=10751
+HEAD 2026-12-04T04:50:02Z both=4
+RECEIPT revision=4 offset=4 v2Count=0 duplicateAck=true
+CHILD afterProjection status=84 elapsedMs=5246
+HEAD 2026-12-04T04:50:03Z both=5
+RECEIPT revision=5 offset=6 v2Count=0 duplicateAck=true
+CHILD last status=0 elapsedMs=11688
+HEAD 2026-12-04T04:50:04Z both=6
+RECEIPT revision=6 offset=8 v2Count=0 duplicateAck=true
+HEAD 2026-12-04T04:50:03Z both=5
+HEAD 2026-12-04T04:50:01Z both=1
+RECONCILED physical=5 sql=5 result=5 ack=5 end=10
+RETENTION quarantined=true immutableCaptures=7
+TIMING final K0 n=50 headMedianUs=2951 p95us=3316 threadBytesPerOp=340976
+SUCCESS upgrade
+
+fresh
+CHILD initial status=0 elapsedMs=9103
+TIMING source K0 n=50 headMedianUs=3004 p95us=4280 threadBytesPerOp=342485
+CHILD beforeCommit status=81 elapsedMs=3215
+HEAD 2026-12-04T04:50:01Z both=WITHHELD
+HEAD 2026-12-04T04:50:00Z both=0
+CHILD afterCommit status=82 elapsedMs=2918
+HEAD 2026-12-04T04:50:01Z both=WITHHELD
+CHILD publish status=0 elapsedMs=5744
+HEAD 2026-12-04T04:50:01.000001Z both=1
+HEAD 2026-12-04T04:50:01Z both=1
+HEAD 2026-12-04T04:50:01.000001Z both=1
+HEAD 2026-12-04T04:50:02Z both=WITHHELD
+RECEIPT revision=0 offset=0 v2Count=0 duplicateAck=true
+RECEIPT revision=1 offset=2 v2Count=0 duplicateAck=true
+CHILD stranded status=0 elapsedMs=4835
+CHILD beforeProjection status=83 elapsedMs=5683
+HEAD 2026-12-04T04:50:02Z both=WITHHELD
+CHILD recover status=0 elapsedMs=10757
+HEAD 2026-12-04T04:50:02Z both=4
+RECEIPT revision=4 offset=4 v2Count=0 duplicateAck=true
+CHILD afterProjection status=84 elapsedMs=5854
+HEAD 2026-12-04T04:50:03Z both=5
+RECEIPT revision=5 offset=6 v2Count=0 duplicateAck=true
+CHILD last status=0 elapsedMs=12275
+HEAD 2026-12-04T04:50:04Z both=6
+RECEIPT revision=6 offset=8 v2Count=0 duplicateAck=true
+HEAD 2026-12-04T04:50:03Z both=5
+HEAD 2026-12-04T04:50:01Z both=1
+RECONCILED physical=5 sql=5 result=5 ack=5 end=10
+RETENTION quarantined=true immutableCaptures=7
+TIMING final K0 n=50 headMedianUs=3087 p95us=3452 threadBytesPerOp=340976
+SUCCESS fresh
+
+Concurrent readers
+READERS preFinalization
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+READERS uncommittedWinner
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+HEAD 2026-12-04T04:50:01Z both=0
+READERS beforeProjection
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+READERS uncommittedProjection
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+HEAD 2026-12-04T04:50:01.000001Z both=WITHHELD
+READERS projected
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=2
+HEAD 2026-12-04T04:50:01.000001Z both=2
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:00Z both=0
+HEAD 2026-12-04T04:50:01.000001Z both=2
+HEAD 2026-12-04T04:50:01.000001Z both=2
+SUCCESS reverseWinner=2 pendingHeads=8 visibleHeads=4 staleArrival=WRONG_PREDECESSOR

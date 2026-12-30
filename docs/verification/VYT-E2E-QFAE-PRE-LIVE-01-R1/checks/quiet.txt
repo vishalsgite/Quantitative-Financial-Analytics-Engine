@@ -1,0 +1,40 @@
+0 R1 normal=PREFERRED late=PREFERRED fit=FITTED ES=0.005758754490897033
+0 R1 select n=4000 ops_s=13261.83 p50_ms=0.0592 p95_ms=0.1534 max_ms=3.9040 cpu_ms_op=0.0781 bytes_op=27730
+0 R1 late n=4000 ops_s=9696.10 p50_ms=0.0895 p95_ms=0.2213 max_ms=4.3862 cpu_ms_op=0.0859 bytes_op=32323
+0 R1 grid n=100 ops_s=223.41 p50_ms=4.4006 p95_ms=6.7713 max_ms=9.2362 cpu_ms_op=4.3750 bytes_op=1789763
+0 R1 tail n=100 ops_s=200.80 p50_ms=3.7253 p95_ms=9.3129 max_ms=10.8075 cpu_ms_op=5.0000 bytes_op=31181
+0 R1 serialize n=30 ops_s=26.88 p50_ms=34.8185 p95_ms=57.0331 max_ms=70.3380 cpu_ms_op=35.4167 bytes_op=31910302
+0 R1 reconstruct n=16 ops_s=4.51 p50_ms=209.5351 p95_ms=305.0832 max_ms=305.0832 cpu_ms_op=196.2891 bytes_op=122493765
+0 R1 retained_retry n=25 ops_s=186.25 p50_ms=5.2112 p95_ms=6.2079 max_ms=8.3193 cpu_ms_op=1.2500 bytes_op=3440
+0 R1 asOf n=20 ops_s=13.81 p50_ms=70.8954 p95_ms=87.2462 max_ms=94.8142 cpu_ms_op=14.0625 bytes_op=6273077
+0 R1 bytes=6270712 hash=4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa conflicts=10 exact=2 projections=1 retryReceipts=30 results=1
+1 R1 normal=PREFERRED late=CLOCK_REGRESSION fit=FITTED ES=0.005758754490897025
+1 R1 select n=4000 ops_s=5976.36 p50_ms=0.1197 p95_ms=0.3661 max_ms=9.1721 cpu_ms_op=0.1445 bytes_op=27703
+1 R1 late n=4000 ops_s=6965.42 p50_ms=0.1035 p95_ms=0.3002 max_ms=10.7426 cpu_ms_op=0.1172 bytes_op=27546
+1 R1 grid n=100 ops_s=201.46 p50_ms=4.8765 p95_ms=7.5821 max_ms=9.3220 cpu_ms_op=4.3750 bytes_op=1792992
+1 R1 tail n=100 ops_s=146.94 p50_ms=5.5416 p95_ms=11.8580 max_ms=13.9978 cpu_ms_op=6.0938 bytes_op=30742
+1 R1 serialize n=30 ops_s=12.36 p50_ms=71.2228 p95_ms=127.2862 max_ms=132.9087 cpu_ms_op=69.2708 bytes_op=32710374
+1 R1 reconstruct n=16 ops_s=4.49 p50_ms=221.8121 p95_ms=282.4897 max_ms=282.4897 cpu_ms_op=205.0781 bytes_op=122389659
+1 R1 retained_retry n=25 ops_s=191.19 p50_ms=5.0868 p95_ms=5.9516 max_ms=8.5358 cpu_ms_op=1.2500 bytes_op=3440
+1 R1 asOf n=20 ops_s=9.52 p50_ms=96.6202 p95_ms=150.5138 max_ms=152.2516 cpu_ms_op=12.5000 bytes_op=6273123
+1 R1 bytes=6270712 hash=4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa conflicts=10 exact=2 projections=1 retryReceipts=30 results=1
+2 R1 normal=PREFERRED late=CLOCK_REGRESSION fit=FITTED ES=0.005758754490897025
+2 R1 select n=4000 ops_s=7070.12 p50_ms=0.1120 p95_ms=0.2936 max_ms=6.4704 cpu_ms_op=0.1133 bytes_op=27708
+2 R1 late n=4000 ops_s=7925.41 p50_ms=0.0998 p95_ms=0.2686 max_ms=4.5557 cpu_ms_op=0.1094 bytes_op=27467
+2 R1 grid n=100 ops_s=167.71 p50_ms=4.9822 p95_ms=11.9839 max_ms=19.9659 cpu_ms_op=5.3125 bytes_op=1796707
+2 R1 tail n=100 ops_s=148.57 p50_ms=5.8021 p95_ms=11.2636 max_ms=14.0154 cpu_ms_op=6.2500 bytes_op=30878
+2 R1 serialize n=30 ops_s=20.83 p50_ms=45.7791 p95_ms=72.8044 max_ms=83.3777 cpu_ms_op=45.8333 bytes_op=31909652
+2 R1 reconstruct n=16 ops_s=4.63 p50_ms=218.3392 p95_ms=299.7638 max_ms=299.7638 cpu_ms_op=189.4531 bytes_op=120511748
+2 R1 retained_retry n=25 ops_s=239.22 p50_ms=3.9992 p95_ms=5.7433 max_ms=5.8159 cpu_ms_op=1.2500 bytes_op=3440
+2 R1 asOf n=20 ops_s=17.78 p50_ms=55.3459 p95_ms=63.7754 max_ms=64.8277 cpu_ms_op=11.7188 bytes_op=6273126
+2 R1 bytes=6270712 hash=4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa conflicts=10 exact=2 projections=1 retryReceipts=30 results=1
+3 R1 normal=PREFERRED late=PREFERRED fit=FITTED ES=0.005758754490897033
+3 R1 select n=4000 ops_s=12264.34 p50_ms=0.0676 p95_ms=0.1653 max_ms=3.3817 cpu_ms_op=0.0820 bytes_op=27730
+3 R1 late n=4000 ops_s=14424.91 p50_ms=0.0523 p95_ms=0.1491 max_ms=3.4043 cpu_ms_op=0.0664 bytes_op=31863
+3 R1 grid n=100 ops_s=303.96 p50_ms=3.1014 p95_ms=5.8360 max_ms=7.1624 cpu_ms_op=3.1250 bytes_op=1802972
+3 R1 tail n=100 ops_s=248.57 p50_ms=3.7535 p95_ms=6.3137 max_ms=8.4482 cpu_ms_op=3.9063 bytes_op=32879
+3 R1 serialize n=30 ops_s=20.63 p50_ms=46.2199 p95_ms=71.1740 max_ms=71.1763 cpu_ms_op=45.8333 bytes_op=31908986
+3 R1 reconstruct n=16 ops_s=4.51 p50_ms=222.6946 p95_ms=277.1947 max_ms=277.1947 cpu_ms_op=205.0781 bytes_op=122797753
+3 R1 retained_retry n=25 ops_s=182.10 p50_ms=5.3542 p95_ms=6.0081 max_ms=6.8327 cpu_ms_op=1.2500 bytes_op=3440
+3 R1 asOf n=20 ops_s=10.13 p50_ms=82.4938 p95_ms=159.4921 max_ms=178.6312 cpu_ms_op=13.2813 bytes_op=6273077
+3 R1 bytes=6270712 hash=4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa conflicts=10 exact=2 projections=1 retryReceipts=30 results=1

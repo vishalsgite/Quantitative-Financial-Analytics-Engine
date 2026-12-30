@@ -1,0 +1,14 @@
+RESTART phase=migrate code=86 elapsedMs=3484
+RESTART phase=retained code=0 elapsedMs=1279
+PENDING originals=3 notices=1 sourceOffsets=0,1 impacted=2 independentReviews=0 unchangedRows=true oldestMs=6543
+RESTART phase=cold code=0 elapsedMs=2718
+WIRE offset=0 id=f62adafa-07c8-88f6-a38a-5b3072c85727 target=2289d887-33d4-4f20-9ff6-c33df48b8680 status="RECALCULATED" known="2026-12-30T15:22:07.700327Z" available="2026-12-30T20:52:08.798886+05:30"
+WIRE offset=1 id=556522ba-20a8-8ebd-82a6-52da15666ee3 target=b0de4d15-27a5-4106-82d6-639408003d3f status="RECALCULATED" known="2026-12-30T15:22:07.821766Z" available="2026-12-30T20:52:08.868019+05:30"
+WIRE offset=2 id=537ffff2-84ec-8ac6-b0d3-c4f54e456055 target=376dc265-3aed-4ddb-97cb-352d8a06158e status="RECALCULATED" known="2026-12-30T15:22:07.911894Z" available="2026-12-30T20:52:08.925882+05:30"
+WIRE offset=3 id=22fc118f-5f2a-8437-b8b3-101750fcfc48 target=376dc265-3aed-4ddb-97cb-352d8a06158e status="WITHHELD" known="2026-12-30T15:22:09.752312Z" available="2026-12-30T20:52:18.837816+05:30"
+WIRE offset=4 id=56d64ac9-ae75-859f-ac07-bff71275e80f target=b0de4d15-27a5-4106-82d6-639408003d3f status="WITHHELD" known="2026-12-30T15:22:09.752312Z" available="2026-12-30T20:52:18.896653+05:30"
+WIRE offset=5 id=8e8955ee-9841-858e-bb8d-7d3543dfeeda target=b0de4d15-27a5-4106-82d6-639408003d3f status="RECALCULATED" known="2026-12-30T15:22:19.725833Z" available="2026-12-30T20:52:20.019882+05:30"
+WIRE offset=6 id=db85fc37-b4ab-80bb-9d1e-a8377e7c4d57 target=376dc265-3aed-4ddb-97cb-352d8a06158e status="RECALCULATED" known="2026-12-30T15:22:20.678837Z" available="2026-12-30T20:52:21.357603+05:30"
+WIRE offset=7 id=e695bc60-8e3d-8a1b-b1da-c4d1fc2c8fc3 target=376dc265-3aed-4ddb-97cb-352d8a06158e status="WITHDRAWN" known="2026-12-30T15:22:20.950758Z" available="2026-12-30T20:52:22.156185+05:30"
+WIRE offset=8 id=dcff04d7-deba-8098-ad1b-beea4f3d8438 target=b0de4d15-27a5-4106-82d6-639408003d3f status="WITHDRAWN" known="2026-12-30T15:22:20.950758Z" available="2026-12-30T20:52:22.211547+05:30"
+FINAL boundary=2026-12-30T15:22:20.957185800Z A=2289d887-33d4-4f20-9ff6-c33df48b8680 B=b0de4d15-27a5-4106-82d6-639408003d3f C=376dc265-3aed-4ddb-97cb-352d8a06158e sources=3 notices=2 reviews=2 wires=9 pending=0 live=0 B2.close=105 B2.volume=5015 B2.oi=7

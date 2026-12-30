@@ -1,0 +1,248 @@
+R1 isolated field, event and correction fixtures
+FIELD dhan CHAIN RAW IV=20 vega=100 convention=VENDOR_REFERENCE REFERENCE_ONLY
+FIELD dhan CHAIN POINT IV=20 vega=1 convention=VENDOR_REFERENCE REFERENCE_ONLY
+FIELD dhan CHAIN NULL IV=null vega=null convention=null REFERENCE_ONLY
+FIELD dhan CHAIN MISSING IV=null vega=null convention=null REFERENCE_ONLY
+FIELD OK Dhan vendor
+FIELD ABSENCE lastPrice PRICE omitted retainedK=false retainedD=false
+FIELD ABSENCE lastPrice PRICE null retainedK=false retainedD=false
+FIELD ABSENCE lastTradedQuantity LAST_QUANTITY omitted retainedK=false retainedD=false
+FIELD ABSENCE lastTradedQuantity LAST_QUANTITY null retainedK=false retainedD=false
+FIELD ABSENCE totalVolume VOLUME omitted retainedK=false retainedD=false
+FIELD ABSENCE totalVolume VOLUME null retainedK=false retainedD=false
+FIELD ABSENCE openInterest OI omitted retainedK=false retainedD=false
+FIELD ABSENCE openInterest OI null retainedK=false retainedD=false
+FIELD ABSENCE oiDayHigh OI_HIGH omitted retainedK=false retainedD=false
+FIELD ABSENCE oiDayHigh OI_HIGH null retainedK=false retainedD=false
+FIELD ABSENCE oiDayLow OI_LOW omitted retainedK=false retainedD=false
+FIELD ABSENCE oiDayLow OI_LOW null retainedK=false retainedD=false
+FIELD ABSENCE averagePrice AVERAGE omitted retainedK=false retainedD=false
+FIELD ABSENCE averagePrice AVERAGE null retainedK=false retainedD=false
+FIELD ABSENCE marketDepth BIDS omitted retainedK=false retainedD=false
+FIELD ABSENCE marketDepth BIDS null retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/dayOpen OPEN omitted retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/dayOpen OPEN null retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/dayLow LOW omitted retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/dayLow LOW null retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/dayHigh HIGH omitted retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/dayHigh HIGH null retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/close DAY_CLOSE omitted retainedK=false retainedD=false
+FIELD ABSENCE wireObservation/fields/close DAY_CLOSE null retainedK=false retainedD=false
+FIELD ABSENCE lastTradedTimestamp lastTrade omitted retainedK=false retainedD=false
+FIELD ABSENCE lastTradedTimestamp lastTrade null retainedK=false retainedD=false
+FIELD ABSENCE exchangeTimestamp exchange omitted retainedK=false retainedD=false
+FIELD ABSENCE exchangeTimestamp exchange null retainedK=false retainedD=false
+FIELD LTP-only Kite fallback has no exchange facts. Dhan partial price only 100.05 OI only 520
+FIELD OK absent
+FIELD KITE values={AVERAGE=99.80, BUY_TOTAL=600, CLOSE=99.95, HIGH=108.00, LAST_QUANTITY=65, LOW=94.00, OI=500, OI_HIGH=550, OI_LOW=450, OPEN=99.00, PRICE=100.05, SELL_TOTAL=650, TRADE=100.05, VOLUME=10000} trade=2026-12-01T04:30:00Z ingress=2026-12-01T04:30:00.250Z referenceClose=99.95
+FIELD KITE SYNTH OI INITIAL 500 change=null
+FIELD KITE SYNTH VOLUME INITIAL 10000 change=null
+FIELD KITE SYNTH OI CONTINUOUS 510 change=10
+FIELD KITE SYNTH VOLUME CONTINUOUS 10065 change=65
+FIELD KITE SYNTH OI CONTINUOUS 0 change=-510
+FIELD KITE SYNTH VOLUME CONTINUOUS 10065 change=0
+FIELD KITE SYNTH sequence=0 bidAt=2026-12-01T04:30:00Z askAt=2026-12-01T04:30:00Z mid=100.075 status=OBSERVED_SNAPSHOT OFI=null tradeUpdates=null orderImbalance=0.16666666666666666
+FIELD KITE SYNTH sequence=1 bidAt=2026-12-01T04:30:00.100Z askAt=2026-12-01T04:30:00Z mid=100.1 status=OBSERVED_SNAPSHOT OFI=100.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD KITE SYNTH sequence=2 bidAt=2026-12-01T04:30:00.100Z askAt=2026-12-01T04:30:00.200Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=200.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD KITE SYNTH sequence=3 bidAt=2026-12-01T04:30:00.300Z askAt=2026-12-01T04:30:00.200Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=40.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD KITE SYNTH sequence=4 bidAt=2026-12-01T04:30:00.300Z askAt=2026-12-01T04:30:00.400Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=35.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD KITE SYNTH sequence=5 bidAt=2026-12-01T04:30:00.500Z askAt=2026-12-01T04:30:00.400Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=0.0 tradeUpdates=0 orderImbalance=0.09090909090909091
+FIELD KITE SYNTH sequence=6 bidAt=2026-12-01T04:30:00.600Z askAt=2026-12-01T04:30:00.400Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=0.0 tradeUpdates=0 orderImbalance=0.09090909090909091
+FIELD KITE SYNTH sequence=7 bidAt=2026-12-01T04:30:00.600Z askAt=2026-12-01T04:30:01Z mid=null status=EMPTY_SIDE OFI=null tradeUpdates=null orderImbalance=null
+FIELD KITE SYNTH 65-unit print twice -> 1 logical CVD=65 turnover=6506.50
+FIELD OK KITE fields
+FIELD KITE rebuilt REVERSED [100, 105, 98, 102] null
+FIELD KITE rebuilt MISSING [null, null, null, null] MISSING_SLOT
+FIELD KITE rebuilt ZERO [null, null, null, null] NON_POSITIVE_OR_NON_FINITE
+FIELD KITE null low rejected
+FIELD KITE rebuilt WIRE_NULL [null, null, null, null] MISSING_SLOT
+FIELD KITE duplicate DUPLICATE_ARCHIVE_ID
+FIELD OK KITE bars
+FIELD dhan prior close=99.95 current price=null prior OI=460. Native FULL exchange=null trade=2026-12-01T04:30:00Z receipt=2026-12-01T04:30:00.250Z reference only
+FIELD DHAN values={AVERAGE=99.8, BUY_TOTAL=600, HIGH=108.0, LAST_QUANTITY=65, LOW=94.0, OI=500, OI_HIGH=550, OI_LOW=450, OPEN=99.0, PRICE=100.05, SELL_TOTAL=650, VOLUME=10000} trade=2026-12-01T04:30:00Z ingress=2026-12-01T04:30:00.250Z referenceClose=99.95
+FIELD DHAN SYNTH OI INITIAL 500 change=null
+FIELD DHAN SYNTH VOLUME INITIAL 10000 change=null
+FIELD DHAN SYNTH OI CONTINUOUS 510 change=10
+FIELD DHAN SYNTH VOLUME CONTINUOUS 10065 change=65
+FIELD DHAN SYNTH OI CONTINUOUS 0 change=-510
+FIELD DHAN SYNTH VOLUME CONTINUOUS 10065 change=0
+FIELD DHAN SYNTH sequence=0 bidAt=2026-12-01T04:30:00Z askAt=2026-12-01T04:30:00Z mid=100.075 status=OBSERVED_SNAPSHOT OFI=null tradeUpdates=null orderImbalance=0.16666666666666666
+FIELD DHAN SYNTH sequence=1 bidAt=2026-12-01T04:30:00.100Z askAt=2026-12-01T04:30:00Z mid=100.1 status=OBSERVED_SNAPSHOT OFI=100.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD DHAN SYNTH sequence=2 bidAt=2026-12-01T04:30:00.100Z askAt=2026-12-01T04:30:00.200Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=200.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD DHAN SYNTH sequence=3 bidAt=2026-12-01T04:30:00.300Z askAt=2026-12-01T04:30:00.200Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=40.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD DHAN SYNTH sequence=4 bidAt=2026-12-01T04:30:00.300Z askAt=2026-12-01T04:30:00.400Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=35.0 tradeUpdates=0 orderImbalance=0.16666666666666666
+FIELD DHAN SYNTH sequence=5 bidAt=2026-12-01T04:30:00.500Z askAt=2026-12-01T04:30:00.400Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=0.0 tradeUpdates=0 orderImbalance=0.09090909090909091
+FIELD DHAN SYNTH sequence=6 bidAt=2026-12-01T04:30:00.600Z askAt=2026-12-01T04:30:00.400Z mid=100.15 status=OBSERVED_SNAPSHOT OFI=0.0 tradeUpdates=0 orderImbalance=0.09090909090909091
+FIELD DHAN SYNTH sequence=7 bidAt=2026-12-01T04:30:00.600Z askAt=2026-12-01T04:30:01Z mid=null status=EMPTY_SIDE OFI=null tradeUpdates=null orderImbalance=null
+FIELD DHAN SYNTH 65-unit print twice -> 1 logical CVD=65 turnover=6506.5
+FIELD OK DHAN fields
+FIELD DHAN rebuilt REVERSED [100, 105, 98, 102] null
+FIELD DHAN rebuilt MISSING [null, null, null, null] MISSING_SLOT
+FIELD DHAN rebuilt ZERO [null, null, null, null] NON_POSITIVE_OR_NON_FINITE
+FIELD DHAN null low rejected
+FIELD DHAN rebuilt WIRE_NULL [null, null, null, null] MISSING_SLOT
+FIELD DHAN duplicate DUPLICATE_ARCHIVE_ID
+FIELD OK DHAN bars
+FIELD settlement provider-independent PROVISIONAL FINAL_PUBLICATION_REQUIRED/l1 realized=null declaration=2026-12-04T03:50:00Z known=2026-12-04T04:50:00Z
+FIELD settlement provider-independent PUBLISHED SETTLED realized=650.0 declaration=2026-12-04T03:50:02Z known=2026-12-04T04:50:00Z
+FIELD settlement provider-independent CORRECTED SETTLED realized=715.0 declaration=2026-12-04T03:50:03Z known=2026-12-04T04:50:00Z
+FIELD settlement provider-independent LATE FINAL_PUBLICATION_REQUIRED/l1 realized=null declaration=2026-12-04T04:50:01Z known=2026-12-04T04:50:00Z
+FIELD OK settlement
+EDGE SYNTHETIC SESSIONS n=1 gap=false frame=ONE_MINUTE status=COMPLETE RV=2.0793793435643128E-8
+EDGE SYNTHETIC SESSIONS n=1 gap=true frame=ONE_MINUTE status=MISSING_COVERAGE RV=null
+EDGE SYNTHETIC SESSIONS n=5 gap=false frame=ONE_DAY status=COMPLETE RV=2.9728017014582123E-7
+EDGE SESSION_RESET intraday first bars=20 previousClose=absent OI change=absent
+EDGE SYNTHETIC SESSIONS n=5 gap=true frame=ONE_DAY status=MISSING_COVERAGE RV=null
+EDGE SYNTHETIC SESSIONS n=22 gap=false frame=ONE_DAY status=COMPLETE RV=1.3585667782647685E-6
+EDGE SESSION_RESET intraday first bars=88 previousClose=absent OI change=absent
+EDGE SYNTHETIC SESSIONS n=22 gap=true frame=ONE_DAY status=MISSING_COVERAGE RV=null
+EDGE RANK_DIAGNOSTIC_ONLY scores=14 first=HESTON_MC mae=144.75917588097258 market=2026-12-02T03:48:00Z
+EDGE REFERENCE [chains, windows, relative, positioning, liquidity, volatility, exposure, exchange, analytics, portfolio, research, technical, profile, historical_outcomes, smile, variation, alerts, order_flow, model_policy, model_estimates, conditional_density, model_scenarios, event_and_jump_study] families=[EVALUATION_ONLY, DERIVED, UNAVAILABLE, DERIVED, DERIVED, EVALUATION_ONLY, HYPOTHETICAL, REFERENCE_ONLY, EVALUATION_ONLY, HYPOTHETICAL, EVALUATION_ONLY, DERIVED, DERIVED, EVALUATION_ONLY, CALIBRATION_ONLY, DERIVED, DERIVED, DERIVED, REFERENCE_ONLY, MODEL_ESTIMATE, CONDITIONAL_RISK_NEUTRAL, HYPOTHETICAL, EVALUATION_ONLY]
+EDGE MISSING_TAIL reference changes but no tail value in v2. Before="f09d77c24c3b06c711a089478716dc432802575f27bc9dc7b817d48be2ee574a" after="f49841c26145b946a2f8cb55dd0c86acc640fd765be70198eb3ef9c8c14cb540"
+EDGE LAW laterK=2026-12-04T04:50:02Z digest="78b3069f3b42635b6cab569a26c12ff6bb93b1fb27e2aae57ebe4919b98272be" earlierK=2026-12-04T04:50:00Z replayEqual=true numeric=0 unauthorised
+EDGE PRIVATE_ACTION TRAIN rejected
+EDGE PRIVATE_ACTION REDISTRIBUTE rejected
+EDGE PRIVATE_ACTION RETAIN rejected
+EDGE PRIVATE_ACTION GARCH rejected
+EDGE PRIVATE_ACTION HAR_RV rejected
+EDGE PRIVATE_ACTION PREDICT rejected
+EDGE PRIVATE_ACTION BUY rejected
+EDGE PRIVATE_ACTION PROBABILITY rejected
+EXTRA BIDS price omitted twoSidesK=false twoSidesD=false
+EXTRA BIDS price null twoSidesK=false twoSidesD=false
+EXTRA BIDS quantity omitted twoSidesK=false twoSidesD=false
+EXTRA BIDS quantity null twoSidesK=false twoSidesD=false
+EXTRA BIDS orderCount omitted twoSidesK=false twoSidesD=false
+EXTRA BIDS orderCount null twoSidesK=false twoSidesD=false
+EXTRA ASKS price omitted twoSidesK=false twoSidesD=false
+EXTRA ASKS price null twoSidesK=false twoSidesD=false
+EXTRA ASKS quantity omitted twoSidesK=false twoSidesD=false
+EXTRA ASKS quantity null twoSidesK=false twoSidesD=false
+EXTRA ASKS orderCount omitted twoSidesK=false twoSidesD=false
+EXTRA ASKS orderCount null twoSidesK=false twoSidesD=false
+EXTRA no joint fit SKEW "NO_QUALIFIED_INPUT_OR_WINDOW"
+EXTRA no joint fit ATM_IV "NO_QUALIFIED_INPUT_OR_WINDOW"
+EXTRA no joint fit CURVATURE "NO_QUALIFIED_INPUT_OR_WINDOW"
+EXTRA no joint fit RISK_REVERSAL "NO_QUALIFIED_INPUT_OR_WINDOW"
+EXTRA no joint fit TERM_IV_SPREAD "NO_QUALIFIED_INPUT_OR_WINDOW"
+EXTRA no joint fit FORWARD_VOL "NO_QUALIFIED_INPUT_OR_WINDOW"
+EXTRACTION ORIGINAL [ATM_IV, CURVATURE, FORWARD_VOL, RISK_REVERSAL, SKEW, TERM_IV_SPREAD]
+EXTRACTION JOINT_IDENTIFICATION_FLAG_OFF []
+EXTRACTION MISSING_DEPENDENCY []
+EXTRACTION ZERO [ATM_IV, CURVATURE, FORWARD_VOL, RISK_REVERSAL, SKEW, TERM_IV_SPREAD]
+EXTRACTION NEGATIVE []
+EXTRACTION NUMERICAL_RANK_LOSS []
+SEARCH 441 qualified joint-rank-loss controls=23
+DAY AUTH REVOKE known=2026-12-01T04:50:01Z from=2026-12-01T03:49:00Z scope=Scope[provider=kite, account=acct, product=history, canonical=00000000-0000-002a-0000-00000000000c, field=HISTORY] id=00000000-0000-002a-0000-0000000021ad previous=00000000-0000-002a-0000-0000000007dd closure=null pin=75082339d98d4742ff6c6260259a8ca12dba53db5aaf2a3f16e48b0c5b65e1d5
+DAY AUTH RESTORE known=2026-12-01T04:50:03Z from=2026-12-01T03:49:00Z scope=Scope[provider=kite, account=acct, product=history, canonical=00000000-0000-002a-0000-00000000000c, field=HISTORY] id=00000000-0000-002a-0000-0000000021ae previous=00000000-0000-002a-0000-0000000021ad closure=approved-successor pin=6a9751fc6578b8005ef8d271105ed56eafd2fdb5ad8fec6ce3816a92458e973e
+DAY STEP=0 2026-12-01T04:50:00Z RECONSTRUCTED eligible=44 unique=44 missingBars=0 withheld={} target=true surface=3bcca86e41959d28a76054014a057221a2fda5090988af967c1a1c2ab813c805 status=RESEARCH_ONLY logical=66ae994f-c561-852c-bf4b-495fd25151c0 revision=f3abef52-97c7-8c38-b382-277d1d17c4ce calibrations=[FULL/44/0/ITERATION_LIMIT, STRIKE/40/4/ITERATION_LIMIT, MATURITY/22/22/INSUFFICIENT_SUPPORT] exclusions={}
+DAY 234_UNAFFECTED 8571b07d6de334da033632e17231ed3e5043cdac25e0bd0ae528d1ef2355d268 targeted=2f580096-2dcd-8d1f-814c-37cf6518c420 null
+DAY FAR bars=5 barsHash=bd21fefa4596f85f8fa3321d78788b760321a3adc5f47f89883f0467765b5bdb 22ObservationEconomics=2cc249c81031ac810f021b392d3ca1e1e3a81ffa6df4a2c4a63021eca7ecd691
+DAY revokeDuringFit=true fittingAfterPublication=true
+DAY concurrent exit=java.lang.IllegalArgumentException: HISTORY_QUARANTINED reason=java.lang.IllegalArgumentException: JOURNAL_SUPERSEDED
+DAY K oldRead=valid K+1 invalidRead=JOURNAL_SUPERSEDED pendingAsOf=empty
+DAY fresh JVM previous checkpoints=47 rejected=java.lang.IllegalArgumentException: JOURNAL_SUPERSEDED
+DAY STEP=2 2026-12-01T04:50:02Z PARTIAL eligible=22 unique=22 missingBars=1 withheld={13=REVOKE} target=false surface=null status=RESEARCH_ONLY logical=66ae994f-c561-852c-bf4b-495fd25151c0 revision=65eac536-9f24-8bef-9bce-0d6e977be4cd calibrations=[FULL/22/0/INSUFFICIENT_SUPPORT, STRIKE/20/2/INSUFFICIENT_SUPPORT, MATURITY/0/22/INSUFFICIENT_SUPPORT] exclusions={2026-12-16T03:50:00Z=INCOMPLETE_OR_UNALIGNED}
+DAY 234_UNAFFECTED 8571b07d6de334da033632e17231ed3e5043cdac25e0bd0ae528d1ef2355d268 targeted=092cc8b1-a839-8d9c-9d81-978d0d4290d9 REVOKE
+DAY FAR bars=5 barsHash=bd21fefa4596f85f8fa3321d78788b760321a3adc5f47f89883f0467765b5bdb 22ObservationEconomics=2cc249c81031ac810f021b392d3ca1e1e3a81ffa6df4a2c4a63021eca7ecd691
+DAY STEP=3 2026-12-01T04:50:03Z RECONSTRUCTED eligible=44 unique=44 missingBars=0 withheld={} target=true surface=8d76bf9dccc51ddc35997cbb63bdc9da652c75a604bb25bd796a547eedcce1a4 status=RESEARCH_ONLY logical=66ae994f-c561-852c-bf4b-495fd25151c0 revision=beec84ef-4aac-8f9a-88c4-153710d2c94d calibrations=[FULL/44/0/ITERATION_LIMIT, STRIKE/40/4/ITERATION_LIMIT, MATURITY/22/22/INSUFFICIENT_SUPPORT] exclusions={}
+DAY 234_UNAFFECTED 8571b07d6de334da033632e17231ed3e5043cdac25e0bd0ae528d1ef2355d268 targeted=6487ad96-8039-8a44-a1ca-5ee2fd69ceb3 null
+DAY FAR bars=5 barsHash=bd21fefa4596f85f8fa3321d78788b760321a3adc5f47f89883f0467765b5bdb 22ObservationEconomics=2cc249c81031ac810f021b392d3ca1e1e3a81ffa6df4a2c4a63021eca7ecd691
+DAY receipts [{position_id=0, attempts=1, disposition=COMPLETE}, {position_id=1, attempts=2, disposition=QUARANTINE_JOURNAL_SUPERSEDED}, {position_id=2, attempts=2, disposition=COMPLETE}, {position_id=3, attempts=1, disposition=COMPLETE}]
+DAY captures [{knowledge_at=2026-12-01 10:20:00.0, state=COMPLETE}, {knowledge_at=2026-12-01 10:20:01.0, state=SUPERSEDED}, {knowledge_at=2026-12-01 10:20:02.0, state=COMPLETE}, {knowledge_at=2026-12-01 10:20:03.0, state=COMPLETE}]
+DAY OFFER 2026-12-04T04:50:00Z 50e69de6e4563a2b7b79ee5257eca824bda3defcf6c6477f683bf7e65f26d23a 0/1 bytes=1646967
+DAY VIEW "RECONSTRUCTED" known="2026-12-04T04:50:00Z" offset=0 payload=e0b31b0716904e4ab9d4af12e47fcd0a28688da9409f9903a950fc08eb0828c4 bytes=6283674 v2=9dd59f8d7b457f6c402ae9bdd262ffe585e361ac9248a3b8c614f182d8af400a
+DAY LEDGER SETTLED gross=650.0 incurred=31.800 net=618.200 shared=PARTIAL_FILL displayed=120 filled=120 unfilled=10 netLiquidation=null unsupportedFinal=FINAL_PUBLICATION_REQUIRED/l1 openEntryCosts=33.00
+DAY EVENT publication=2026-12-04T03:47:00Z receipt=2026-12-04T03:48:00Z approved=2026-12-04T03:48:10Z invisibleAtReceipt=true close=2026-12-04T03:50:00Z status=SAME_DIRECTION evaluationOnly=7.994244148473629E-5 expected=7.994244148476758E-5 available=2026-12-04T03:48:10Z
+DAY OFFER 2026-12-04T04:50:01Z 92f110d663249fccefaf12da4f7cc2a1df0acf0a6d070066ddda832323096a5f 2/3 bytes=1647370
+DAY INTERRUPT afterKafka=true syntheticSqlState=08006 pending=1 current=NO_VERIFIED_PROJECTION
+DAY VIEW "RECONSTRUCTED" known="2026-12-04T04:50:00Z" offset=0 payload=e0b31b0716904e4ab9d4af12e47fcd0a28688da9409f9903a950fc08eb0828c4 bytes=6283674 v2=9dd59f8d7b457f6c402ae9bdd262ffe585e361ac9248a3b8c614f182d8af400a
+DAY LEDGER SETTLED gross=650.0 incurred=31.800 net=618.200 shared=PARTIAL_FILL displayed=120 filled=120 unfilled=10 netLiquidation=null unsupportedFinal=FINAL_PUBLICATION_REQUIRED/l1 openEntryCosts=33.00
+DAY EVENT publication=2026-12-04T03:47:00Z receipt=2026-12-04T03:48:00Z approved=2026-12-04T03:48:10Z invisibleAtReceipt=true close=2026-12-04T03:50:00Z status=SAME_DIRECTION evaluationOnly=7.994244148473629E-5 expected=7.994244148476758E-5 available=2026-12-04T03:48:10Z
+DAY OFFER 2026-12-07T04:50:00Z 4f160edf4b597f35a82644eeba121ce6a7e6cf96e118bda3fe3473051e06e1d0 4/5 bytes=490412
+DAY VIEW "RECONSTRUCTED" known="2026-12-04T04:50:00Z" offset=0 payload=e0b31b0716904e4ab9d4af12e47fcd0a28688da9409f9903a950fc08eb0828c4 bytes=6283674 v2=9dd59f8d7b457f6c402ae9bdd262ffe585e361ac9248a3b8c614f182d8af400a
+DAY LEDGER SETTLED gross=650.0 incurred=31.800 net=618.200 shared=PARTIAL_FILL displayed=120 filled=120 unfilled=10 netLiquidation=null unsupportedFinal=FINAL_PUBLICATION_REQUIRED/l1 openEntryCosts=33.00
+DAY EVENT publication=2026-12-04T03:47:00Z receipt=2026-12-04T03:48:00Z approved=2026-12-04T03:48:10Z invisibleAtReceipt=true close=2026-12-04T03:50:00Z status=SAME_DIRECTION evaluationOnly=7.994244148473629E-5 expected=7.994244148476758E-5 available=2026-12-04T03:48:10Z
+DAY VIEW "RECONSTRUCTED" known="2026-12-04T04:50:01Z" offset=2 payload=0c2cfea7474204448bbe8f2ae8dd42621091db1f080e7cd2583428bd2acc3b97 bytes=6283742 v2=a848da6ddd9a13d49e756aa507cd0b41c4ef7283279ccefc5f07eb662448da02
+DAY LEDGER SETTLED gross=715.0 incurred=31.930 net=683.070 shared=PARTIAL_FILL displayed=120 filled=120 unfilled=10 netLiquidation=null unsupportedFinal=FINAL_PUBLICATION_REQUIRED/l1 openEntryCosts=33.00
+DAY EVENT publication=2026-12-04T03:47:00Z receipt=2026-12-04T03:48:00Z approved=2026-12-04T03:48:10Z invisibleAtReceipt=true close=2026-12-04T03:50:00Z status=SAME_DIRECTION evaluationOnly=7.994244148473629E-5 expected=7.994244148476758E-5 available=2026-12-04T03:48:10Z
+DAY VIEW "RECONSTRUCTED" known="2026-12-07T04:50:00Z" offset=4 payload=07acba7db55b7bcaf1dcbb56d4f6bd226817451c04443ce30a6281e7670712a3 bytes=694792 v2=9148cfb94a4088fd350fa581753b9a4aa05756d0a7a2242494f034fc92b082d6
+DAY NEXT 2026-12-07T03:45:00Z openWithoutOvernightSplice=8 uniqueSessionBars=56
+DAY COMPLETE input=6 committedLogical=3 sql=3 owed=0 earlierBytesUnchanged=true
+MISSING_STATUS source rejected
+MISSING_STATUS actor rejected
+MISSING_STATUS event_at rejected
+CUSTODY {physical=2, logical=1} unproven, count=null, issuer unverified
+CUSTODY 10 physical 9 logical, restored=0, source_instance_rows=0
+ROLLBACK controlled duplicate column BadSqlGrammarException
+ROLLBACK re-read original approval, current withdrawal, all physical causes
+
+Serialized v1 mutations, private parent and standalone consumer
+base standalone witness accepted
+old01 standalone witness rejected AssertionError
+old02 standalone witness rejected AssertionError
+old03 standalone witness rejected AssertionError
+old04 standalone witness rejected AssertionError
+old05 standalone witness rejected AssertionError
+old06 standalone witness rejected AssertionError
+old07 standalone witness rejected AssertionError
+old08 standalone witness rejected AssertionError
+old09 standalone witness rejected AssertionError
+old10 standalone witness rejected AssertionError
+unit standalone witness rejected AssertionError
+theta standalone witness accepted
+oi standalone witness rejected AssertionError
+price standalone witness rejected AssertionError
+clock standalone witness rejected AssertionError
+spec standalone witness accepted
+tick standalone witness rejected AssertionError
+lot standalone witness rejected AssertionError
+expiry standalone witness rejected AssertionError
+scale standalone witness accepted
+underlying standalone witness rejected AssertionError
+alias standalone witness rejected AssertionError
+policy standalone witness rejected AssertionError
+alias.json semantics=false parent=false
+base.json semantics=true parent=true
+clock.json semantics=false parent=false
+expiry.json semantics=false parent=false
+lot.json semantics=false parent=false
+oi.json semantics=false parent=false
+old01.json semantics=false parent=false
+old02.json semantics=false parent=false
+old03.json semantics=false parent=false
+old04.json semantics=false parent=false
+old05.json semantics=false parent=false
+old06.json semantics=false parent=false
+old07.json semantics=false parent=false
+old08.json semantics=false parent=false
+old09.json semantics=false parent=false
+old10.json semantics=false parent=false
+policy.json semantics=false parent=false
+price.json semantics=false parent=false
+scale.json semantics=true parent=false
+spec.json semantics=true parent=false
+theta.json semantics=false parent=false
+tick.json semantics=false parent=false
+underlying.json semantics=false parent=false
+unit.json semantics=false parent=false
+1 accepted
+2 accepted
+3 accepted
+4 accepted
+5 accepted
+6 accepted
+7 accepted
+8 accepted
+9 accepted
+10 accepted
+1 rejected
+2 rejected
+3 rejected
+4 rejected
+5 rejected
+6 rejected
+7 rejected
+8 rejected
+9 rejected
+10 rejected

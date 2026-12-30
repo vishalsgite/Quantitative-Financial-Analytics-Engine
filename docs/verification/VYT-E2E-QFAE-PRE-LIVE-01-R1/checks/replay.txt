@@ -1,0 +1,65 @@
+Original 836 committed payload divergence. Byte offsets start at zero.
+0 first divergent byte 6270357 b'"pnlPerLongUnit":-150' b'"pnlPerSignedLot":-97'
+2 first divergent byte 6270413 b'"pnlPerSignedLot":-98' b'"pnlPerLongUnit":-151'
+PROJECT 0 input=262612f3826a5493c26d1bc2cc936e8c19d3826306a9ba6116333a881dabf45c original=d1b3f06907d2ca8aa2feedd4734c5480258bdbd92f2cbb44e37ee55638387d36 alternate=ee15b77ac72b128624d65a406ce10f911c3afb65b9e5323e8e740ed48f26e85c reorderedBefore=OUTPUT_CONFLICT exactTwice=ONE reorderedAfter=OUTPUT_CONFLICT preserved=true
+PROJECT 2 input=e7e538998a64c9403b5b1a43504c48d1538f3f37ccafdabe27f6a11f13a2aba9 original=73bfdc945e322db2a147bb92c032288e177f002f318889f2d421a5e4d58b8ac6 alternate=ed3db7a7b991e7696b27c31ded3ee599e65cb1d3d74eafd3e3a0694889b33e46 reorderedBefore=OUTPUT_CONFLICT exactTwice=ONE reorderedAfter=OUTPUT_CONFLICT preserved=true
+
+Baseline overnight rebuilds, then R1. Values, series, ordered arrays and financial lineage matched across both.
+baseline close -Duser.language=en -Duser.timezone=UTC PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+baseline open -Duser.language=de -Duser.timezone=Asia/Kolkata PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+baseline repeat -Duser.language=fr -Duser.timezone=America/New_York PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+baseline again -Duser.language=ja -Duser.timezone=UTC PUBLISHED c547dd42dfcbae26e8266c8f0be7f71b4565cc2f486dd7c46740970e9d570363 first_difference=6269908 CORRECTED f5d506ecdee3591c1177f77679cfb215bb8f561fe321c31a40c45ce037383b83 first_difference=6269976
+baseline warm -Duser.language=en -Duser.timezone=Asia/Kolkata PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+baseline cool -Duser.language=de -Duser.timezone=America/New_York PUBLISHED c547dd42dfcbae26e8266c8f0be7f71b4565cc2f486dd7c46740970e9d570363 first_difference=6269908 CORRECTED f5d506ecdee3591c1177f77679cfb215bb8f561fe321c31a40c45ce037383b83 first_difference=6269976
+baseline jp -Duser.language=fr -Duser.timezone=UTC PUBLISHED c547dd42dfcbae26e8266c8f0be7f71b4565cc2f486dd7c46740970e9d570363 first_difference=6269908 CORRECTED f5d506ecdee3591c1177f77679cfb215bb8f561fe321c31a40c45ce037383b83 first_difference=6269976
+baseline india -Duser.language=ja -Duser.timezone=Asia/Kolkata PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 close -Duser.language=en -Duser.timezone=UTC PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 open -Duser.language=de -Duser.timezone=Asia/Kolkata PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 repeat -Duser.language=fr -Duser.timezone=America/New_York PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 again -Duser.language=ja -Duser.timezone=UTC PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 warm -Duser.language=en -Duser.timezone=Asia/Kolkata PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 cool -Duser.language=de -Duser.timezone=America/New_York PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 jp -Duser.language=fr -Duser.timezone=UTC PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+R1 india -Duser.language=ja -Duser.timezone=Asia/Kolkata PUBLISHED 4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa first_difference=None CORRECTED 35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069 first_difference=None
+
+Independent packaged JVMs with three cold starts. DRAIN is ms from first offer to successful process exit, followed by the state check.
+row:["PLANNED",[{"name":"PUBLISHED","series":"00000000-0000-002a-0000-000000000064","digest":"7256e8b04a3490ade5e7c297bcefeeca9a607d7ba9d2d77d3c4f32adf3d4783d","known":"2026-12-04T04:50:00Z","predecessor":null}]]
+row:["PLANNED",[{"name":"CORRECTED","series":"00000000-0000-002a-0000-000000000064","digest":"05d360294b4194cde0021af46822ad9d8576a59845f7f55936ac63c0c0dfa19e","known":"2026-12-04T04:50:01Z","predecessor":"7256e8b04a3490ade5e7c297bcefeeca9a607d7ba9d2d77d3c4f32adf3d4783d"}]]
+row:["PLANNED",[{"name":"OPEN","series":"00000000-0000-002a-0000-00000000232a","digest":"4d1a3e6fb5f95d0f421b4a5cb08f710adddf46e7b8983cc226db71e42b872e84","known":"2026-12-07T04:50:00Z","predecessor":null}]]
+row:["COLD",[0,1,0,12481.9358,[{"disposition":"COMPLETE","n":1}]]]
+row:["DRAIN",[0,12755.9155,false]]
+row:["COLD",[1,2,0,10412.9786,[{"disposition":"COMPLETE","n":3}]]]
+row:["DRAIN",[1,10429.5075,false]]
+row:["COLD",[2,3,0,6999.0294,[{"disposition":"COMPLETE","n":6}]]]
+row:["DRAIN",[2,7013.6952,false]]
+row:["PAIR",["PUBLISHED","7256e8b04a3490ade5e7c297bcefeeca9a607d7ba9d2d77d3c4f32adf3d4783d",0,"4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa","4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa","4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa",6270712]]
+row:["SETTLEMENT",["PUBLISHED",650.0]]
+row:["BARS",["PUBLISHED",31,155]]
+row:["PAIR",["CORRECTED","05d360294b4194cde0021af46822ad9d8576a59845f7f55936ac63c0c0dfa19e",2,"35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069","35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069","35a5fbcb3f80b25d1628090f33d77edb41f3f4180aa726e1c1cc8301ba6cf069",6270780]]
+row:["SETTLEMENT",["CORRECTED",715.0]]
+row:["BARS",["CORRECTED",31,155]]
+row:["PAIR",["OPEN","4d1a3e6fb5f95d0f421b4a5cb08f710adddf46e7b8983cc226db71e42b872e84",4,"f149fec4ea30e9adeb56f4c0dd2b29d4c85a186e358236035d7bca55af37e3cf","f149fec4ea30e9adeb56f4c0dd2b29d4c85a186e358236035d7bca55af37e3cf","f149fec4ea30e9adeb56f4c0dd2b29d4c85a186e358236035d7bca55af37e3cf",694792]]
+row:["BARS",["OPEN",8,40]]
+row:["FINAL",[3,3,3,6,false]]
+
+Negative controls, matched samples. ABBA means baseline, R1, R1, baseline. Five warmups per operation.
+0 R1 serialize n=30 ops_s=12.49 p50_ms=79.1381 p95_ms=101.5363 max_ms=106.9532 cpu_ms_op=66.6667 bytes_op=32510509
+0 R1 reconstruct n=16 ops_s=2.74 p50_ms=350.6125 p95_ms=484.8750 max_ms=484.8750 cpu_ms_op=305.6641 bytes_op=124862548
+0 R1 retained_retry n=25 ops_s=256.82 p50_ms=3.6911 p95_ms=5.5503 max_ms=5.8502 cpu_ms_op=0.6250 bytes_op=3440
+0 R1 asOf n=20 ops_s=13.37 p50_ms=70.7510 p95_ms=97.9560 max_ms=119.7688 cpu_ms_op=13.2813 bytes_op=6273126
+0 R1 bytes=6270712 hash=c547dd42dfcbae26e8266c8f0be7f71b4565cc2f486dd7c46740970e9d570363 conflicts=10 exact=2 projections=1 retryReceipts=30 results=1
+1 R1 serialize n=30 ops_s=16.59 p50_ms=58.0983 p95_ms=82.1276 max_ms=89.7165 cpu_ms_op=55.7292 bytes_op=31911625
+1 R1 reconstruct n=16 ops_s=5.08 p50_ms=175.5696 p95_ms=306.5404 max_ms=306.5404 cpu_ms_op=180.6641 bytes_op=122690699
+1 R1 retained_retry n=25 ops_s=168.06 p50_ms=5.8147 p95_ms=6.8663 max_ms=7.0284 cpu_ms_op=1.2500 bytes_op=3440
+1 R1 asOf n=20 ops_s=13.16 p50_ms=73.9680 p95_ms=99.3670 max_ms=100.3818 cpu_ms_op=10.9375 bytes_op=6273077
+1 R1 bytes=6270712 hash=4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa conflicts=10 exact=2 projections=1 retryReceipts=30 results=1
+2 R1 serialize n=30 ops_s=10.32 p50_ms=85.6902 p95_ms=233.0974 max_ms=244.2584 cpu_ms_op=76.5625 bytes_op=31910965
+2 R1 reconstruct n=16 ops_s=2.93 p50_ms=262.9649 p95_ms=565.9994 max_ms=565.9994 cpu_ms_op=250.0000 bytes_op=122887634
+2 R1 retained_retry n=25 ops_s=140.29 p50_ms=6.7618 p95_ms=10.0115 max_ms=11.0896 cpu_ms_op=1.8750 bytes_op=3440
+2 R1 asOf n=20 ops_s=10.97 p50_ms=86.2907 p95_ms=104.1860 max_ms=118.2227 cpu_ms_op=13.2813 bytes_op=6273077
+2 R1 bytes=6270712 hash=4631318aecb490a3c7ed6590cead5ad6dc6aefdfe98cc294cc0efc3ab08a59aa conflicts=10 exact=2 projections=1 retryReceipts=30 results=1
+3 R1 serialize n=30 ops_s=14.19 p50_ms=66.1444 p95_ms=93.4969 max_ms=94.4880 cpu_ms_op=66.1458 bytes_op=32511108
+3 R1 reconstruct n=16 ops_s=3.43 p50_ms=285.6419 p95_ms=375.6309 max_ms=375.6309 cpu_ms_op=254.8828 bytes_op=124414112
+3 R1 retained_retry n=25 ops_s=183.64 p50_ms=5.2154 p95_ms=6.7027 max_ms=8.8178 cpu_ms_op=1.2500 bytes_op=3440
+3 R1 asOf n=20 ops_s=10.78 p50_ms=78.9704 p95_ms=164.5533 max_ms=215.3526 cpu_ms_op=14.0625 bytes_op=6273126
+3 R1 bytes=6270712 hash=c547dd42dfcbae26e8266c8f0be7f71b4565cc2f486dd7c46740970e9d570363 conflicts=10 exact=2 projections=1 retryReceipts=30 results=1

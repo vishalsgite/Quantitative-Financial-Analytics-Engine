@@ -1,0 +1,251 @@
+
+QFAE-10 to 12 / integrated
+named 33 directions 66 random 250
+worker Counter({'REPRICED': 30, 'CONDITIONAL_PATH': 30})
+template 162 0
+slope 1400 0
+payoff 4200 0
+rational root 348 0
+decimal root 348 0
+finite bound 357 0
+flat 10 0
+rank 7028 0
+VaR 7028 0
+ES 7028 0
+patterns 256 0
+SAR 255 0
+Supertrend 242 2.842170943e-14
+entry charges 30 0
+multiplier 90 0
+entry cash 90 0
+calibrated model 84 4.945377441e-12
+leg Greeks 1092 3.637978807e-11
+net Greeks 429 2.793967724e-09
+gross Greeks 429 3.725290298e-09
+portfolio differentiation 26 1.862645149e-09
+fractional hedge 12 4.440892099e-16
+hedge residual 30 1.421085472e-14
+mapped Greeks 150 2.842170943e-14
+survivor or shock 90 6.96331881e-12
+portfolio path 90 5.957190297e-10
+attribution sum 30 0
+settlement 174 0
+costed path 30 0
+box rate 6 0
+shared depth 2 0
+unfilled 2 0
+marked VaR 20 0
+corrected entry 1 0
+cost revision 2 0
+definition reversal 1 0
+surface vol 42 2.498001805e-16
+surface price 42 5.059064279e-12
+TPO 80 0
+print TPO 2 0
+print bins 2 0
+total 31740
+
+QFAE-10 to 12 / recheck10
+indicator series 42
+screens [(('common', 'INTEGRATION_UNCONFIRMED'), 2), (('common', 'SUPPORTED'), 14), (('independent', 'BREAK_SCREEN'), 8), (('independent', 'INTEGRATION_UNCONFIRMED'), 1), (('independent', 'NO_COINTEGRATION'), 7)]
+native peak {'shiftMillis': 1000, 'overlaps': 299, 'covariance': 0.009599897170353682, 'normalized': 0.9999999999999991, 'status': 'MEASURED'} alignment [{'method': 'EXACT', 'step': 0, 'observations': 0, 'increments': 0, 'covariance': None, 'correlation': None}, {'method': 'REFRESH', 'step': 0, 'observations': 298, 'increments': 297, 'covariance': 0.0006507769000512221, 'correlation': 0.06762167843359189}, {'method': 'PREVIOUS_TICK', 'step': 500, 'observations': 597, 'increments': 596, 'covariance': 0.0006957726789124267, 'correlation': 0.07248673833364727}, {'method': 'PREVIOUS_TICK', 'step': 1000, 'observations': 299, 'increments': 298, 'covariance': 0.0007516024450418429, 'correlation': 0.07889893246128057}]
+admission 72 portfolios x 25 prices, 6 window, 2 close controls
+revision 0 bars 992 work 202084 sizes {'missing': 0, 'intervals': 45, 'profiles': 22, 'relationships': 35, 'asynchronous': 3, 'nativeAlerts': 22, 'evaluationOnly': 25} measurements Counter({'MEASURED': 45}) Counter({'MEASURED': 27, 'ZERO_VARIANCE': 6, 'MISSING_OR_UNALIGNED': 2})
+revision 2 bars 992 work 202084 sizes {'missing': 0, 'intervals': 45, 'profiles': 22, 'relationships': 35, 'asynchronous': 3, 'nativeAlerts': 22, 'evaluationOnly': 25} measurements Counter({'MEASURED': 45}) Counter({'MEASURED': 28, 'ZERO_VARIANCE': 5, 'MISSING_OR_UNALIGNED': 2})
+extension bytes 526580
+drawdown 256 0
+pattern 256 0
+indicators 10048 9.97602e-12
+candles 1279 1.110223e-16
+volume 484 4.4408921e-16
+displacement 242 1.0491608e-14
+break 484 0
+ichimoku 230 0
+distribution 672 3.5527137e-15
+relationship 288 9.4924069e-15
+lag 704 1.110223e-15
+adf 192 4.7961635e-14
+kpss 64 1.6830981e-13
+pp 64 2.4558133e-13
+vr 64 3.3306691e-16
+scaling 64 1.110223e-16
+eg 96 1.1652901e-12
+gg 28 2.220446e-16
+hasbrouck 28 4.4408921e-16
+native 21 9.7959835e-15
+extrema 225 4.2188475e-15
+bracket 6 1.8869351e-12
+index level 1 0
+interval 90 0
+tpo 44 0
+profile 72 0
+node 108 7.2759576e-12
+area 72 0
+vwap 4 0
+baseline 40 0
+all comparisons 16226
+
+QFAE-10 to 12 / integrated12
+tree n, error [(8, -0.23864261), (16, -0.1204793), (31, 0.05976831), (32, -0.060504), (63, 0.02935694), (64, -0.03031475), (127, 0.01454961), (128, -0.01517263), (255, 0.00724295), (256, -0.00759008), (511, 0.00361356), (512, -0.00379597), (1023, 0.0018048), (1024, -0.00189822), (2048, -0.00094917), (4096, -0.0004746)]
+fit HESTON FULL LOCAL_FIT 6 1.4464233535406604e-13 None 0.030290364551910653
+fit HESTON HOLD LOCAL_FIT 6 1.7546365299748048e-13 1.3261379668766977e-13 0.03920394280100239
+fit HESTON TENOR LOCAL_FIT 6 6.170640305389972e-14 2.47023981112858e-13 0.0377883135679254
+fit HESTON REMOVE LOCAL_FIT 6 1.4614293523214228e-13 1.7763568394002505e-14 0.02990678752805953
+fit SABR FULL LOCAL_FIT 6 1.6222247337628317e-14 None 0.2092700853479192
+fit SABR HOLD LOCAL_FIT 6 1.9176708186006768e-14 2.0136397524969557e-14 0.18869161013471314
+fit SABR REMOVE LOCAL_FIT 6 1.2375874721785006e-14 3.552713678800501e-15 0.2500585742879347
+fit FREE FULL LOCAL_FIT 8 1.3290106967339747e-12 None 0.0006382959710987922
+fit FREE HOLD LOCAL_FIT 8 1.6408658101377134e-12 1.0322521016672328e-12 0.0006692360411242274
+fit FREE REMOVE LOCAL_FIT 8 8.957412814122056e-13 1.0516032489249483e-12 0.000706697307299848
+MC GBM_MC error 0.013754053064369387 pooled SE 0.01902567456385938 covered 12
+MC MERTON_MC error 0.01279484753418636 pooled SE 0.01856674465607327 covered 12
+MC HESTON_MC error 0.021038265968456926 pooled SE 0.01578779906775 covered 12
+MC BATES_MC error -0.013084387331678826 pooled SE 0.016115076659236807 covered 11
+MC KOU_MC error 0.03503391701335268 pooled SE 0.018832207803008115 covered 10
+step study [(1, False, -0.00966, 0.15416), (1, True, -0.07984, 0.06544), (16, False, -0.04806, 0.13125), (16, True, 0.03492, 0.05516), (64, False, -0.0527, 0.12919), (64, True, -0.03088, 0.05423), (256, False, 0.14035, 0.13245), (256, True, 0.03324, 0.05505)]
+detect quiet hits 0 0 extra 30 23200 correct 0 mae 0.0 global 0 extra windows 26 0.184 0.3537
+retained quiet 0 4 4 0.0157 0.0984
+detect positive hits 100 100 extra 25 23100 correct 100 mae 0.00044986 global 100 extra windows 22 0.15 0.3107
+retained positive 100 3 3 0.0103 0.0845
+detect negative hits 100 100 extra 21 23100 correct 100 mae 0.00039158 global 99 extra windows 17 0.1089 0.2555
+retained negative 100 0 0 0.0 0.037
+detect two hits 200 200 extra 23 23000 correct 200 mae 0.00046237 global 100 extra windows 22 0.15 0.3107
+retained two 200 1 1 0.0018 0.0545
+detect ramp hits 0 0 extra 40 23200 correct 0 mae 0.0 global 0 extra windows 33 0.2456 0.4269
+retained ramp 0 8 8 0.0411 0.15
+detect bounce hits 0 0 extra 0 23200 correct 0 mae 0.0 global 0 extra windows 0 0.0 0.037
+retained bounce 0 0 0 0.0 0.037
+detect noise hits 0 0 extra 23 23200 correct 0 mae 0.0 global 0 extra windows 21 0.1417 0.2998
+retained noise 0 0 0 0.0 0.037
+detect flat hits 0 0 extra 0 23200 correct 0 mae 0.0 global 0 extra windows 0 0.0 0.037
+retained flat 0 0 0 0.0 0.037
+detect downsample hits 100 100 extra 18 10300 correct 100 mae 0.00055504 global 89 extra windows 17 0.1089 0.2555
+retained downsample 100 3 3 0.0103 0.0845
+GPD -0.2 1058 -0.2416129622803811 0.0006801595459185545 -0.3150317846512354 -0.16845552381267392 0.002531854236759731 0.0027815646661868273 -0.24905953564565936
+GPD 0 1307 -0.0018068145681184866 0.0008506366746114809 -0.06808953783629645 0.05883714356930203 0.0039364683721340695 0.004780274791181352 -0.01235223571857374
+GPD 0.18 1425 0.18822354749848658 0.001038615792209545 0.11691700745404776 0.2549655499994661 0.006244655857733486 0.008740150173832884 0.1943681359300548
+GPD 0.4 1547 0.3728219120062164 0.0012450905628173985 0.30054571146418474 0.4407350716963354 0.010593033311747106 0.01828077571911589 0.37192098244006655
+worker equality, corrected surfaces, parameter revision, withdrawal passed
+closed 112 3.5971226e-14
+tree1024 112 0.002614598548
+Heston 112 6.394884622e-14
+Merton 112 4.192202141e-13
+SABR 112 2.131628207e-14
+KOU 112 3.819167205e-14
+BATES 112 2.144417977e-11
+HestonCorners 12 3.548272787e-12
+SABRVol 80 8.889278202e-13
+Poisson 10 1.739977051e-10
+treeDirect 16 2.463984572e-11
+generator ANALYTIC 8 0.0002105331661
+delta 8 2.804153587e-05
+gamma 8 1.014750137e-06
+generator HESTON 8 0.0004930743178
+generator MERTON 8 0.0002309967499
+parameter HESTON 20 4.35851355e-12
+holdout 7 1.051603249e-12
+parameter SABR 12 4.435340983e-14
+parameter FREE 12 4.716862456e-10
+mass 1 0
+first 1 2.842170943e-14
+median 1 0
+density 9 3.469446952e-18
+cdf 9 2.220446049e-16
+localVol 63 0
+localPDE 1 2.306746223e-05
+jumpDensity 7 6.176722987e-10
+MC mean GBM_MC 1 0.01375405306
+martingale 60 0.003252589427
+paired interval 60 1.748601264e-15
+MC mean MERTON_MC 1 0.01279484753
+MC mean HESTON_MC 1 0.02103826597
+MC mean BATES_MC 1 0.01308438733
+MC mean KOU_MC 1 0.03503391701
+cash dividend 1 0.00508626547
+joint 1 0.005164549627
+RV 900 5.421010862e-19
+BNS 800 4.574118861e-14
+Student 680 5.329058589e-15
+LM scale 680 1.421085472e-14
+GPD shape vs MLE 4 0.01054542115
+GPD shape vs law 4 0.04161296228
+GPD q 4 0
+GPD ES 4 2.332721516e-11
+committed BSM 28 7.077005648e-12
+numeric comparisons 4316
+
+QFAE-10 to 12 / overlay
+HESTON delta 43 1.078114698e-06
+HESTON gamma 43 3.983113664e-09
+HESTON mark 43 6.536993169e-12
+HESTON total INR 25 6.020854926e-10
+MERTON delta 43 9.533908623e-07
+MERTON gamma 43 3.874352559e-09
+MERTON mark 43 1.222133506e-11
+MERTON total INR 25 1.016815077e-09
+overlay comparisons 308
+
+QFAE-10 to 12 / replication
+intervals=1 n=12000 mean=-0.0881381 rmse=6.0250502
+intervals=4 n=12000 mean=-0.0270273 rmse=3.2419055
+intervals=16 n=12000 mean=-0.0053990 rmse=1.6995437
+intervals=64 n=12000 mean=-0.0050583 rmse=0.8614638
+
+QFAE-10 to 12 / additional
+Conversion old and new, both signs, decimal parity 12
+Observed-grid one-tick sensitivity 7
+GPD independent draws -0.2 empirical exceedance 0.01086 conditional Wilson 0.01024 0.01152 ES difference 3.57e-05
+GPD independent draws 0 empirical exceedance 0.00983 conditional Wilson 0.00924 0.01046 ES difference 5.67e-05
+GPD independent draws 0.18 empirical exceedance 0.00888 conditional Wilson 0.00832 0.00948 ES difference -0.0001543
+GPD independent draws 0.4 empirical exceedance 0.01179 conditional Wilson 0.01114 0.01248 ES difference 0.0014733
+generator fine ANALYTIC 3.2876738182974208e-06
+generator fine HESTON 7.599778306000005e-06
+generator fine MERTON 3.6079760081797474e-06
+Same-cut groups {'ITM/BOOK/INTERIOR/NONFINAL/RELEASE_KNOWN/UNKNOWN/INSUFFICIENT_OR_DEGENERATE': 14, 'OTM/BOOK/INTERIOR/NONFINAL/RELEASE_KNOWN/UNKNOWN/INSUFFICIENT_OR_DEGENERATE': 14}
+Expiry populations {'2026-12-04T03:50:00Z': 14, '2026-12-25T03:50:00Z': 14}
+Spread in ticks {10.0: 28}
+Heston log-strike limits -0.009339830219953937 0.008342093066121834
+Heston T, low/high strike, n, MAE 0.005483257229832572 below 8 42.781172466337416
+Heston T, low/high strike, n, MAE 0.005483257229832572 above 6 42.103831336386285
+Heston T, low/high strike, n, MAE 0.06301750380517504 below 10 272.3054293896713
+Heston T, low/high strike, n, MAE 0.06301750380517504 above 4 265.5696658095285
+Model score panels verified 14
+
+Private provider overlay
+comparisons 779 distinct inversions 15
+ATR 2 0.0
+BIPOWER 1 1.06276165100813e-20
+CHARM 77 2.220446049250313e-16
+CORRELATION 1 1.1102230246251565e-16
+DELTA 77 1.6653345369377348e-16
+EMA 2 0.0
+ERROR 77 4.524998914476084e-12
+GAMMA 77 2.168404344971009e-19
+IV 77 1.4155343563970746e-13
+JUMP 1 0.0
+RHO 77 1.9047124034886344e-14
+RSI 2 0.0
+THETA 77 2.776028462843227e-16
+VANNA 77 2.0022043203512523e-16
+VEGA 77 3.8538484686335333e-16
+VOLGA 77 3.444520378626602e-16
+
+Pre-live metrics
+authority-DENY_-1 246 15 metrics
+authority-HEAD 248 17 metrics
+authority-REVOKE_-1 246 15 metrics
+authority-REVOKE_-1_RESTORED 246 15 metrics
+authority-REVOKE_0 246 15 metrics
+authority-REVOKE_0_RESTORED 246 15 metrics
+authority-REVOKE_1 246 15 metrics
+authority-REVOKE_1_RESTORED 246 15 metrics
+closed 0 0 metrics
+HYBRID-L20 260 25 metrics
+HYBRID-L5 248 17 metrics
+HYBRID-WITHDRAWAL 246 15 metrics
+ABSENT 466 4 metrics
+COLD 2678 17 metrics
+REGULAR 2736 25 metrics
+DECLINE 2726 19 metrics
+11330 rows 33 metrics 0 discrepancies CacheInfo(hits=6915, misses=455, maxsize=None, currsize=455)
+{'IV': 7.923939282505899e-12, 'ERROR': 4.970853052584005e-12, 'DELTA': 2.220446049250313e-16, 'GAMMA': 2.168404344971009e-19, 'THETA': 1.4865016769578535e-15, 'VEGA': 1.2818218792805147e-15, 'RHO': 5.270655799597208e-14, 'VANNA': 7.771561172376096e-16, 'VOLGA': 6.942986263516993e-16, 'CHARM': 9.099972012260176e-16, 'LOG_RETURN': 0, 'OI_CHANGE': 0, 'REALIZED': 1.6197980456933436e-16, 'HISTORICAL': 9.248329234596078e-17, 'BASIS': 0, 'SPREAD': 2.273181642920008e-14, 'TOP_IMBALANCE': 0, 'PCR_OI': 0, 'JUMP': 1.122318655111948e-20, 'BIPOWER': 4.5263323118901674e-20, 'SMA': 0, 'EMA': 0, 'RSI': 0, 'ATR': 0, 'CORRELATION': 1.1102230246251565e-16, 'ANNUAL': 2.8089726725188946e-14, 'REGIME_DURATION': 0, 'TERM_IV_SPREAD': 1.0547118733938987e-15, 'FORWARD_VOL': 9.43689570931383e-16, 'SKEW': 2.8341218261118684e-12, 'ATM_IV': 6.938893903907228e-16, 'CURVATURE': 1.888227729657328e-10, 'RISK_REVERSAL': 2.478572902475662e-14}

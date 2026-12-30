@@ -1,5 +1,9 @@
 # Execution tracker
 
+## PRE-LIVE-01-R1 targeted requalification
+
+The frozen 836-case record remains authoritative for the original run. The [R1 evidence](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/) tracks the successor race, replay bytes, tail identification, surface support, delayed prices and centered close location. Apply V31 with old historical processes stopped. Retest changed paths independently. The [R2 workload ledger](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/R2.md) retains the six required and two exploratory failures. Live activation and production acceptance remain open.
+
 ## QFAE-12 QFAE-12 conditional pricing and market diagnostics
 
 QFAE-11-F01 corrected in portfolio-v2. QF-003 through 008 and 053 have bounded offline implementations. QF-040, 044, 096 and 098 retain individual limitations. Proceed to QFAE-12A for authorized exports and provider revocation, QFAE-13 for sustained capacity and recovery, QFAE-14 for FE boundaries and QFAE-15 for the consolidated audit and OPS-09. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/).

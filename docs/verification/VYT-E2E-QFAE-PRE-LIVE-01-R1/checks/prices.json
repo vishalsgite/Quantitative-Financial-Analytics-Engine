@@ -1,0 +1,21 @@
+{
+  "expected": 420,
+  "observed": 420,
+  "maxAbsoluteError": {
+    "ANALYTIC": 6.480149750132114e-12,
+    "BATES": 6.139089236967266e-12,
+    "CRR": 5.106812750454992e-10,
+    "HESTON": 7.048583938740194e-12,
+    "KOU": 5.6843418860808015e-12,
+    "MERTON": 4.979483492206782e-11,
+    "SABR": 7.73070496506989e-12
+  },
+  "repeat": {
+    "GBM_MC": "true",
+    "HESTON_MC": "true",
+    "MERTON_MC": "true",
+    "BATES_MC": "true",
+    "KOU_MC": "true"
+  },
+  "errors": []
+}

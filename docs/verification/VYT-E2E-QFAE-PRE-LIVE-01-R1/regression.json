@@ -1,0 +1,33 @@
+{
+  "prior_suites": 116,
+  "prior_tests": 429,
+  "new_suites": 122,
+  "occurrences": 447,
+  "outcomes": {
+    "passed": 446,
+    "skipped": 1
+  },
+  "new_occurrences": 18,
+  "dropped": 0,
+  "inputs": 496,
+  "fingerprint": "da55c6faf5bc1ae74f5f5c08962cea977fb4a54e53efcb53df408bbb3e1fa4a0",
+  "package_entries": 1155,
+  "jar": "ffbbe2e222e224667dc4660c04e96a6c05f0c9836a95f7861f022b8c8595bd08",
+  "class_fingerprint": "9a32b243f077c0205ed0cfd1c3623fc18cb06df93159e853d7e9c456751c9162",
+  "modified_inputs": [
+    "src/main/java/com/qfae/ingestion/shadow/AnalyticalRead.java",
+    "src/main/java/com/qfae/ingestion/shadow/Extremes.java",
+    "src/main/java/com/qfae/ingestion/shadow/HistoryWorker.java",
+    "src/main/java/com/qfae/ingestion/shadow/ProviderPolicy.java",
+    "src/main/java/com/qfae/ingestion/shadow/ResearchStudy.java",
+    "src/main/java/com/qfae/pricing/research/Distribution.java",
+    "src/main/java/com/qfae/volatility/implied/SmileCalibration.java",
+    "src/main/resources/db/migration/V31__history_superseded_captures.sql",
+    "src/test/java/com/qfae/ingestion/shadow/CandleSemanticsTest.java",
+    "src/test/java/com/qfae/ingestion/shadow/DelayedPriceTest.java",
+    "src/test/java/com/qfae/ingestion/shadow/HistoryLifecyclePostgresTest.java",
+    "src/test/java/com/qfae/ingestion/shadow/MarkReplayTest.java",
+    "src/test/java/com/qfae/ingestion/shadow/SmileInputTest.java",
+    "src/test/java/com/qfae/ingestion/shadow/TailConditioningTest.java"
+  ]
+}

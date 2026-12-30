@@ -1,5 +1,11 @@
 # Data and event contracts
 
+## PRE-LIVE-01-R1 continuity rules
+
+History readers exclude SUPERSEDED siblings before ranking by the requested knowledge cut. The ranked capture must be COMPLETE, sent and projected with matching bytes. A pending correction or withdrawal blocks obsolete reads. A newly serialized historical position mark writes pnlPerLongUnit before pnlPerSignedLot after its components. The history mapper alone applies that order. Retained bytes and revision determinants stay immutable.
+
+Within a continuous provider generation, a delayed exchange PRICE may enter the audit prefix as LATE_PRICE while the eligible newer economic observation retains its original clock. Receipt, knowledge, continuity and source checks still apply. There is no freshness extension or implicit transfer of counter authority. See [the serialized controls](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/clock/).
+
 ## QFAE-12 Historical portfolio and research extensions
 
 Optional HistoryBatch.historyShock selects a portfolio-v2 convention. Intervals reference the exact base, from and to bars and one shifted level per economic coordinate. Optional research adds model-study-v1 inside the private reconstruction. Logical cut identity remains separate from revisions bound to parameter policy, dataset, cause, clocks, surface and results. Only eligible completed observation windows supply event outcomes. Preserve v1 portfolio outputs with their original interpretation. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).

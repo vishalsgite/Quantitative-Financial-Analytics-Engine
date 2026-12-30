@@ -1,0 +1,1 @@
+Q2-ID-07 oldCached=true E1 token=201 master=same-v1 -> revised-v2 priorExpiry=2026-12-09T10:00:00Z effectiveExpiry=2026-12-08T10:00:00Z approved=2026-12-08T04:15:00Z futureRecordRejected=true closedSessionForOldPinRejected=true earlyPremium=present finalCandle=1 afterClose=EXPIRED holiday=EXPIRED staleValuations=0/3 staleCuts=COHORT_UNAVAILABLE nonpositiveMaturity=REJECTED

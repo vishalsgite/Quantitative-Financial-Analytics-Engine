@@ -1,0 +1,138 @@
+{
+  "R1": [
+    [
+      {
+        "status": "INSUFFICIENT_OR_TIED",
+        "threshold": 0.01,
+        "exceedances": 42,
+        "peaks": 42,
+        "frequency": 0.328125,
+        "shape": null,
+        "scale": null,
+        "higherShape": null,
+        "leaveMaxOut": null,
+        "shapeLow": null,
+        "shapeHigh": null,
+        "quantile": null,
+        "es": null
+      }
+    ]
+  ],
+  "Q12": [
+    [
+      {
+        "status": "INSUFFICIENT_OR_TIED",
+        "threshold": 0.002,
+        "exceedances": 12,
+        "peaks": 12,
+        "frequency": 0.046875,
+        "shape": null,
+        "scale": null,
+        "higherShape": null,
+        "leaveMaxOut": null,
+        "shapeLow": null,
+        "shapeHigh": null,
+        "quantile": null,
+        "es": null
+      }
+    ]
+  ],
+  "PATH": [
+    [
+      {
+        "status": "INSUFFICIENT_OR_TIED",
+        "threshold": 0.002,
+        "exceedances": 28,
+        "peaks": 28,
+        "frequency": 0.109375,
+        "shape": null,
+        "scale": null,
+        "higherShape": null,
+        "leaveMaxOut": null,
+        "shapeLow": null,
+        "shapeHigh": null,
+        "quantile": null,
+        "es": null
+      },
+      {
+        "status": "INSUFFICIENT_OR_TIED",
+        "threshold": 0.002,
+        "exceedances": 28,
+        "peaks": 28,
+        "frequency": 0.109375,
+        "shape": null,
+        "scale": null,
+        "higherShape": null,
+        "leaveMaxOut": null,
+        "shapeLow": null,
+        "shapeHigh": null,
+        "quantile": null,
+        "es": null
+      }
+    ]
+  ],
+  "valid": [
+    [
+      "FITTED"
+    ]
+  ],
+  "missingLast": [
+    [
+      "MISSING_EXPIRY"
+    ]
+  ],
+  "missingFirst": [
+    [
+      "MISSING_EXPIRY"
+    ]
+  ],
+  "raw": [
+    [
+      "MISSING_EXPIRY"
+    ]
+  ],
+  "law": [
+    [
+      "IllegalArgumentException",
+      "MISSING_EXPIRY"
+    ]
+  ],
+  "local": [
+    [
+      "IllegalArgumentException",
+      "MISSING_EXPIRY"
+    ]
+  ],
+  "candle": [
+    [
+      {
+        "version": "ohlc-action-v1",
+        "body": 2.0,
+        "upperShadow": 3.0,
+        "lowerShadow": 2.0,
+        "range": 7.0,
+        "bodyFraction": 0.2857142857142857,
+        "closeLocation": 0.14285714285714285,
+        "openReturn": 0.02,
+        "change": null,
+        "fractionalChange": null,
+        "logReturn": null,
+        "trueRange": null
+      },
+      {
+        "version": "ohlc-action-v1",
+        "body": 0.0,
+        "upperShadow": 0.0,
+        "lowerShadow": 0.0,
+        "range": 0.0,
+        "bodyFraction": null,
+        "closeLocation": null,
+        "openReturn": 0.0,
+        "change": null,
+        "fractionalChange": null,
+        "logReturn": null,
+        "trueRange": null
+      }
+    ]
+  ]
+}

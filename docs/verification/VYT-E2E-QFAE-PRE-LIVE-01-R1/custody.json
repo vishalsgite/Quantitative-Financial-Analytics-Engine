@@ -1,0 +1,31 @@
+{
+  "run": "PRELIVE-836-20261230-0815",
+  "baseline": {
+    "QFAE": "9e4316135d2fc0ce334be487c02ecf3c704a1bc2",
+    "MBDC": "6bc1fb9537c72c5a9665abd0a3ebd56eb7ed47cb",
+    "BSS": "a1627817bb70687baaa6c0c75440fd03292a1cab",
+    "GMIE": "ef9d56e7c8077eb0b8c906c9539cf8ec5ccd2365",
+    "Sentinel": "525390de12d909c1f88e024b095fd174f7618986",
+    "FE": "9a1c90cee241f92a82e0e03fce9583ee37050ecd"
+  },
+  "tracking_at_baseline": "main = origin/main",
+  "original_status": {
+    "Partial": 77,
+    "Offline pass": 744,
+    "Failed": 14,
+    "Simulated only": 1
+  },
+  "unresolved": {
+    "P0 Partial": 68,
+    "P1 Partial": 9,
+    "P0 Failed": 11,
+    "P1 Failed": 1,
+    "P2 Failed": 2,
+    "P1 Simulated only": 1
+  },
+  "recovered_sha256": "698cd99c331309d4f658fc1f1b097e222697650f9ba849e78e8ed497275b4498",
+  "results_sha256": "93c5a800acff6784da5663c5e5b3bbc55f480b0ec1018c861ccaffa3c426d619",
+  "sealed_files": 387,
+  "digest_checks": 430,
+  "original_evidence_links": 1487
+}

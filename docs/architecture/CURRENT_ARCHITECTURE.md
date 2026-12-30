@@ -1,5 +1,9 @@
 # Current Service 2 architecture
 
+## Private historical recovery after PRE-LIVE-01-R1
+
+Admission and completion serialize per series. A successful completion retires staged siblings of the same view and predecessor in its transaction. The persisted result remains the replay authority. V31 backfills demonstrable losers and indexes the as-known head. Stop pre-R1 readers and writers before upgrade. An unrelated pending revision continues to fence delivery. See the [upgrade and restart evidence](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/history/).
+
 ## QFAE-12 Conditional model studies
 
 HistoryAnalytics optionally invokes ResearchStudy using completed bars, exact pricing chains, tape, qualified surfaces and portfolio cuts. Simulation and calibration use request-local inputs and bounded computation. Separate event outcomes remain evaluation-only. Existing private-history-v1 capture, transaction, read-committed projection and predecessor rules apply. No live listener or public topic is added. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).

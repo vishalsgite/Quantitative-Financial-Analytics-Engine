@@ -1,0 +1,124 @@
+baseline.log
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=INITIAL detail=PREFERRED change=null
+asOf=2026-12-15T04:00:05Z count=1 visible=unavailable retained={PRICE=100} transition=WITHDRAW detail=CLOCK_OR_POSITION_REGRESSION change=null
+asOf=2026-12-15T04:00:06Z count=1 visible={PRICE=102} retained={PRICE=102} transition=RECOVERED detail=PREFERRED change=null
+asOf=2026-12-15T04:00:06Z count=3 visible=unavailable retained=- transition=UNAVAILABLE detail=CLOCK_REGRESSION change=null
+cold identity true
+asOf=2026-12-15T04:00:06Z count=1 visible=unavailable retained={PRICE=102} transition=WITHDRAW detail=CLOCK_OR_POSITION_REGRESSION change=null
+asOf=2026-12-15T04:00:09Z count=1 visible=unavailable retained={PRICE=102} transition=WITHDRAW detail=STALE change=null
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=101} retained={PRICE=101} transition=CONTINUOUS detail=PREFERRED change=1
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=CONTINUOUS detail=PREFERRED change=-1
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=CONTINUOUS detail=PREFERRED change=-1
+future and later admission
+asOf=2026-12-15T04:00:05Z count=1 visible=unavailable retained={PRICE=100} transition=WITHDRAW detail=MISSING change=null
+asOf=2026-12-15T04:00:06Z count=1 visible={PRICE=102} retained={PRICE=102} transition=CONTINUOUS detail=PREFERRED change=2
+overlap=AMBIGUOUS_SOURCE [AMBIGUOUS_SOURCE, MISSING]
+gap=REFERENCE_ONLY [REFERENCE_ONLY, MISSING]
+price={PRICE=100.50} from DHAN OI=denied
+price={PRICE=100.50} from DHAN OI={OI=5000000} from KITE
+
+after-final.txt
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=INITIAL detail=PREFERRED change=null
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=RETAINED detail=PREFERRED change=null
+asOf=2026-12-15T04:00:06Z count=1 visible={PRICE=102} retained={PRICE=102} transition=CONTINUOUS detail=PREFERRED change=2
+asOf=2026-12-15T04:00:06Z count=3 visible={PRICE=102} retained={PRICE=102} transition=INITIAL detail=PREFERRED change=null
+cold identity true
+asOf=2026-12-15T04:00:06Z count=1 visible={PRICE=102} retained={PRICE=102} transition=CONTINUOUS detail=PREFERRED change=2
+asOf=2026-12-15T04:00:09Z count=1 visible=unavailable retained={PRICE=102} transition=WITHDRAW detail=STALE change=null
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=101} retained={PRICE=101} transition=CONTINUOUS detail=PREFERRED change=1
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=CONTINUOUS detail=PREFERRED change=-1
+asOf=2026-12-15T04:00:05Z count=1 visible={PRICE=100} retained={PRICE=100} transition=CONTINUOUS detail=PREFERRED change=-1
+future and later admission
+asOf=2026-12-15T04:00:05Z count=1 visible=unavailable retained={PRICE=100} transition=WITHDRAW detail=MISSING change=null
+asOf=2026-12-15T04:00:06Z count=1 visible={PRICE=102} retained={PRICE=102} transition=CONTINUOUS detail=PREFERRED change=2
+overlap=AMBIGUOUS_SOURCE [AMBIGUOUS_SOURCE, MISSING]
+gap=REFERENCE_ONLY [REFERENCE_ONLY, MISSING]
+price={PRICE=100.50} from DHAN OI=denied
+price={PRICE=100.50} from DHAN OI={OI=5000000} from KITE
+
+tests.log
+PASS ProviderPolicyTest.independentClocksAndPriorityNeverSumProviders
+PASS ProviderPolicyTest.sourceChangesConflictsOutOfOrderAndResetsAreBounded
+PASS ProviderPolicyTest.denialSurvivesReconnectAndRequiresSpecificRestoration
+PASS ProviderPolicyTest.configurationDoesNotGrantPermissionsOrOverrideRestrictions
+PASS DelayedPriceTest.chronologyConflictsAndGapsAreNotDelayedQuotes
+PASS DelayedPriceTest.delayedDeliveryNeverRenewsFreshnessOrBypassesAuthority
+PASS DelayedPriceTest.latestExchangePriceSurvivesDelayInAnyBatchOrDeliveryOrder
+PASS ProviderWireTest.zeroAndMissingRemainDistinctAndControlIsNotAQuote
+PASS ProviderWireTest.fullNativeDepthAndEveryShorterPrefixPreserveIndependentKnowledge
+PASS ProviderWireTest.bothComponentsStayLinkedAndPriorZeroNeverBecomesCurrent
+PASS ProviderWireTest.specialistAndReferenceLinkRequireBothClocksAndExactMapping
+PASS ProviderEvidenceTest.aliasesClocksAndConflicts
+PASS ProviderEvidenceTest.masterAndDeliveryBoundCounterReset
+PASS ProviderEvidenceTest.correctionRequiresActualContractBucketAndAvailability
+PASS ProviderEvidenceTest.noLegacyTruncationZeroManufactureOrFractionalCounters
+PASS ProviderHistoryTest.fixedMappedOptionBarsStayDistinctFromRollingOrLiveData
+Selected 16, failures 0
+
+stream2.log
+R1 snapshot=third shards=2 economic=[99, 100, 102] latest=102 knownMinus1ns=absent
+R1 snapshot=rebalance shards=2 economic=[99, 100, 102, 103] latest=103 knownMinus1ns=absent
+R1 snapshot=empty-store-late-first shards=2 economic=[99, 100, 97, 102, 103] latest=103 knownMinus1ns=absent
+R1 snapshot=same-time-distinct-and-duplicate shards=2 economic=[99, 100, 97, 102, 103, 100, 101, 100] latest=100 knownMinus1ns=absent
+R1 poll=64 committed journal={2=100, 3=99, 4=102, 6=99, 7=103, 9=97, 11=100, 12=101, 13=100, 14=100}
+
+stream3.log
+R1 snapshot=first shards=2 economic=[100] latest=100 knownMinus1ns=absent
+R1 snapshot=late shards=2 economic=[99, 100] latest=100 knownMinus1ns=absent
+R1 snapshot=third shards=2 economic=[99, 100, 102] latest=102 knownMinus1ns=absent
+R1 snapshot=rebalance shards=2 economic=[99, 100, 102, 103] latest=103 knownMinus1ns=absent
+R1 snapshot=empty-store-late-first shards=2 economic=[99, 100, 97, 102, 103] latest=103 knownMinus1ns=absent
+R1 snapshot=same-time-distinct-and-duplicate shards=2 economic=[99, 100, 97, 102, 103, 100, 101, 100] latest=100 knownMinus1ns=absent
+R1 poll=1 committed journal={2=100, 4=99, 6=102, 8=99, 9=103, 11=97, 13=100, 14=101, 15=100, 16=100}
+
+grants1.log
+R1 AUTH-01 atomic=CONFLICTING_DECISIONS
+R1 AUTH-19 atomic=UNTRUSTED_DECISION
+R1 denied L5 REVOKE value=-
+R1 AUTH-28-repeat atomic=UNTRUSTED_DECISION
+R1 denied L5 REVOKE value=-
+R1 AUTH-20 atomic=CONFLICTING_DECISIONS
+R1 denied L5 REVOKE value=-
+R1 independentRootUnchanged=d65f086dc4c6664fb03f8794914a7b3208350effffb9e3e3e8a1968132318288 unaffectedDecisions=5 slices=15
+R1 gapped AC UNPROVEN value=-
+R1 replacement N UNPROVEN value=-
+R1 denied L5 REVOKE value=-
+R1 restored L5 PREFERRED value=150
+
+grants1-cold.log
+R1 gapped AC UNPROVEN value=-
+R1 replacement N UNPROVEN value=-
+R1 replacement NB AMBIGUOUS_SOURCE value=-
+R1 resumed N PREFERRED value=103
+R1 resumed B BINDING_MISMATCH value=-
+R1 resumed NB AMBIGUOUS_SOURCE value=-
+R1 denied L5 REVOKE value=-
+R1 restored L5 PREFERRED value=150
+
+scopes2.log
+R1 AUTH-23 OI=REVOKE survivor=INVERTED independent book=true
+R1 AUTH-33 OI=EXPIRED premium=150
+R1 denied806 A DENIED_806 value=-
+R1 denied806 N DENIED_806 value=-
+R1 bound X NO_GRANT value=-
+R1 two-accounts AX AMBIGUOUS_SOURCE value=-
+R1 AUTH-27 two distinct same-token grants, separate prices={PRICE=100} {PRICE=103}
+R1 AUTH-37 unauthorized fields=6 usableBars=0/120 models=["ANALYTIC","CRR","GBM_MC","HESTON","HESTON_MC","SABR","MERTON","MERTON_MC","BATES","BATES_MC","KOU","KOU_MC"] status=NO_ELIGIBLE_OPTIONS
+
+scopes2-cold.log
+R1 bound A PREFERRED value=100
+R1 bound X NO_GRANT value=-
+R1 two-accounts X PREFERRED value=103
+R1 two-accounts AX AMBIGUOUS_SOURCE value=-
+R1 denied806 A DENIED_806 value=-
+R1 denied806 N DENIED_806 value=-
+R1 restored806 A BINDING_MISMATCH value=-
+R1 restored806 N PREFERRED value=103
+
+ledger.log
+R1 AUTH-21 FULL delivery=v1:DHAN:00000000-0000-002a-0000-00000000012f:12:0:0 groups=[PRICE, OI] eligible=false
+R1 AUTH-21 OI_ONLY delivery=v1:DHAN:00000000-0000-002a-0000-00000000012f:13:0:0 groups=[OI] eligible=false
+R1 AUTH-21 CURRENT_REFERENCE PRICE continuity=UNPROVEN private=REFERENCE_ONLY
+R1 AUTH-21 CURRENT_REFERENCE OI continuity=UNPROVEN private=REFERENCE_ONLY
+R1 AUTH-33 premium=100 OI=EXPIRED book=MISSING independentBid=present ask=expired vendor=STALE
+R1 SourceLedger reference effects=2 positions=3 byteEqual=true allReference=true

@@ -1,0 +1,29 @@
+before-db
+ATTEMPTS [{position_id=0, attempts=8, disposition=COMPLETE}, {position_id=1, attempts=2, disposition=COMPLETE}, {position_id=2, attempts=2, disposition=QUARANTINE_SUPERSEDED}, {position_id=3, attempts=1, disposition=COMPLETE}, {position_id=4, attempts=1, disposition=COMPLETE}, {position_id=99, attempts=7, disposition=QUARANTINE_PIN_MISMATCH}]
+AS_OF K1=true K2=false K3=true
+LOSER_VIEW NO_VERIFIED_PROJECTION
+VIEW 0 asOf=2026-12-01T04:52:00Z disposition="RECONSTRUCTED" committedOffset=0 payloadHash=68db9eb00404b0629ccc5e45b80b99689216c12b3700882e3538cddd48488028 v2=5f366864baff4f8379ff56af29c33ba5a7bd5c0f1a8c4a2783f96f2b0b07f2d8 values=323 beforeAfterByteEqual=true
+VIEW 1 asOf=2026-12-01T04:52:01Z disposition="RECONSTRUCTED" committedOffset=2 payloadHash=3c250015929d88ca57a54afe5ed8dce6b776f2bbf6b5b3b5984df6a037f43b4a v2=52d209717044beffa357971995307a5475295301c12a68da4b1bdae7793ef144 values=323 beforeAfterByteEqual=false
+VIEW 3 asOf=2026-12-01T04:52:03Z disposition="WITHDRAWN" committedOffset=4 payloadHash=a3948cb32910151c5d44f1be7a6284e34dea2e63131052a1a234cf5c9fa8bdb1 v2=646ff66de274db71a18fee5b723710f26d77f01d3914763c6a63e82315e8e660 values=0 beforeAfterByteEqual=false
+
+before-tie
+ATTEMPTS [{position_id=0, attempts=8, disposition=COMPLETE}, {position_id=1, attempts=2, disposition=COMPLETE}, {position_id=2, attempts=2, disposition=QUARANTINE_SUPERSEDED}, {position_id=3, attempts=1, disposition=COMPLETE}, {position_id=4, attempts=1, disposition=COMPLETE}, {position_id=99, attempts=7, disposition=QUARANTINE_PIN_MISMATCH}]
+AS_OF K1=false K2=false K3=true
+LOSER_VIEW NO_VERIFIED_PROJECTION
+VIEW 0 asOf=2026-12-01T04:52:00Z disposition="RECONSTRUCTED" committedOffset=0 payloadHash=68db9eb00404b0629ccc5e45b80b99689216c12b3700882e3538cddd48488028 v2=1d6773058fee8e649f00e32c198f7db057d7658419fd5761602f03386d1e9d71 values=323 beforeAfterByteEqual=true
+VIEW 3 asOf=2026-12-01T04:52:03Z disposition="WITHDRAWN" committedOffset=4 payloadHash=a3948cb32910151c5d44f1be7a6284e34dea2e63131052a1a234cf5c9fa8bdb1 v2=8ddb5510815ac84329caa9cce099cdc871fbe6c4db4f5f569ab88c52bcbde42b values=0 beforeAfterByteEqual=false
+
+after-db
+ATTEMPTS [{position_id=0, attempts=8, disposition=COMPLETE}, {position_id=1, attempts=2, disposition=COMPLETE}, {position_id=2, attempts=2, disposition=QUARANTINE_SUPERSEDED}, {position_id=3, attempts=1, disposition=COMPLETE}, {position_id=4, attempts=1, disposition=COMPLETE}, {position_id=99, attempts=7, disposition=QUARANTINE_PIN_MISMATCH}]
+AS_OF K1=true K2=true K3=true
+LOSER_VIEW 14d0cf8923e652077a3728677b41bd04413c1cb3a5430bd2083d21924fb33c75
+VIEW 0 asOf=2026-12-01T04:52:00Z disposition="RECONSTRUCTED" committedOffset=0 payloadHash=68db9eb00404b0629ccc5e45b80b99689216c12b3700882e3538cddd48488028 v2=bc22e58042453a17e11abbc53da32dea5267608914f19c1d0bfb2ad71bb4e581 values=323 beforeAfterByteEqual=true
+VIEW 1 asOf=2026-12-01T04:52:01Z disposition="RECONSTRUCTED" committedOffset=2 payloadHash=3c250015929d88ca57a54afe5ed8dce6b776f2bbf6b5b3b5984df6a037f43b4a v2=341a7cea7c1204b611a037930a001e16d728d55863c34a7f73cf3bc5eec44970 values=323 beforeAfterByteEqual=false
+VIEW 3 asOf=2026-12-01T04:52:03Z disposition="WITHDRAWN" committedOffset=4 payloadHash=a3948cb32910151c5d44f1be7a6284e34dea2e63131052a1a234cf5c9fa8bdb1 v2=f5ed9985271b55180d4df5514e73b746b7b557152514c7a326391aebd921059f values=0 beforeAfterByteEqual=false
+
+after-tie
+ATTEMPTS [{position_id=0, attempts=8, disposition=COMPLETE}, {position_id=1, attempts=2, disposition=COMPLETE}, {position_id=2, attempts=2, disposition=QUARANTINE_SUPERSEDED}, {position_id=3, attempts=1, disposition=COMPLETE}, {position_id=4, attempts=1, disposition=COMPLETE}, {position_id=99, attempts=7, disposition=QUARANTINE_PIN_MISMATCH}]
+AS_OF K1=true K2=true K3=true
+LOSER_VIEW 14d0cf8923e652077a3728677b41bd04413c1cb3a5430bd2083d21924fb33c75
+VIEW 0 asOf=2026-12-01T04:52:00Z disposition="RECONSTRUCTED" committedOffset=0 payloadHash=68db9eb00404b0629ccc5e45b80b99689216c12b3700882e3538cddd48488028 v2=27e1b5c7c0a84059e293ecdcb855df0091aeac868806fef926443cb872c84617 values=323 beforeAfterByteEqual=true
+VIEW 3 asOf=2026-12-01T04:52:03Z disposition="WITHDRAWN" committedOffset=4 payloadHash=a3948cb32910151c5d44f1be7a6284e34dea2e63131052a1a234cf5c9fa8bdb1 v2=dfc737e291232814de631e1bf637f2994a29e572eaaf2894593fef6af98dc382 values=0 beforeAfterByteEqual=false

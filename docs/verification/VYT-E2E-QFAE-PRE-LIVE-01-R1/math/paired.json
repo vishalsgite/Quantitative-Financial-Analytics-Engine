@@ -1,0 +1,800 @@
+{
+  "summary": {
+    "checks": 126,
+    "maxAbsoluteError": 6.5286239163714155e-18,
+    "jarMatchesDirect": true,
+    "stdoutHash": "0d56df22f2538bef935b68a8c0a285e401a7d07bd4d65cf7fbd364849d34a260"
+  },
+  "rows": {
+    "flat": [
+      [
+        "aba95c635d23a25287bf71109a7235240b73a1ceeb192217a0f8fe936ad2ecf5",
+        null,
+        "00000000-0000-002a-0000-00000000012c",
+        "2026-12-04T04:50:00Z",
+        [
+          [
+            "2026-12-01T03:45:00Z",
+            "2026-12-01T03:50:00Z",
+            25000,
+            25000,
+            null,
+            5,
+            5,
+            null,
+            "1784a56c-32aa-8063-9ecf-6ae1331ff306"
+          ],
+          [
+            "2026-12-02T03:45:00Z",
+            "2026-12-02T03:50:00Z",
+            25000,
+            25000,
+            25000,
+            5,
+            5,
+            null,
+            "9bdf033c-ccea-8cd7-9cfb-b081db3f2a14"
+          ],
+          [
+            "2026-12-03T03:45:00Z",
+            "2026-12-03T03:50:00Z",
+            25000,
+            25000,
+            25000,
+            5,
+            5,
+            null,
+            "27e7d0ab-3bfe-8a5b-8111-0b4a0b33ad0d"
+          ],
+          [
+            "2026-12-04T03:45:00Z",
+            "2026-12-04T03:50:00Z",
+            25000,
+            25000,
+            25000,
+            5,
+            5,
+            null,
+            "1b205b4e-ed91-8b2f-a62c-7f214a6e8ad6"
+          ]
+        ],
+        {
+          "instrument": "00000000-0000-002a-0000-000000000000",
+          "frame": "ONE_DAY",
+          "status": "COMPLETE",
+          "members": [
+            "1608ee84-1468-8df0-900e-8e472a9b6835",
+            "a96832e9-e60f-887b-b8ad-5d426ccccd07",
+            "5ac1be18-82a1-8d92-a9cc-29e4584fc193",
+            "5bdecdd9-69a3-8193-b3ef-a86185a86476"
+          ],
+          "periods": 246.0,
+          "closeToClose": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "parkinson": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "garmanKlass": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "rogersSatchell": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "yangZhang": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "realizedVariance": 0.0,
+          "realizedVolatility": 0.0,
+          "decomposition": [
+            {
+              "end": "2026-12-02T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            },
+            {
+              "end": "2026-12-03T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            },
+            {
+              "end": "2026-12-04T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            }
+          ]
+        },
+        "COMPLETE",
+        0.0,
+        [
+          "5f53d5a3-1ee7-82c4-9c0f-ea77c9052338",
+          "1dd3e6c5-dae8-8e7e-95d4-8cde72daaeaa",
+          "6d71620b-402c-8587-b3d6-fc5d7a45cf99",
+          "29a121de-e00a-84c2-a69c-f1709887fd2a",
+          "b1ae70d2-e8a8-82ea-9c6d-611c4846ac0e"
+        ],
+        "7c008de573c00621fdcf20277d3819b74953e14133c6df753a3b482bbdd04dbb"
+      ]
+    ],
+    "jump": [
+      [
+        "b48f628e510bc2b9b4505e36cd93a5b86c05d9a467509102436c9a3f1fe68046",
+        null,
+        "00000000-0000-002a-0000-00000000012c",
+        "2026-12-04T04:50:00Z",
+        [
+          [
+            "2026-12-01T03:45:00Z",
+            "2026-12-01T03:50:00Z",
+            25000,
+            25000,
+            null,
+            5,
+            5,
+            null,
+            "1784a56c-32aa-8063-9ecf-6ae1331ff306"
+          ],
+          [
+            "2026-12-02T03:45:00Z",
+            "2026-12-02T03:50:00Z",
+            25250,
+            25250,
+            25000,
+            5,
+            5,
+            null,
+            "9bdf033c-ccea-8cd7-9cfb-b081db3f2a14"
+          ],
+          [
+            "2026-12-03T03:45:00Z",
+            "2026-12-03T03:50:00Z",
+            25250,
+            25250,
+            25250,
+            5,
+            5,
+            null,
+            "27e7d0ab-3bfe-8a5b-8111-0b4a0b33ad0d"
+          ],
+          [
+            "2026-12-04T03:45:00Z",
+            "2026-12-04T03:50:00Z",
+            25250,
+            25250,
+            25250,
+            5,
+            5,
+            null,
+            "1b205b4e-ed91-8b2f-a62c-7f214a6e8ad6"
+          ]
+        ],
+        {
+          "instrument": "00000000-0000-002a-0000-000000000000",
+          "frame": "ONE_DAY",
+          "status": "COMPLETE",
+          "members": [
+            "1608ee84-1468-8df0-900e-8e472a9b6835",
+            "e89ad661-82f5-8ecd-a7de-c36797fd2f8e",
+            "54991896-13c9-83b8-8099-f4f263e52341",
+            "61f2b2bc-cb29-8a19-9113-acf76ff38022"
+          ],
+          "periods": 246.0,
+          "closeToClose": {
+            "variance": 3.300302802916956e-05,
+            "volatility": 0.005744826196602431,
+            "annualVariance": 0.00811874489517571,
+            "annualVolatility": 0.09010407812732846
+          },
+          "parkinson": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "garmanKlass": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "rogersSatchell": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "yangZhang": {
+            "variance": 3.300302802916956e-05,
+            "volatility": 0.005744826196602431,
+            "annualVariance": 0.00811874489517571,
+            "annualVolatility": 0.09010407812732846
+          },
+          "realizedVariance": 9.900908408750867e-05,
+          "realizedVolatility": 0.009950330853168083,
+          "decomposition": [
+            {
+              "end": "2026-12-02T03:50:00Z",
+              "overnight": 0.009950330853168083,
+              "intraday": 0.0,
+              "overnightSquare": 9.900908408750867e-05,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 9.900908408750867e-05
+            },
+            {
+              "end": "2026-12-03T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            },
+            {
+              "end": "2026-12-04T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            }
+          ]
+        },
+        "COMPLETE",
+        0.0,
+        [
+          "9d9bf646-d176-88b9-9c82-2e31a3cee055",
+          "0ca1da83-3db1-80d9-acbe-4fe29d2dddf5",
+          "8d2fa18e-396e-8eff-973c-cd442ad1e021",
+          "a684c42f-7941-8b96-81bc-6617dd53386f",
+          "8f740201-5936-8875-baba-fe7ac84ec263"
+        ],
+        "5af4bfda3ed4d8f25ceb83da80ea00f8f5adb789783bb43e1c52fed08dded494"
+      ]
+    ],
+    "missing": [
+      [
+        "ccd2e79d28d3c43356c27fb556352940179a2f89335ee7c0c3b7caca09f04692",
+        null,
+        "00000000-0000-002a-0000-00000000012c",
+        "2026-12-04T04:50:00Z",
+        [
+          [
+            "2026-12-01T03:45:00Z",
+            "2026-12-01T03:50:00Z",
+            25000,
+            25000,
+            null,
+            5,
+            5,
+            null,
+            "1784a56c-32aa-8063-9ecf-6ae1331ff306"
+          ],
+          [
+            "2026-12-02T03:45:00Z",
+            "2026-12-02T03:50:00Z",
+            null,
+            null,
+            null,
+            5,
+            4,
+            "MISSING_SLOT",
+            "9bdf033c-ccea-8cd7-9cfb-b081db3f2a14"
+          ],
+          [
+            "2026-12-03T03:45:00Z",
+            "2026-12-03T03:50:00Z",
+            25250,
+            25250,
+            null,
+            5,
+            5,
+            null,
+            "27e7d0ab-3bfe-8a5b-8111-0b4a0b33ad0d"
+          ],
+          [
+            "2026-12-04T03:45:00Z",
+            "2026-12-04T03:50:00Z",
+            25250,
+            25250,
+            25250,
+            5,
+            5,
+            null,
+            "1b205b4e-ed91-8b2f-a62c-7f214a6e8ad6"
+          ]
+        ],
+        {
+          "instrument": "00000000-0000-002a-0000-000000000000",
+          "frame": "ONE_DAY",
+          "status": "MISSING_COVERAGE",
+          "members": [
+            "1608ee84-1468-8df0-900e-8e472a9b6835",
+            "a89d1206-f652-8a24-bce4-674e75bfda00",
+            "ecf0eb45-16f0-82b0-8195-dcad46205f0b",
+            "61f2b2bc-cb29-8a19-9113-acf76ff38022"
+          ],
+          "periods": null,
+          "closeToClose": null,
+          "parkinson": null,
+          "garmanKlass": null,
+          "rogersSatchell": null,
+          "yangZhang": null,
+          "realizedVariance": null,
+          "realizedVolatility": null,
+          "decomposition": []
+        },
+        "MISSING_COVERAGE",
+        null,
+        [
+          "9d9bf646-d176-88b9-9c82-2e31a3cee055",
+          "0ca1da83-3db1-80d9-acbe-4fe29d2dddf5",
+          "8d2fa18e-396e-8eff-973c-cd442ad1e021",
+          "7dea2f2f-3ce1-86bd-8c01-611c3dc2f7ec",
+          "2c3b1906-62bf-8f97-905f-726af0f6bc99"
+        ],
+        "e0b6bab5992c198fd51a36151ba42ec9620350241d61495edc2519e5c9273ba8"
+      ]
+    ],
+    "corrected": [
+      [
+        "79f3bfb27670c55eca75221c2607ad6a787c68643f2e748a27e6babc508f195b",
+        "b48f628e510bc2b9b4505e36cd93a5b86c05d9a467509102436c9a3f1fe68046",
+        "00000000-0000-002a-0000-00000000012d",
+        "2026-12-04T04:50:01Z",
+        [
+          [
+            "2026-12-01T03:45:00Z",
+            "2026-12-01T03:50:00Z",
+            25000,
+            25000,
+            null,
+            5,
+            5,
+            null,
+            "1784a56c-32aa-8063-9ecf-6ae1331ff306"
+          ],
+          [
+            "2026-12-02T03:45:00Z",
+            "2026-12-02T03:50:00Z",
+            25250,
+            25253,
+            25000,
+            5,
+            5,
+            null,
+            "9bdf033c-ccea-8cd7-9cfb-b081db3f2a14"
+          ],
+          [
+            "2026-12-03T03:45:00Z",
+            "2026-12-03T03:50:00Z",
+            25250,
+            25250,
+            25253,
+            5,
+            5,
+            null,
+            "27e7d0ab-3bfe-8a5b-8111-0b4a0b33ad0d"
+          ],
+          [
+            "2026-12-04T03:45:00Z",
+            "2026-12-04T03:50:00Z",
+            25250,
+            25250,
+            25250,
+            5,
+            5,
+            null,
+            "1b205b4e-ed91-8b2f-a62c-7f214a6e8ad6"
+          ]
+        ],
+        {
+          "instrument": "00000000-0000-002a-0000-000000000000",
+          "frame": "ONE_DAY",
+          "status": "COMPLETE",
+          "members": [
+            "1608ee84-1468-8df0-900e-8e472a9b6835",
+            "d643c3d4-3e2e-8218-9e6c-483e6b45a3be",
+            "cca11869-7f52-8219-8b1d-f466dfe0fd1e",
+            "61f2b2bc-cb29-8a19-9113-acf76ff38022"
+          ],
+          "periods": 246.0,
+          "closeToClose": {
+            "variance": 3.419928991721112e-05,
+            "volatility": 0.00584801589577278,
+            "annualVariance": 0.008413025319633935,
+            "annualVolatility": 0.0917225453181165
+          },
+          "parkinson": {
+            "variance": 1.2726902119587777e-09,
+            "volatility": 3.567478397914664e-05,
+            "annualVariance": 3.130817921418593e-07,
+            "annualVolatility": 0.0005595371231132563
+          },
+          "garmanKlass": {
+            "variance": 4.0122700791448116e-10,
+            "volatility": 2.0030651709679372e-05,
+            "annualVariance": 9.870184394696237e-08,
+            "annualVolatility": 0.00031416849610831825
+          },
+          "rogersSatchell": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "yangZhang": {
+            "variance": 3.340226092990186e-05,
+            "volatility": 0.00577946891417385,
+            "annualVariance": 0.008216956188755857,
+            "annualVolatility": 0.09064742792134732
+          },
+          "realizedVariance": 0.00010140160786359179,
+          "realizedVolatility": 0.01006983653609093,
+          "decomposition": [
+            {
+              "end": "2026-12-02T03:50:00Z",
+              "overnight": 0.009950330853168083,
+              "intraday": 0.00011880482361557319,
+              "overnightSquare": 9.900908408750867e-05,
+              "intradaySquare": 1.4114586114327456e-08,
+              "cross": 2.36429460385446e-06,
+              "closeSquare": 0.00010138749327747747
+            },
+            {
+              "end": "2026-12-03T03:50:00Z",
+              "overnight": -0.0001188048236155732,
+              "intraday": 0.0,
+              "overnightSquare": 1.411458611432746e-08,
+              "intradaySquare": 0.0,
+              "cross": -0.0,
+              "closeSquare": 1.411458611432746e-08
+            },
+            {
+              "end": "2026-12-04T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            }
+          ]
+        },
+        "COMPLETE",
+        1.4114586114327456e-08,
+        [
+          "9d9bf646-d176-88b9-9c82-2e31a3cee055",
+          "0ca1da83-3db1-80d9-acbe-4fe29d2dddf5",
+          "8d2fa18e-396e-8eff-973c-cd442ad1e021",
+          "a684c42f-7941-8b96-81bc-6617dd53386f",
+          "49a33d49-b8f9-830f-bbb7-47a69365293a"
+        ],
+        "6c96ef1e1c8c56c8adf297cda9f037d53a583e7b38490846b564424f6feb407a"
+      ]
+    ],
+    "restore": [
+      [
+        "b48f628e510bc2b9b4505e36cd93a5b86c05d9a467509102436c9a3f1fe68046",
+        null,
+        "00000000-0000-002a-0000-00000000012c",
+        "2026-12-04T04:50:00Z",
+        [
+          [
+            "2026-12-01T03:45:00Z",
+            "2026-12-01T03:50:00Z",
+            25000,
+            25000,
+            null,
+            5,
+            5,
+            null,
+            "1784a56c-32aa-8063-9ecf-6ae1331ff306"
+          ],
+          [
+            "2026-12-02T03:45:00Z",
+            "2026-12-02T03:50:00Z",
+            25250,
+            25250,
+            25000,
+            5,
+            5,
+            null,
+            "9bdf033c-ccea-8cd7-9cfb-b081db3f2a14"
+          ],
+          [
+            "2026-12-03T03:45:00Z",
+            "2026-12-03T03:50:00Z",
+            25250,
+            25250,
+            25250,
+            5,
+            5,
+            null,
+            "27e7d0ab-3bfe-8a5b-8111-0b4a0b33ad0d"
+          ],
+          [
+            "2026-12-04T03:45:00Z",
+            "2026-12-04T03:50:00Z",
+            25250,
+            25250,
+            25250,
+            5,
+            5,
+            null,
+            "1b205b4e-ed91-8b2f-a62c-7f214a6e8ad6"
+          ]
+        ],
+        {
+          "instrument": "00000000-0000-002a-0000-000000000000",
+          "frame": "ONE_DAY",
+          "status": "COMPLETE",
+          "members": [
+            "1608ee84-1468-8df0-900e-8e472a9b6835",
+            "e89ad661-82f5-8ecd-a7de-c36797fd2f8e",
+            "54991896-13c9-83b8-8099-f4f263e52341",
+            "61f2b2bc-cb29-8a19-9113-acf76ff38022"
+          ],
+          "periods": 246.0,
+          "closeToClose": {
+            "variance": 3.300302802916956e-05,
+            "volatility": 0.005744826196602431,
+            "annualVariance": 0.00811874489517571,
+            "annualVolatility": 0.09010407812732846
+          },
+          "parkinson": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "garmanKlass": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "rogersSatchell": {
+            "variance": 0.0,
+            "volatility": 0.0,
+            "annualVariance": 0.0,
+            "annualVolatility": 0.0
+          },
+          "yangZhang": {
+            "variance": 3.300302802916956e-05,
+            "volatility": 0.005744826196602431,
+            "annualVariance": 0.00811874489517571,
+            "annualVolatility": 0.09010407812732846
+          },
+          "realizedVariance": 9.900908408750867e-05,
+          "realizedVolatility": 0.009950330853168083,
+          "decomposition": [
+            {
+              "end": "2026-12-02T03:50:00Z",
+              "overnight": 0.009950330853168083,
+              "intraday": 0.0,
+              "overnightSquare": 9.900908408750867e-05,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 9.900908408750867e-05
+            },
+            {
+              "end": "2026-12-03T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            },
+            {
+              "end": "2026-12-04T03:50:00Z",
+              "overnight": 0.0,
+              "intraday": 0.0,
+              "overnightSquare": 0.0,
+              "intradaySquare": 0.0,
+              "cross": 0.0,
+              "closeSquare": 0.0
+            }
+          ]
+        },
+        "COMPLETE",
+        0.0,
+        [
+          "9d9bf646-d176-88b9-9c82-2e31a3cee055",
+          "0ca1da83-3db1-80d9-acbe-4fe29d2dddf5",
+          "8d2fa18e-396e-8eff-973c-cd442ad1e021",
+          "a684c42f-7941-8b96-81bc-6617dd53386f",
+          "8f740201-5936-8875-baba-fe7ac84ec263"
+        ],
+        "5af4bfda3ed4d8f25ceb83da80ea00f8f5adb789783bb43e1c52fed08dded494"
+      ]
+    ],
+    "short": [
+      [
+        180,
+        "COMPLETE",
+        2,
+        0.0004990357527987875,
+        {
+          "annualVariance": 0.00044853112741469924,
+          "annualVolatility": 0.02117855347786291
+        },
+        [
+          "00000000-0000-002a-0000-000000000384",
+          "00000000-0000-002a-0000-000000000385",
+          "00000000-0000-002a-0000-000000000386"
+        ]
+      ],
+      [
+        120,
+        "INCOMPATIBLE_PERIODS",
+        2,
+        0.0004990357527987875,
+        null,
+        [
+          "00000000-0000-002a-0000-000000000384",
+          "00000000-0000-002a-0000-000000000385",
+          "00000000-0000-002a-0000-000000000386"
+        ]
+      ]
+    ],
+    "terms": [
+      [
+        {
+          "binding": {
+            "canonicalId": "00000000-0000-002a-0000-000000000002",
+            "underlyingId": "00000000-0000-002a-0000-000000000000",
+            "provider": "kite",
+            "providerToken": 3,
+            "exchange": "NSE",
+            "segment": "NFO",
+            "symbol": "SYN-2",
+            "product": "OPTION",
+            "expiry": "2026-12-04",
+            "strike": 25000,
+            "side": "CE",
+            "tickSize": 0.05,
+            "lotSize": 65,
+            "specVersion": "terms"
+          },
+          "effectiveFrom": "2026-12-01T03:45:00Z",
+          "effectiveTo": null,
+          "knownAt": "2026-12-01T03:45:00Z",
+          "expiresAt": "2026-12-04T03:50:00Z"
+        },
+        {
+          "binding": {
+            "canonicalId": "00000000-0000-002a-0000-000000000005",
+            "underlyingId": "00000000-0000-002a-0000-000000000000",
+            "provider": "kite",
+            "providerToken": 6,
+            "exchange": "NSE",
+            "segment": "NFO",
+            "symbol": "SYN-5",
+            "product": "OPTION",
+            "expiry": "2026-12-25",
+            "strike": 25000,
+            "side": "CE",
+            "tickSize": 0.05,
+            "lotSize": 65,
+            "specVersion": "terms"
+          },
+          "effectiveFrom": "2026-12-01T03:45:00Z",
+          "effectiveTo": null,
+          "knownAt": "2026-12-01T03:45:00Z",
+          "expiresAt": "2026-12-25T03:50:00Z"
+        }
+      ]
+    ],
+    "notice": [
+      [
+        {
+          "id": "00000000-0000-002a-0000-0000000002c6",
+          "stream": "status/00000000-0000-002a-0000-00000000037a",
+          "parent": null,
+          "kind": "SESSION_STATUS",
+          "available": "2026-12-01T03:50:03Z",
+          "canonical": "00000000-0000-002a-0000-000000000002",
+          "projection": {
+            "schemaVersion": 1,
+            "continuity": "UNPROVEN",
+            "kind": "SESSION_STATUS",
+            "id": "00000000-0000-002a-0000-0000000002c6",
+            "status": {
+              "segment": "NSE_FNO",
+              "source": "offline",
+              "actor": "reviewer",
+              "event_id": "00000000-0000-002a-0000-0000000002c6",
+              "action": "NO_TRADE",
+              "evidence": "synthetic-certificate",
+              "incident": "00000000-0000-002a-0000-00000000037a",
+              "starts_at": "2026-12-01T03:45:00Z",
+              "ends_at": "2026-12-01T03:50:00Z",
+              "event_at": "2026-12-01T03:50:00Z",
+              "received_at": "2026-12-01T03:50:02Z",
+              "known_at": "2026-12-01T03:50:03Z",
+              "predecessor": null,
+              "canonical": "00000000-0000-002a-0000-000000000002"
+            }
+          }
+        }
+      ]
+    ],
+    "unscoped": [
+      [
+        "Incompatible upstream evidence"
+      ]
+    ],
+    "silent": [
+      [
+        0,
+        "2026-12-01T03:45:00Z",
+        "PAGE_COVERAGE"
+      ],
+      [
+        1,
+        "2026-12-02T03:45:00Z",
+        "PAGE_COVERAGE"
+      ]
+    ],
+    "withheld": [
+      [
+        0,
+        5,
+        0,
+        [
+          "CANDLE_AUTHORITY_MISSING"
+        ]
+      ],
+      [
+        1,
+        5,
+        0,
+        [
+          "CANDLE_AUTHORITY_MISSING"
+        ]
+      ]
+    ],
+    "session": [
+      [
+        3600,
+        "UNTRADED_BASE",
+        272.96
+      ],
+      [
+        0,
+        "UNTRADED_PROOF",
+        null
+      ]
+    ]
+  }
+}

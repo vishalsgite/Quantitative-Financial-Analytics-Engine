@@ -1,5 +1,9 @@
 # Mathematical specification
 
+## PRE-LIVE-01-R1 qualification
+
+Monitored research uses model-study-v3. The survival-rank GPD fit computes the second L-moment from weighted adjacent spacings, verifies relative conditioning, finite support, stability and finite mean before releasing tail loss. Unidentified tails retain counts and withhold estimates. Unmonitored studies retain model-study-v2. Surface inputs require distinct increasing contractual strikes and log coordinates, supported maturities and compatible warm starts. Centered close location remains (2C − H − L)/(H − L) for positive range, preserving signed money flow. See [formulas, exclusions and numerical comparisons](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/math/).
+
 ## QFAE-12 Portfolio-v2 and model-study-v1
 
 Apply a historical shock once to each economic coordinate. Price discounted European claims under the declared conditional measure, check diffusion or jump generators and compare against explicit eligible observations. Recover Q density and local variance inside calibrated support only. Keep fitted Q prices, historical jump and tail diagnostics, and completed event outcomes separate. The linked specification defines probability, time, price and numerical error conventions. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/methods.md).
