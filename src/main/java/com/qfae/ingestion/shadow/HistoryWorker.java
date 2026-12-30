@@ -162,8 +162,8 @@ final class HistoryWorker {
                 insert into history_capture(digest,series,view_name,cause,predecessor,dataset,revision,
                     approved_at,knowledge_at,original,state) values(?,?,?,?,?,?::uuid,?,?,?,?, 'STAGING')
                 """,hash,job.series(),job.view().name(),job.cause(),job.predecessor(),
-                    job.revision().path("researchDatasetId").asText(),job.revisionId(),Timestamp.from(job.approved()),
-                    Timestamp.from(job.knowledge()),original);
+                    job.revision().path("researchDatasetId").asText(),job.revisionId(),SourceLedger.ceiling(job.approved()),
+                    SourceLedger.ceiling(job.knowledge()),original);
         });
         var slices=new ArrayList<>(db.query("select body from history_checkpoint where digest=? order by ordinal",
                 (rs,i)->parse(rs.getBytes(1),Checked.class),hash));
@@ -200,22 +200,33 @@ final class HistoryWorker {
         return payload;
     }
 
+    boolean outstanding(String input) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            select exists(select 1 from history_result r join history_attempt a using(digest)
+            where a.topic=? and a.disposition='COMPLETE' and r.sent_at is null)
+            """,Boolean.class,input));
+    }
+
     void project(ConsumerRecord<String,byte[]> record) {
-        int n=db.update("""
+        tx.executeWithoutResult(status->{
+            int n=db.update("""
             insert into history_projection(digest,topic,partition_id,position_id,payload)
             select digest,?,?,?,payload from history_result where digest=? and payload=?
             on conflict(digest) do update set digest=excluded.digest where history_projection.payload=excluded.payload
             """,record.topic(),record.partition(),record.offset(),record.key(),record.value());
-        check(n==1,"OUTPUT_CONFLICT");
+            check(n==1,"OUTPUT_CONFLICT");
+            db.update("update history_result set sent_at=coalesce(sent_at,clock_timestamp()) where digest=?",record.key());
+        });
     }
 
     Optional<byte[]> asOf(UUID series,Instant knowledge) {
         // Never fall through to an older result during projection lag, even for withdrawals.
         Instant at=knowledge.truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         return db.queryForList("""
-            select p.payload from history_projection p where p.digest=(
-                select digest from history_capture where series=? and view_name=? and state='COMPLETE'
-                and knowledge_at<=? order by knowledge_at desc limit 1)
+            select p.payload from history_projection p join history_result r using(digest)
+            where p.payload=r.payload and r.sent_at is not null and p.digest=(
+                select digest from history_capture where series=? and view_name=?
+                and knowledge_at<=? order by knowledge_at desc,created_at desc,digest desc limit 1)
             """,byte[].class,series,limits.view.name(),Timestamp.from(at)).stream().findFirst();
     }
 }

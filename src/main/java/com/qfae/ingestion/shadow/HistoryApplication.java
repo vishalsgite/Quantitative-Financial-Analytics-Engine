@@ -18,11 +18,17 @@ public final class HistoryApplication {
     private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(HistoryApplication.class);
 
     record Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands,
-                    MbdcImport.Trust upstream) {
+                    MbdcImport.Trust upstream,Integer sessionMs) {
+        Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands,
+                 MbdcImport.Trust upstream) {
+            this(servers,prefix,approved,limits,timeoutMs,maxCommands,upstream,null);
+        }
         Settings(String servers,String prefix,Path approved,HistoryWorker.Limits limits,int timeoutMs,int maxCommands) {
             this(servers,prefix,approved,limits,timeoutMs,maxCommands,null);
         }
         Settings {
+            if(sessionMs==null) sessionMs=10000;
+            if(sessionMs<=3000) throw new IllegalArgumentException("Session must exceed Kafka heartbeat");
             if(!prefix.matches("qfae[.]private[.]history[.][a-z0-9-]+") || servers.isBlank()
                     || limits.maxBytes()>Integer.MAX_VALUE-1024 || timeoutMs<=0 || maxCommands<=0 || !Files.isDirectory(approved)) throw new IllegalArgumentException();
         }
@@ -39,7 +45,7 @@ public final class HistoryApplication {
     private static <V> KafkaConsumer<String,V> reader(Settings s,String topic,Deserializer<V> decoder) {
         var c=new KafkaConsumer<>(Map.of("bootstrap.servers",s.servers,"group.id",topic+".v1",
                 "enable.auto.commit",false,"auto.offset.reset","earliest","isolation.level","read_committed",
-                "max.poll.interval.ms",s.timeoutMs,"max.poll.records",1,
+                "max.poll.interval.ms",s.timeoutMs,"max.poll.records",1,"session.timeout.ms",s.sessionMs,
                 "max.partition.fetch.bytes",transport(s),"fetch.max.bytes",transport(s)),
                 new StringDeserializer(),decoder);
         c.subscribe(List.of(topic));
@@ -60,6 +66,9 @@ public final class HistoryApplication {
             var wait=Duration.ofMillis(Math.min(500,s.timeoutMs));
             long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(s.timeoutMs);
             int complete=0;
+            // Fence the previous writer before sampling the read-committed end. A restarted
+            // process can have no commands left and still owe projection of an entire prefix.
+            recover(projection,worker,s,wait,deadline);
             var pending=new HashSet<String>();
             while((complete<s.maxCommands || !pending.isEmpty()) && System.nanoTime()<deadline) {
                 if(complete<s.maxCommands && pending.isEmpty()) for(var rec:requests.poll(wait)) {
@@ -92,13 +101,46 @@ public final class HistoryApplication {
                 for(var rec:projection.poll(wait)) {
                     long started=System.nanoTime();
                     worker.project(rec);
-                    jdbc.update("update history_result set sent_at=coalesce(sent_at,clock_timestamp()) where digest=?",rec.key());
                     LOG.info("history sqlProjectionUs={}",(System.nanoTime()-started)/1000);
                     projection.commitSync();
                     pending.remove(rec.key());
                 }
             }
-            if(!pending.isEmpty()) throw new IllegalStateException("Projection recovery required");
+            if(!pending.isEmpty() || worker.outstanding(s.input()))
+                throw new IllegalStateException("HISTORY_RECOVERY_INCOMPLETE pending SQL, retry the same namespace");
+        }
+    }
+
+    private static void recover(KafkaConsumer<String,byte[]> reader,HistoryWorker worker,Settings s,
+                                Duration wait,long deadline) {
+        var partitions=reader.partitionsFor(s.output(),Duration.ofMillis(s.timeoutMs)).stream()
+                .map(p->new TopicPartition(p.topic(),p.partition())).collect(java.util.stream.Collectors.toSet());
+        if(partitions.isEmpty()) throw new IllegalStateException("HISTORY_RECOVERY_INCOMPLETE no output partitions");
+        var end=reader.endOffsets(partitions,Duration.ofMillis(s.timeoutMs));
+        var begin=reader.beginningOffsets(partitions,Duration.ofMillis(s.timeoutMs));
+        var committed=reader.committed(partitions,Duration.ofMillis(s.timeoutMs));
+        var remaining=new HashSet<>(partitions);
+        for(var tp:partitions) {
+            var offset=committed.get(tp);
+            long next=offset==null?0:offset.offset();
+            if(next<begin.get(tp) || next>end.get(tp))
+                throw new IllegalStateException("HISTORY_RECOVERY_INCOMPLETE output retention or offset gap "+tp);
+            if(next==end.get(tp)) remaining.remove(tp);
+        }
+        while(!remaining.isEmpty() && System.nanoTime()<deadline) {
+            for(var rec:reader.poll(wait)) worker.project(rec);
+            // Commit only positions returned to this consumer, including transaction markers.
+            // Losing ownership here leaves an idempotent SQL projection for the successor.
+            var reached=new HashSet<TopicPartition>();
+            for(var tp:reader.assignment()) {
+                if(remaining.contains(tp) && reader.position(tp)>=end.get(tp)) reached.add(tp);
+            }
+            if(!reader.assignment().isEmpty()) reader.commitSync();
+            remaining.removeAll(reached);
+        }
+        if(!remaining.isEmpty()) {
+            throw new IllegalStateException("HISTORY_RECOVERY_INCOMPLETE waiting for assignment or projection "
+                    +remaining+" through "+end);
         }
     }
 }
