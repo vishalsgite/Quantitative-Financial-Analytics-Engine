@@ -1145,3 +1145,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 13-R1 and 14 implemented private analytical readback, native book exclusion, permission-qualified inversion, automatic cold projection recovery and opt-in shadow transport tuning. The 16-minute 96/s, 20-second control completed 96 chains. Repeatable 1000/s certification and interrupted deadlines remain open. Preserve all original phases, OPS-09 and Service 3 ownership through consolidated acceptance.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+The offline implementation and consolidated review preserve 105 original rows, including four downstream-owned items. Begin the independent pre-live campaign with explicit capacity and evidence exceptions. Repeatable peak completion, OPS-09 closure, live permissions, activated FE and production acceptance remain open.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

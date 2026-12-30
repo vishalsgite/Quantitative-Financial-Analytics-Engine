@@ -359,3 +359,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 Private history retains its digest, predecessor and existing topics. The authority envelope can include optional prices using exchange-last-private-v1. Empty native withdrawals fence the matching depth capability. The separate qfae.private.analytical.v1 document allows approved observations, qualified bars and linked inversion diagnostics. Mixed and retrospective sections are digest references. Both downstream activation flags are false. An unprojected successor prevents fallback.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+The private v1 reader now enforces dependency types, cut and valuation consistency. The opt-in v2 envelope adds named scalar values and missing reasons. Receipt requires re-reading the committed and projected parent, comparing the entire payload and matching its predecessor. A status or gateway receipt never confers coverage.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

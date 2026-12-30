@@ -1,0 +1,5 @@
+com.qfae.ingestion.shadow.AnalyticalReadTest.latestNativeExclusionHasNoFictitiousLevelsAndDoesNotRenewPrices	passed
+com.qfae.ingestion.shadow.AnalyticalReadTest.memoCollisionsAndMutationCannotChangeIdentity	passed
+com.qfae.ingestion.shadow.AnalyticalReadTest.missingBookRequiresAnExplicitMatchingCause	passed
+com.qfae.ingestion.shadow.AnalyticalReadTest.noLabelOrValueLeakageAndNoWithdrawalFallback(Path)	passed
+com.qfae.ingestion.shadow.AnalyticalReadTest.transportProfileCannotRelaxStreamAuthority(Path)	passed

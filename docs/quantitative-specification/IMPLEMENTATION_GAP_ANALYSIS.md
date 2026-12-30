@@ -258,3 +258,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 Field selection now supplies private aligned option inversions. Live grants, uninterrupted mixed-provider financial coverage, out-of-process withdrawal acknowledgements and consolidated OPS-09 remain open. The downstream reader withholds unsupported numbers and references complex families privately. Acquisition, Feature Engineering ingestion, predictive fitting and operational acceptance remain separate. Timely delivery at 1000/s under contention remains unproven.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+Both reviewed private-boundary findings are corrected. The restricted numerical allowlist still excludes mixed research, strategy outcomes and uncertified flow. Production hybrid ticks, end-to-end horizon qualification, repeated high-load deadlines and full cross-service closure are open.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

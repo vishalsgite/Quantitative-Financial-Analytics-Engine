@@ -59,3 +59,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 Private market inversion needs explicit analytical rights through the market cut, matching instrument evidence, synchronous exchange prices, dated carry, compatible account generation and grant lineage. Require one matching future for Black-76. A missing, invalid or withdrawn book cannot supply a premium. Different delivery or economic time forbids price-book linkage. No continuous counter stitching.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+An older quote requires continuous permission through the inclusive market instant. A closed candle needs coverage of its half-open interval. Keep knowledge, economic time and downstream decision separate. Restoration after a gap requires new qualified evidence or an approved retrospective closure.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

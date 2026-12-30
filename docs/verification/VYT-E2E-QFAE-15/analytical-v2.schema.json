@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:veryathis:qfae:analytical:2",
+  "x-units": {
+    "LOG_RETURN": "log ratio",
+    "OI_CHANGE": "source quantity",
+    "BASIS": "INR",
+    "PCR_OI": "ratio",
+    "REALIZED": "integrated log volatility",
+    "HISTORICAL": "sample log volatility",
+    "ANNUAL": "annual decimal",
+    "SPREAD": "INR",
+    "TOP_IMBALANCE": "ratio",
+    "SMA": "INR",
+    "EMA": "INR",
+    "ATR": "INR",
+    "RSI": "index",
+    "CORRELATION": "coefficient",
+    "JUMP": "log variance",
+    "BIPOWER": "log variance",
+    "REGIME_DURATION": "samples",
+    "IV": "annual decimal",
+    "ERROR": "INR",
+    "DELTA": "INR/X",
+    "GAMMA": "INR/X^2",
+    "THETA": "INR/year",
+    "VEGA": "INR/decimal vol",
+    "RHO": "INR/decimal rate",
+    "VANNA": "INR/X/decimal vol",
+    "VOLGA": "INR/decimal vol^2",
+    "CHARM": "INR/X/year",
+    "SKEW": "vol/log strike",
+    "ATM_IV": "annual decimal",
+    "CURVATURE": "vol/log strike^2",
+    "RISK_REVERSAL": "decimal vol",
+    "TERM_IV_SPREAD": "decimal vol",
+    "FORWARD_VOL": "annual decimal"
+  },
+  "$defs": {
+    "scalar": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "name": {
+          "enum": [
+            "LOG_RETURN",
+            "OI_CHANGE",
+            "BASIS",
+            "PCR_OI",
+            "REALIZED",
+            "HISTORICAL",
+            "ANNUAL",
+            "SPREAD",
+            "TOP_IMBALANCE",
+            "SMA",
+            "EMA",
+            "ATR",
+            "RSI",
+            "CORRELATION",
+            "JUMP",
+            "BIPOWER",
+            "REGIME_DURATION",
+            "IV",
+            "ERROR",
+            "DELTA",
+            "GAMMA",
+            "THETA",
+            "VEGA",
+            "RHO",
+            "VANNA",
+            "VOLGA",
+            "CHARM",
+            "SKEW",
+            "ATM_IV",
+            "CURVATURE",
+            "RISK_REVERSAL",
+            "TERM_IV_SPREAD",
+            "FORWARD_VOL"
+          ]
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "INR",
+            "INR/X",
+            "INR/X/decimal vol",
+            "INR/X/year",
+            "INR/X^2",
+            "INR/decimal rate",
+            "INR/decimal vol",
+            "INR/decimal vol^2",
+            "INR/year",
+            "annual decimal",
+            "coefficient",
+            "decimal vol",
+            "index",
+            "integrated log volatility",
+            "log ratio",
+            "log variance",
+            "ratio",
+            "sample log volatility",
+            "samples",
+            "source quantity",
+            "vol/log strike",
+            "vol/log strike^2"
+          ]
+        },
+        "scale": {
+          "type": "integer"
+        },
+        "usage": {
+          "enum": [
+            "DERIVED",
+            "MODEL_ESTIMATE"
+          ]
+        },
+        "instrument": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expiry": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "origin": {
+          "type": "string",
+          "pattern": "^/(parent/observations|reconstruction/[a-zA-Z]+)(/[^/]+)+$"
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quality": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "value",
+        "unit",
+        "scale",
+        "usage",
+        "instrument",
+        "expiry",
+        "start",
+        "end",
+        "inputs",
+        "origin",
+        "method",
+        "quality"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "qfae.private.analytical.v2"
+    },
+    "parent": {
+      "$ref": "urn:veryathis:qfae:analytical:1"
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scalar"
+      }
+    },
+    "missing": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "LOG_RETURN",
+          "OI_CHANGE",
+          "BASIS",
+          "PCR_OI",
+          "REALIZED",
+          "HISTORICAL",
+          "ANNUAL",
+          "SPREAD",
+          "TOP_IMBALANCE",
+          "SMA",
+          "EMA",
+          "ATR",
+          "RSI",
+          "CORRELATION",
+          "JUMP",
+          "BIPOWER",
+          "REGIME_DURATION",
+          "IV",
+          "ERROR",
+          "DELTA",
+          "GAMMA",
+          "THETA",
+          "VEGA",
+          "RHO",
+          "VANNA",
+          "VOLGA",
+          "CHARM",
+          "SKEW",
+          "ATM_IV",
+          "CURVATURE",
+          "RISK_REVERSAL",
+          "TERM_IV_SPREAD",
+          "FORWARD_VOL"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "parent",
+    "values",
+    "missing"
+  ],
+  "additionalProperties": false
+}

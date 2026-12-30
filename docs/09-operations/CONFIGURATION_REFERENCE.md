@@ -333,3 +333,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 Optional shadow transport settings are pollMs (1-100), commitMs (1-500), batchBytes and fetchBytes (1-1048576), lingerMs (0-commitMs), retryMs (1-1000), fetchWaitMs (1-500), pollRecords (1-1000) and lz4. Omitting the block retains existing transport. History settings accept sessionMs above the 3000 ms heartbeat, default 10000 ms, subject to broker bounds. The worker exits nonzero on incomplete recovery. Reuse the same prefix and durable database on takeover. The explicit --private-analytical-read file supplies settings, series, knowledge and a new private output path. No automatic publication.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+Enable only in isolated replay. Use `--private-provider-stream=<settings>` for bounded advancing MBDC commands. Upstream trust, timeout and maxCommands are required. `--private-analytical-delivery=<command>` selects EXPORT or ACKNOWLEDGE, a named consumer, decision instant and nested v1 query. Apply V29 and V30 before use. Default paths, subscriptions, public topics and universe remain unchanged.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

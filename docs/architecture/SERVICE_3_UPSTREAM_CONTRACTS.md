@@ -101,3 +101,9 @@ Further cross-checks are in the [published qualification](../11-roadmap/NIFTY_F4
 The private qfae.private.analytical.v1 schema and isolated reader cover Service 2 evidence custody. The current Service 3 parser expects a different envelope. No activation or parser change. Availability is bounded below by both projections and knowledge. Revalidate later revisions and permissions at consumption. Do not turn section references, subsequent outcomes or risk-neutral probabilities into predictive inputs.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+The isolated QFAE v2 scalar witness exercises an ordered local receipt chain. The Service 3 event adapter still expects its separately approved event format. No private file is an active FE input and the model, evaluation and permission restrictions remain binding.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

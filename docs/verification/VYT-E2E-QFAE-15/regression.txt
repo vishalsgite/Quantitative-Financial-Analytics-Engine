@@ -1,0 +1,55 @@
+build 489 a0cf3c2827669dcf6fb705239ca3c1ff314a97239586674c7780d640f666c25e
+packaged 1153 a4c26fbe707f9a546cf5f69d6e7532dd85195875fbd93d0b686f6f1ff9f936ba
+suites 116 tests 429 Counter({'passed': 428, 'skipped': 1})
+unchanged 423
+passed com.qfae.ingestion.shadow.AnalyticalSemanticsTest.correctUnitsWithoutTheCorrectRevisionStillFail
+passed com.qfae.ingestion.shadow.AnalyticalSemanticsTest.jointShapeRequiresItsOwnIdentificationAndAllMembers
+passed com.qfae.ingestion.shadow.AnalyticalSemanticsTest.publishedReviewMutationsAreRejectedByProducerAndReceipt
+passed com.qfae.ingestion.shadow.AnalyticalSemanticsTest.retryBudgetCannotExtendBusinessDeadline
+passed com.qfae.ingestion.shadow.AuthorityCutTest.selectionAndCandleHaveDifferentRightEdges
+passed com.qfae.ingestion.shadow.AuthorityCutTest.supersessionRequiresCoverageAndPostGapObservation
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0.005 s -- in com.qfae.integration.Service1HistoricalDataIntegrationTest
+[WARNING] Tests run: 429, Failures: 0, Errors: 0, Skipped: 1
+[INFO] BUILD SUCCESS
+[INFO] Total time:  07:40 min
+
+[replay/short]
+HISTORY rejected limit=6377387 expected bytes=6377388
+HISTORY projection interrupted. No request resubmitted.
+TAKEOVER exit=1 projected=true
+HISTORY cold_ms=60380.8548 bytes=6377388 {projection_ms=10953.387000, staged_to_result_ms=25706.537000}
+HISTORY cold_ms=6435.6779 bytes=6377388 {projection_ms=10953.387000, staged_to_result_ms=25706.537000}
+HISTORY cold_ms=10958.7622 bytes=6377436 {projection_ms=482.508000, staged_to_result_ms=3551.003000}
+HISTORY cold_ms=5045.9032 bytes=475 {projection_ms=186.387000, staged_to_result_ms=89.280000}
+
+[replay/coldFinal]
+HISTORY rejected limit=6377387 expected bytes=6377388
+HISTORY projection interrupted. No request resubmitted.
+TAKEOVER exit=0 projected=true
+HISTORY cold_ms=45908.0288 bytes=6377388 {projection_ms=11014.803000, staged_to_result_ms=19795.169000}
+HISTORY cold_ms=4724.3248 bytes=6377388 {projection_ms=11014.803000, staged_to_result_ms=19795.169000}
+HISTORY cold_ms=11905.7782 bytes=6377436 {projection_ms=750.070000, staged_to_result_ms=4815.932000}
+HISTORY cold_ms=5660.8836 bytes=475 {projection_ms=205.444000, staged_to_result_ms=102.107000}
+
+[queue2]
+HISTORY seven queued wall_ms=37075.5556
+HISTORY queued dispositions=[QUARANTINE_OUTPUT_BUDGET, QUARANTINE_WRONG_PREDECESSOR, COMPLETE, COMPLETE, COMPLETE, COMPLETE, COMPLETE]
+HISTORY queued bytes=6857631 {projection_ms=662.405000, staged_to_result_ms=37278.052000}
+HISTORY queued bytes=6857631 {projection_ms=662.405000, staged_to_result_ms=37278.052000}
+HISTORY queued bytes=6863859 {projection_ms=539.220000, staged_to_result_ms=2309.082000}
+HISTORY queued bytes=6863950 {projection_ms=422.042000, staged_to_result_ms=1712.302000}
+HISTORY queued bytes=475 {projection_ms=42.736000, staged_to_result_ms=13.949000}
+
+[signed]
+ACKNOWLEDGED 12 replay=1 changed=denied skipped=denied early=denied
+
+[auditFinal]
+MIXED REASSIGN submitted=33106 durationNs=9546643000
+AUDIT shadow_chain_observation messages=7 eligible=3 identical=7 stored=7
+AUDIT shadow_contract_observation messages=30 eligible=14 identical=30 stored=30
+
+[repeatFinal]
+MIXED REASSIGN submitted=26781 durationNs=8727198500
+AUDIT shadow_chain_observation messages=96 eligible=96 identical=96 stored=96
+AUDIT shadow_contract_observation messages=384 eligible=384 identical=384 stored=384
+PROJECTED chain=96 contracts=384 linked=384 eligible=480 firstOfferToObservedNs=63088167600 firstHandlerToObservedNs=52634309800

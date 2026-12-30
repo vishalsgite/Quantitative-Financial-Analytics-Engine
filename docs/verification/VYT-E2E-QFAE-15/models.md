@@ -1,0 +1,36 @@
+# Numerical and model applicability ledger
+
+Scope is mathematical acceptance on fixed synthetic inputs and approved offline replay. No market-calibrated choice, predictive ranking or trading signal is inferred. The [105-row matrix](requirements.tsv) retains the original IDs, purpose, owners and phases. Its classifications apply to the named method and entry point, never every possible upstream dataset. 60 are implemented and verified in their bounded scope, 41 are partial and four remain downstream. A private result reference does not grant numeric use.
+
+| Family and implementation | Applicable input and meaning | Gate, exclusion or verification |
+|---|---|---|
+| BlackScholesFormula, HistoryPricing, ProviderPricing | European spot BSM or exact forward Black-76 with dated carry, decimal rates and ACT/365F. Shadow AUTO can also identify a carry-derived forward. Explicit fixed-forward requests require compatible evidence. | Reject missing/stale legs, unsupported carry and wrong maturity. Low/high volatility, wings, expiry and zero limits use the existing domain controls. Own-premium inversion tests internal consistency. |
+| IV, PDE, Itô, sensitivities, exposures | Brent root within configured limits. Matched coordinates for PDE, signed elapsed-time Greeks and finite-difference verification. Multiplier once. | Price grid, strike monotonicity, parity, gamma crossing, structure and high precision controls. Insufficient conditioning withholds derivatives or elasticities. No inferred dealer inventory. |
+| Models.tree, Simulation | CRR backward induction and seeded GBM, Heston, Merton, Bates and Kou paths. Synthetic common-factor market movements in research. | Invalid transition probability or invalid intensities reject. Monte Carlo pairs are sampling units. Repeatability across one/four threads is separate from sampling uncertainty. |
+| Heston, SABR, SVI and SSVI | Variance law, lognormal smile approximation, raw and joint total variance fit. Skew and term diagnostics on supported cuts. | Enforce support, identification and arbitrage checks. Local optimizer success never establishes economic identification. Synthetic held strike and tenor fits plus removal checks remain in the evidence. |
+| Merton, Kou, Bates | Compensated jump laws, risk-neutral option prices under supplied parameters. | Merton remains independent of an inadmissible Heston shock. Bates requires both laws. Diffusion PDE alone cannot accept jumps. |
+| Dupire, Breeden–Litzenberger | Research-only local variance and strike-derived risk-neutral distribution. | Positive stable derivatives, no wing fabrication or truncated mass normalization. Sparse coverage abstains. No physical probability. |
+| Historical variation, jumps, descriptive analytics | Qualified rolling windows, contiguous segments, opening anchors, exact empirical tails, HY positive-duration overlaps, robust abnormality, technical indicators and profiles. | Preserve warm-up, missingness, predecessor, unit and clock checks. No spike inferred from a disconnected feed. No activation of GARCH, HAR-RV or predictive fitting. |
+| Positioning, liquidity and order flow | Independent OI, counter and transaction evidence. | Depth is displayed only. Missing trades, specialist quantities or side clocks block impacted measurements. Historical changes require compatible sources. |
+| Portfolio, stress and event studies | Signed hypothetical legs, exact terminal knots, common coordinates, surviving option repricing. External event and settlement approvals. | Settled legs preserve realized cash and fees, no inactive stress scenarios. Historical shocks never revalue the same forward two ways. Completed outcomes evaluation-only. |
+| ExchangeStudy, IndexReplay, Settlement | NIFTY components, compatible nested trade windows, exact expiry, evidenced closing publication, comparative BSE/ICCL. | Synthetic methodology checks only. No actual divisor or clearing parity. Preserve 26.66 versus 26.67 India VIX example until publisher precision is established. |
+
+## Independent evidence
+
+See [raw numerical summaries](numerics.txt), [coverage by episode](marks.tsv) and [test reconciliation](regression.txt). QFAE-10 returned 16,226 comparisons including 42 indicator series, rank and relationship controls. QFAE-11 returned 31,740 including 250 random portfolios, 66 strategy directions and decimal tails. QFAE-12 returned 4,316 plus the 308 committed QuantLib overlay comparisons. The seven-family price probe covers both coordinates, both sides, five strikes and three maturities, 420/420. Largest absolute error was 5.107e-10 CRR. Five independent stream partition checks passed. No tolerance edits.
+
+The independent Q14 provider witness reports 92 checks on 16 hybrid books and five authority states. Maximum IV, price, delta and gamma errors were 1.34e-14, 3.50e-11, 1.28e-8 and 1.13e-10 respectively. The 45-digit v2 witness uses a separate bisection and mixed partial differentiation. The repeated 77 IV observations represent 15 distinct inversion inputs. Counts include repeated revisions, not independent market samples.
+
+The Q12 reproduction found 100/100 planted up moves, 100/100 down and 200/200 in two-jump cases with correct signs. Quiet paths produced 30 additional detections over 23,200 candidate increments, a variance ramp 40 and bounce/flat controls zero. This is a description of these simulations. The pre-specified screen, declustering, timing and uncertainty limitations still apply. The event study, overnight, tail and variance premium results retain the [original acceptance scope](../VYT-E2E-QFAE-12/). No ex-ante physical expectation was fitted.
+
+## Paired operational controls
+
+| Stimulus | Required interpretation and evidence |
+|---|---|
+| Same apparent move, eligible LTP versus provider interruption or crossed book | The FLOW cuts invert an aligned valid premium while withholding a missing book. Crossed and unavailable sides do not become executions. A provider change supplies no return continuity. |
+| Desynchronized option clocks, off-grid primary and fractional OI | Reject incompatible valuation, independently select eligible alternate price or OI. Check amounts and providers in metrics.py. |
+| Positive, negative, repeated jump, ramp, bounce, flat, no response | Research numerical suite separates noise and movement, and withholds unsupported post-event windows. No causal explanation asserted. |
+| Expiry boundary, settlement correction, contract roll or stale spot | Regression and packaged expiry replay preserve cash and independent evidence. Ineligible spot cuts are counted separately from financial completions. |
+| Unrealistic ATM premiums copied to wings, wrong forward, then aligned prices | Hold out-of-bounds IV. Correcting the fixture restores scheduled coverage. |
+
+A complete single operational timeline combining a flash crash, reversal, halt/reopen, counter spike, basis shift, live IV regime change and real account outage is unqualified. Controlled components and synthetic paths cannot substitute for that observed population. Competing calibrated models remain side-by-side diagnostics. Without an independently authorized time-ordered held-out market panel, no automatic rank, averaging, forecasting superiority or market-regime selection is qualified.

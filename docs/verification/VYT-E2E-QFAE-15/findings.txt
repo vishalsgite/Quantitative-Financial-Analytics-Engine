@@ -1,0 +1,96 @@
+[f01old]
+1 accepted
+2 accepted
+3 accepted
+4 accepted
+5 accepted
+6 accepted
+7 accepted
+8 accepted
+9 accepted
+10 accepted
+
+[f01new]
+1 rejected
+2 rejected
+3 rejected
+4 rejected
+5 rejected
+6 rejected
+7 rejected
+8 rejected
+9 rejected
+10 rejected
+
+[f02old]
+authority-REVOKE_-1 KDD DDD
+authority-REVOKE_0 DDD DDD
+authority-REVOKE_1 DDD DDD
+authority-DENIED_806_-1 KDD DDD
+authority-DENIED_806_0 DDD DDD
+authority-DENIED_806_1 DDD DDD
+authority-DENY_-1 KDD DDD
+authority-DENY_0 DDD DDD
+authority-DENY_1 DDD DDD
+authority-EXPIRED_-1 KDD DDD
+authority-EXPIRED_0 DDD DDD
+authority-EXPIRED_1 DDD DDD
+authority-OUTAGE_-1 KDD DDD
+authority-OUTAGE_0 DDD DDD
+authority-OUTAGE_1 DDD DDD
+committed/projection/receipt 51 same KDD later KKK
+
+[trialv]
+authority-REVOKE_-1 KDD DDD
+authority-REVOKE_0 KDD DDD
+authority-REVOKE_1 DDD DDD
+authority-DENIED_806_-1 KDD DDD
+authority-DENIED_806_0 KDD DDD
+authority-DENIED_806_1 DDD DDD
+authority-DENY_-1 KDD DDD
+authority-DENY_0 KDD DDD
+authority-DENY_1 DDD DDD
+authority-EXPIRED_-1 KDD DDD
+authority-EXPIRED_0 KDD DDD
+authority-EXPIRED_1 DDD DDD
+authority-OUTAGE_-1 KDD DDD
+authority-OUTAGE_0 KDD DDD
+authority-OUTAGE_1 DDD DDD
+committed/projection/receipt 51 same KDD later KKK
+
+[replay/schema]
+deliveries 5 items 635 rejected mutations 8
+audit-0.json RECONSTRUCTED 22
+audit-1.json RECONSTRUCTED 22
+audit-2.json WITHDRAWN 11
+
+[scalarsFinal]
+authority-REVOKE_-1 KDD DDD
+authority-REVOKE_0 KDD DDD
+authority-REVOKE_1 DDD DDD
+authority-DENIED_806_-1 KDD DDD
+authority-DENIED_806_0 KDD DDD
+authority-DENIED_806_1 DDD DDD
+authority-DENY_-1 KDD DDD
+authority-DENY_0 KDD DDD
+authority-DENY_1 DDD DDD
+authority-EXPIRED_-1 KDD DDD
+authority-EXPIRED_0 KDD DDD
+authority-EXPIRED_1 DDD DDD
+authority-OUTAGE_-1 KDD DDD
+authority-OUTAGE_0 KDD DDD
+authority-OUTAGE_1 DDD DDD
+committed/projection/receipt 64 same KDD later KKK
+metrics {'IV': 77, 'ERROR': 77, 'DELTA': 77, 'GAMMA': 77, 'THETA': 77, 'VEGA': 77, 'RHO': 77, 'VANNA': 77, 'VOLGA': 77, 'CHARM': 77, 'LOG_RETURN': 825, 'OI_CHANGE': 770, 'REALIZED': 165, 'HISTORICAL': 165, 'BASIS': 11, 'SPREAD': 3, 'TOP_IMBALANCE': 3, 'PCR_OI': 1, 'JUMP': 1, 'BIPOWER': 1, 'SMA': 2, 'EMA': 2, 'RSI': 2, 'ATR': 2, 'CORRELATION': 1} reconciled 1945 max absolute error 2.273181642920008e-14
+OI_ONLY INVERTED 150 SAME_PACKET DHAN 900
+REORDER INVERTED 150 SAME_PACKET DHAN 900
+PRIOR INVERTED 150 SAME_PACKET DHAN 0
+DESYNC INCOMPATIBLE_PRICE_CUT 150 SAME_PACKET DHAN 0
+CROSSED INVERTED 150 INVALID_RANK_OR_ORDER DHAN 0
+SHOCK INVERTED 450 MISSING DHAN 0
+OFF_TICK INVERTED 151 DISJOINT DHAN 0
+FRACTIONAL_OI INVERTED 150 SAME_PACKET KITE 0
+2026-12-01T04:00:02Z DHAN 150 SAME_PACKET 0.04738627222779192
+2026-12-01T04:00:03Z DHAN 450 MISSING 0.17406275454094933
+2026-12-01T04:00:04Z KITE 151 MISSING 0.04756039347210638
+2026-12-01T04:00:05Z DHAN 150 SAME_PACKET 0.047386339741477934

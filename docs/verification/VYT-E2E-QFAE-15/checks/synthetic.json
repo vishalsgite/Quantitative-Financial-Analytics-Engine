@@ -1,0 +1,173 @@
+{
+  "analytics": {
+    "version": "offline-test",
+    "families": [
+      "TECHNICAL",
+      "DISTRIBUTION",
+      "PAIRS"
+    ],
+    "instruments": [
+      "00000000-0000-002a-0000-000000000000",
+      "00000000-0000-002a-0000-000000000001"
+    ],
+    "frames": [
+      "ONE_MINUTE"
+    ],
+    "pairs": [
+      {
+        "x": {
+          "instrument": "00000000-0000-002a-0000-000000000000",
+          "field": "CLOSE"
+        },
+        "y": {
+          "instrument": "00000000-0000-002a-0000-000000000001",
+          "field": "CLOSE"
+        },
+        "control": null,
+        "commonPrice": true
+      }
+    ],
+    "window": 30,
+    "minimum": 3,
+    "cadence": 4,
+    "lag": 2,
+    "decay": 0.94,
+    "tail": 0.05,
+    "threshold": 2.0,
+    "seasonal": false,
+    "indicators": {
+      "period": 3,
+      "fast": 2,
+      "slow": 3,
+      "signal": 2,
+      "opening": 2,
+      "width": 2.0,
+      "wick": 2.0,
+      "doji": 0.1,
+      "sarStep": 0.02,
+      "sarMax": 0.2
+    },
+    "profile": {
+      "ticks": 20,
+      "seconds": 60,
+      "fraction": 0.7,
+      "initialBrackets": 2,
+      "maxBins": 512,
+      "maxVisits": 2048,
+      "rollingBars": 3,
+      "anchor": "2026-12-01T03:46:00Z"
+    },
+    "clock": {
+      "ageMs": 1500,
+      "stepMs": 500,
+      "gapMs": 3000,
+      "lagStepMs": 1000,
+      "maxSteps": 2048
+    },
+    "tests": {
+      "minimum": 30,
+      "lags": 1,
+      "bandwidth": 4,
+      "alphaPercent": 5,
+      "varianceHorizon": 3,
+      "tolerance": 1e-09,
+      "breakThreshold": 1.0
+    },
+    "limits": {
+      "instruments": 48,
+      "pairs": 12,
+      "observations": 4096,
+      "evaluations": 1024,
+      "operations": 5000000,
+      "bytes": 1800000
+    }
+  },
+  "advanced": {
+    "version": "example",
+    "frame": "ONE_MINUTE",
+    "rules": {
+      "window": 64,
+      "minimum": 2,
+      "burnIn": 2,
+      "lambda": 0.92,
+      "halfLifeSeconds": null,
+      "initial": "FIRST",
+      "centered": false,
+      "bandwidth": 2,
+      "jumpMinimum": 3,
+      "alpha": 0.01,
+      "family": 64,
+      "low": 0.2,
+      "elevated": 0.7,
+      "extreme": 0.95,
+      "hysteresis": 0.05,
+      "shock": 3.0,
+      "jumpShare": 0.6,
+      "seasonSeconds": 60
+    },
+    "fit": {
+      "minStrikes": 6,
+      "minMaturities": 2,
+      "iterations": 120,
+      "starts": 4,
+      "grid": 64,
+      "tolerance": 1e-10,
+      "maxRelativeRmse": 0.04,
+      "wing": 0.002,
+      "minimumYears": 1e-05,
+      "targetYears": 0.0273972602739726,
+      "delta": 0.4,
+      "warm": true,
+      "holdouts": true
+    },
+    "premium": "CLOSE",
+    "cadenceMs": 60000,
+    "materialChange": 1e-06,
+    "maxFits": 12,
+    "maxAgeMs": 2000,
+    "maxSkewMs": 1000,
+    "vixId": null,
+    "vix": [],
+    "divergence": 0.02
+  },
+  "positioning": {
+    "rules": {
+      "version": "synthetic",
+      "maxGapSeconds": 400000,
+      "maxPriceAgeSeconds": 2,
+      "maxOiAgeSeconds": 4,
+      "minPoints": 0,
+      "minTicks": 0,
+      "minRawOi": 0,
+      "minUnits": 0
+    },
+    "frame": "ONE_DAY",
+    "window": 12,
+    "minSamples": 2,
+    "topK": 2,
+    "minShare": 0.333,
+    "threshold": 2.0,
+    "lower": 24950,
+    "upper": 25020,
+    "atmDistance": 60,
+    "cycles": {
+      "2026-12-01T03:50:00Z": "WEEK",
+      "2026-12-22T03:50:00Z": "MONTH"
+    },
+    "volumeUnits": [
+      {
+        "provider": "kite",
+        "specVersion": "terms",
+        "reference": "synthetic-size",
+        "unit": "CONTRACTS",
+        "effectiveFrom": "2026-12-01T03:45:00Z",
+        "effectiveTo": "2026-12-04T04:50:00Z",
+        "knownAt": "2026-12-01T03:45:00Z"
+      }
+    ],
+    "strictVolumeBound": false,
+    "sameTimeOfDay": false,
+    "matchExpiryDay": false,
+    "maturityBandSeconds": 0
+  }
+}

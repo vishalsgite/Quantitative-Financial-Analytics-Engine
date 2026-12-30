@@ -192,3 +192,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 The shadow path can reuse byte-identical immutable quote objects inside one topology and use a transaction-visible tail record to defer redundant gap polling. Neither shortcut authorizes a cut. Bounded history workers fence the writer, recover projections from the committed broker prefix, then take new work. A private reader verifies positioned Kafka delivery, SQL and approved source evidence. No new topic or Service 3 subscriber.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+The private worker accepts a bounded sequence of independently pinned market cuts. Immutable results remain separate from the real-time shadow chain. Point selection checks continuous rights through the cut. V2 derives only named scalars from a verified parent and stores local receipt progress. No direct FE publisher.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).

@@ -161,3 +161,9 @@ See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](.
 Exchange-last private mark v1 reuses HistoryPricing inversion and tick-aware tolerances for qualified last premiums. The coordinate is spot for BSM and a unique exact-maturity future for Black-76 with no second dividend adjustment. Repricing the inversion input tests consistency only. Risk-neutral estimates, conditional scenarios and retrospective observations have separate use classifications. No valuation kernel, annualization convention or tolerance change.
 
 See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
+
+## QFAE-15 offline review
+
+Private scalar values retain signed raw coordinate derivatives, adjacent log returns, qualified accumulated and sample volatility, put/call ratio and displayed imbalance. Strike and derivative inputs reconcile to dated references and exact premium. A fitted SSVI shape requires identification of that joint law. No calibrated premium comparison establishes forecasting accuracy.
+
+See the [consolidated decision and evidence](../verification/VYT-E2E-QFAE-15/README.md) and [private contract](../verification/VYT-E2E-QFAE-15/contract.md).
