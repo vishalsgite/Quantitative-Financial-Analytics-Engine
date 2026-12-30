@@ -95,15 +95,35 @@ final class Extremes {
                 pos,neg,dd,Arrays.stream(r).min().orElseThrow(),Arrays.stream(r).max().orElseThrow(),
                 tail(r,1,policy),tail(r,-1,policy));
     }
-    private record Pareto(double shape,double scale) {}
+    private record Pareto(double shape,double scale) {
+        boolean supports(double excess) {
+            return shape>=0 || fma(shape,excess,scale)>0;
+        }
+    }
     // Probability weighted moments b0 and b1=E[X(1-F(X))], with the standard positive-heavy-tail sign.
     private static Pareto fit(double[] a) {
         Arrays.sort(a);
-        double b=0,m=0;
-        for(int i=0;i<a.length;i++) { m+=a[i]; b+=a[i]*(a.length-1-i)/(a.length-1); }
-        m/=a.length; b/=a.length;
-        if(m<=2*b || b<=0) return null;
-        return new Pareto(2-m/(m-2*b),2*m*b/(m-2*b));
+        int n=a.length;
+        if(n<2 || !(a[0]>0) || !(a[n-1]>a[0]) || !Double.isFinite(a[n-1])) return null;
+        // L2 = b0 - 2*b1 = sum_{i<j}(x[j]-x[i]) / (n*(n-1)).
+        // Sum adjacent spacings with their pair multiplicities. No subtraction of near-equal moments.
+        double unit=a[n-1],mean=0,weighted=0,spread=0;
+        for(int i=0;i<n;i++) {
+            double relative=a[i]/unit;
+            mean+=relative;
+            weighted+=relative*(n-1-i);
+            if(i>0) spread+=((a[i]-a[i-1])/unit)*i*(n-i);
+        }
+        double pairs=(double)n*(n-1);
+        mean/=n;
+        spread/=pairs;
+        weighted/=pairs;
+        // The inverse relative spread amplifies input roundoff. Require half the binary64
+        // significand to remain resolvable, irrespective of the monetary or return scale.
+        if(!(spread>sqrt(ulp(1d))*mean && weighted>0)) return null;
+        double shape=2-mean/spread,scale=unit*(2*weighted*mean/spread);
+        if(!Double.isFinite(shape) || !Double.isFinite(scale) || scale<=0) return null;
+        return new Pareto(shape,scale);
     }
     private static double[] peaks(double[] r,int direction,double u,int quiet) {
         double[] peaks=new double[r.length];
@@ -116,21 +136,27 @@ final class Extremes {
         return Arrays.copyOf(peaks,n);
     }
     static Tail tail(double[] r,int sign,Policy p) {
+        check(r.length>0 && r.length<=p.lookback && (sign==1 || sign==-1),"EXTREME_SAMPLE");
+        for(double value:r) check(Double.isFinite(value),"RETURN_DOMAIN");
         var a=peaks(r,sign,p.threshold,p.quiet);
         var b=peaks(r,sign,p.higher,p.quiet);
         int hits=(int)Arrays.stream(r).filter(x->x*sign>p.threshold).count();
         double freq=hits/(double)r.length;
-        var fit=a.length>=p.clusters?fit(a):null;
+        var fit=r.length>=p.minimum && a.length>=p.clusters?fit(a):null;
         if(fit==null) return new Tail("INSUFFICIENT_OR_TIED",p.threshold,hits,a.length,freq,null,null,null,null,null,null,null,null);
+        if(!fit.supports(a[a.length-1]))
+            return new Tail("INVALID_SUPPORT",p.threshold,hits,a.length,freq,null,null,null,null,null,null,null,null);
         var higher=b.length>=p.clusters?fit(b):null;
+        if(higher!=null && !higher.supports(b[b.length-1])) higher=null;
         var without=fit(Arrays.copyOf(a,a.length-1));
+        if(without!=null && !without.supports(a[a.length-2])) without=null;
         var rng=new Random(p.seed);
         double[] sample=new double[a.length],shapes=new double[p.bootstrap];
         int n=0;
         for(int i=0;i<p.bootstrap;i++) {
             for(int j=0;j<a.length;j++) sample[j]=a[rng.nextInt(a.length)];
             var res=fit(sample);
-            if(res!=null) shapes[n++]=res.shape;
+            if(res!=null && res.supports(sample[sample.length-1])) shapes[n++]=res.shape;
         }
         Arrays.sort(shapes,0,n);
         double x=fit.shape,scale=fit.scale;
@@ -138,12 +164,17 @@ final class Extremes {
         String status="DESCRIPTIVE";
         Double quantile=null,es=null;
         if(higher==null || without==null || abs(x-higher.shape)>p.tolerance || abs(x-without.shape)>p.tolerance ||
-                n<.9*p.bootstrap || high-low>2*p.tolerance || high>=1) status="UNSTABLE";
+                n<.9*p.bootstrap || high-low>2*p.tolerance || high>=1 || x>=1) status="UNSTABLE";
         else if(p.tail>=freq || p.tail*r.length<2 || p.quiet>0 && hits!=a.length) status="OUTSIDE_EMPIRICAL_SUPPORT";
         else {
             double a0=log(freq/p.tail);
-            quantile=p.threshold+scale*(x==0?a0:expm1(x*a0)/x);
-            if(x<1) es=quantile+(scale+x*(quantile-p.threshold))/(1-x);
+            double excess=scale*(x==0?a0:expm1(x*a0)/x);
+            double q=p.threshold+excess;
+            // Conditional scale at q is scale*exp(x*a0), even close to a finite endpoint.
+            double mean=q+scale*exp(x*a0)/(1-x);
+            if(!(q>p.threshold && mean>q && Double.isFinite(mean) && fit.supports(q-p.threshold)
+                    && fit.supports(mean-p.threshold))) status="UNSTABLE";
+            else { quantile=q; es=mean; }
         }
         return new Tail(status,p.threshold,hits,a.length,freq,x,scale,higher==null?null:higher.shape,
                 without==null?null:without.shape,low,high,quantile,es);

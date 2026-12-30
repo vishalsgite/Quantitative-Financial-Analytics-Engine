@@ -94,10 +94,14 @@ final class ResearchStudy {
     private int count,hits;
     private boolean exhausted;
 
+    private String formula() {
+        return settings.monitor().isEmpty() ? "model-study-v2" : "model-study-v3";
+    }
+
     private ResearchStudy(HistoryBatch j,List<Bucket> bars,List<HistoryPricing.Chain> pricing,MarketTape.Report tape,
                           AdvancedVolatility.Report advanced,PortfolioStudy.Report portfolios) {
         job=j; settings=j.research(); this.portfolios=portfolios;
-        policy=CutIdentity.hash("model-study-v2",settings,job.policy(),job.references().generation());
+        policy=CutIdentity.hash(formula(),settings,job.policy(),job.references().generation());
         check((settings.stress.isEmpty() && settings.overrides.isEmpty()) ||
                 portfolios!=null && portfolios.request().scenarios().stream().map(PortfolioScenarios.Path::name)
                         .toList().containsAll(settings.overrides.keySet()),"PORTFOLIO_PATH_REFERENCE");
@@ -130,7 +134,7 @@ final class ResearchStudy {
             results.add(c);
         }
         check(!e.exhausted,"MODEL_WORK_LIMIT");
-        var report=new Report("model-study-v2","CONDITIONAL_Q_AND_SEPARATE_DESCRIPTIVE/"+job.view(),
+        var report=new Report(e.formula(),"CONDITIONAL_Q_AND_SEPARATE_DESCRIPTIVE/"+job.view(),
                 job.revisionId(),job.knowledge(),e.policy,e.settings,List.copyOf(results),e.work,e.hits,e.prices.size());
         check(HistoryWorker.bytes(report).length<=e.settings.limits.bytes,"MODEL_OUTPUT_LIMIT");
         return report;

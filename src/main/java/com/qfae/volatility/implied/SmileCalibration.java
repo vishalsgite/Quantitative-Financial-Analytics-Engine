@@ -23,7 +23,11 @@ public final class SmileCalibration {
     }
     public record Node(double strike,double k,double w,Double bidW,Double askW,Double projected,String evidence) {}
     public record Slice(Instant expiry,double years,double forward,double discount,String basis,List<Node> nodes,int excluded) {
-        public Slice { nodes=List.copyOf(nodes); }
+        public Slice {
+            if(nodes==null || nodes.stream().anyMatch(Objects::isNull))
+                throw new IllegalArgumentException("MISSING_STRIKE_GRID");
+            nodes=List.copyOf(nodes);
+        }
     }
     public record Raw(double a,double b,double rho,double m,double sigma) {
         public double at(double k) {
@@ -100,23 +104,39 @@ public final class SmileCalibration {
         }
         return null;
     }
-    private static String invalid(Slice s,Policy p) {
-        if(s.nodes.size()<p.minStrikes || s.nodes.size()>512) return "STRIKE_COVERAGE";
-        if(!(s.years>=p.minimumYears && s.forward>0 && s.discount>0 && Double.isFinite(s.years+s.discount+s.forward)))
+    /** Shared support for raw calibration and finite-domain density/local-volatility recovery. */
+    public static String gridIssue(Slice s) {
+        if(s==null || s.expiry==null) return "MISSING_EXPIRY";
+        if(s.basis==null || s.basis.isBlank()) return "MISSING_BASIS";
+        if(s.nodes.size()<3 || s.nodes.size()>512 || s.excluded<0) return "STRIKE_COVERAGE";
+        if(!(s.years>0 && s.forward>0 && s.discount>0 && Double.isFinite(s.years+s.discount+s.forward)))
             return "MATURITY_OR_FORWARD";
-        double prior=Double.NEGATIVE_INFINITY;
+        double prior=Double.NEGATIVE_INFINITY,priorStrike=0;
         for(Node n:s.nodes) {
-            if(!(n.k>prior && n.w>0 && n.strike>0 && Double.isFinite(n.k+n.w+n.strike)
+            // Adjacent rounded log coordinates need not represent distinct contractual strikes.
+            if(!(n.k>prior && n.w>0 && n.strike>priorStrike && Double.isFinite(n.k+n.w+n.strike)
                     && Math.abs(Math.log(n.strike/s.forward)-n.k)<1e-10
+                    && (n.projected==null || n.projected>=0 && Double.isFinite(n.projected))
                     && (n.bidW==null && n.askW==null || n.bidW!=null && n.askW!=null
                     && n.bidW>0 && n.bidW<=n.w && n.askW>=n.w && Double.isFinite(n.askW))))
                 return "INVALID_OR_DUPLICATE_STRIKE";
             prior=n.k;
+            priorStrike=n.strike;
         }
-        return s.nodes.getFirst().k<0 && prior>0 ? null : "ATM_UNBRACKETED";
+        return null;
+    }
+    private static String invalid(Slice s,Policy p) {
+        String reason=gridIssue(s);
+        if(reason!=null) return reason;
+        if(s.nodes.size()<p.minStrikes) return "STRIKE_COVERAGE";
+        if(s.years<p.minimumYears) return "MATURITY_OR_FORWARD";
+        return s.nodes.getFirst().k<0 && s.nodes.getLast().k>0 ? null : "ATM_UNBRACKETED";
     }
 
     public static Diagnostics diagnose(Slice s,Raw model,int grid) {
+        String reason=gridIssue(s);
+        if(reason!=null) throw new IllegalArgumentException(reason);
+        if(model==null || grid<1 || grid>2048) throw new IllegalArgumentException("SMILE_DIAGNOSTIC");
         double minimum=Double.POSITIVE_INFINITY,convexity=Double.POSITIVE_INFINITY,parity=0;
         double lo=s.nodes.getFirst().k,hi=s.nodes.getLast().k;
         var points=new TreeSet<Double>();
@@ -281,8 +301,10 @@ public final class SmileCalibration {
         return new Fit(status,raw,solution.count,solution.identified,errors,tests,hold,interpolation);
     }
     public static Fit raw(Slice s,Policy p,Raw warm,boolean hold) {
+        if(p==null) throw new IllegalArgumentException("SMILE_POLICY");
         String missing=invalid(s,p);
         if(missing!=null) return unavailable(missing);
+        if(warm!=null && p.warm && !warm.admissible()) return unavailable("INVALID_WARM_START");
         double theta=linear(s.nodes,0);
         double span=s.nodes.getLast().k-s.nodes.getFirst().k;
         var points=new ArrayList<Datum>();
@@ -375,7 +397,22 @@ public final class SmileCalibration {
         return true;
     }
 
+    private static boolean validSeed(Surface previous,Policy p,List<Slice> slices) {
+        if(previous.curves==null || previous.curves.size()!=slices.size() || previous.joint==null) return false;
+        for(int i=0;i<slices.size();i++) {
+            var c=previous.curves.get(i);
+            var now=slices.get(i);
+            if(c==null || invalid(c.data,p)!=null || !now.expiry.equals(c.data.expiry)
+                    || !now.basis.equals(c.data.basis) || c.data.years<now.years
+                    || c.ssvi==null || !c.ssvi.valid() || c.ssvi.parameters==null || !c.ssvi.parameters.admissible()
+                    || !previous.joint.valid(linear(c.data.nodes,0)) || c.svi==null
+                    || c.svi.valid() && (c.svi.parameters==null || !c.svi.parameters.admissible())) return false;
+        }
+        return true;
+    }
     public static Surface calibrate(List<Slice> slices,Policy p,Surface previous) {
+        if(p==null) throw new IllegalArgumentException("SMILE_POLICY");
+        if(slices==null) throw new IllegalArgumentException("MISSING_MATURITIES");
         if(slices.size()>32) throw new IllegalArgumentException("MATURITY_BUDGET");
         String status=slices.size()<p.minMaturities ? "MATURITY_COVERAGE" : "FITTED";
         var curves=new ArrayList<Curve>();
@@ -403,14 +440,15 @@ public final class SmileCalibration {
             priorTheta=theta;
         }
         boolean warm=p.warm && previous!=null && previous.valid();
+        if(warm && !validSeed(previous,p,slices))
+            return new Surface("INVALID_WARM_START",List.of(),null,List.of(),null,"UNAVAILABLE");
         Solution solution=status.equals("FITTED") ? joint(slices,p,warm ? previous.joint : null) : null;
         Joint params=solution==null ? null : new Joint(solution.values[0],solution.values[1]);
         if(params==null && status.equals("FITTED")) status="JOINT_UNAVAILABLE";
         for(int i=0;i<slices.size();i++) {
             var s=slices.get(i);
-            var seed=warm ? previous.curves.stream().filter(c->c.data.expiry.equals(s.expiry)
-                    && c.data.basis.equals(s.basis) && c.svi.valid()).findFirst().orElse(null) : null;
-            var svi=raw(s,p,seed==null ? null : seed.svi.parameters,true);
+            var seed=warm ? previous.curves.get(i).svi : null;
+            var svi=raw(s,p,seed==null || !seed.valid() ? null : seed.parameters,true);
             double theta=linear(s.nodes,0);
             var ssvi=params==null ? unavailable(status) : qualify(s,params.slice(theta),solution,p,null,null);
             if(params!=null && !ssvi.valid()) status=ssvi.status;

@@ -33,7 +33,8 @@ public final class Distribution {
         return cdf(-d)+pdf(d)*r.first(k)/(2*sqrt(w));
     }
     public static double second(double x0,double x1,double x2,double a,double b,double c) {
-        require(x0<x1 && x1<x2,"STRIKE_GRID");
+        require(x0>0 && x0<x1 && x1<x2 && Double.isFinite(x2)
+                && Double.isFinite(a) && Double.isFinite(b) && Double.isFinite(c),"STRIKE_GRID");
         return 2*((c-b)/(x2-x1)-(b-a)/(x1-x0))/(x2-x0);
     }
     private static double moment(double k,double w,double f,double cdf) {
@@ -41,6 +42,9 @@ public final class Distribution {
         return f*(normalized(k,w)+exp(k)*(1-cdf));
     }
     public static Law law(Slice s,Raw r,double tick,Policy policy) {
+        String problem=gridIssue(s);
+        require(problem==null,problem);
+        require(policy!=null && r!=null && Double.isFinite(tick),"DENSITY_SUPPORT");
         var nodes=s.nodes();
         int n=nodes.size();
         try {
@@ -106,6 +110,11 @@ public final class Distribution {
         return new Cell(a.at(k),b.at(k),a.first(k),b.first(k),a.second(k),b.second(k),k);
     }
     public static Local local(Slice a,Raw u,Slice b,Raw v,Policy p) {
+        String problem=gridIssue(a);
+        if(problem==null) problem=gridIssue(b);
+        require(problem==null,problem);
+        require(p!=null && u!=null && v!=null,"LOCAL_SUPPORT");
+        require(a.basis().equals(b.basis()) && b.expiry().isAfter(a.expiry()),"INCOMPATIBLE_GRID");
         double lo=max(a.nodes().getFirst().k(),b.nodes().getFirst().k());
         double hi=min(a.nodes().getLast().k(),b.nodes().getLast().k());
         try {
