@@ -656,44 +656,90 @@ final class ShadowTopology {
                         && automaticOwners.get(index).filter(shard::equals).isEmpty()) continue;
                 long epochSecond = observation.clocks().knownAt().getEpochSecond();
                 long due = (Math.floorDiv(epochSecond, schedule.cadenceSeconds()) + 1) * schedule.cadenceSeconds();
-                String key = Integer.toString(index);
-                Long first = dirtyCuts.get(key);
-                if (first == null) {
-                    dirtyCuts.put(key, due);
-                } else if (due > first) {
-                    String trailingKey = key + "/trailing";
-                    Long trailing = dirtyCuts.get(trailingKey);
-                    if (trailing == null || due > trailing) dirtyCuts.put(trailingKey, due);
-                }
+                markSlot(Integer.toString(index), due, schedule.cadenceSeconds());
             }
+        }
+
+        // The key holds the newest observed boundary. Bit n represents demand n cadences
+        // before it. A single boundary needs no mask. At >=2 s cadence even the oldest
+        // live cut and the next boundary fit easily in one long (25 s deadline).
+        private void markSlot(String key, long due, int cadence) {
+            Long latest = dirtyCuts.get(key);
+            if (latest == null) {
+                dirtyCuts.put(key, due);
+                return;
+            }
+            if (due == latest) return;
+            String pending = key + "/pending";
+            Long stored = dirtyCuts.get(pending);
+            long mask = stored == null ? 1L : stored;
+            long distance = Math.abs(due - latest) / cadence;
+            if (due < latest) {
+                if (distance >= Long.SIZE) {
+                    expiredSlots(1);
+                } else {
+                    long updated = mask | (1L << distance);
+                    if (mask != updated) dirtyCuts.put(pending, updated);
+                }
+                return;
+            }
+            long shifted = distance >= Long.SIZE ? 0 : mask << distance;
+            int evicted = Long.bitCount(mask) - Long.bitCount(shifted);
+            if (evicted > 0) expiredSlots(evicted);
+            dirtyCuts.put(key, due);
+            if (shifted != 0) dirtyCuts.put(pending, shifted | 1L);
+            else if (stored != null) dirtyCuts.delete(pending);
+        }
+
+        private void expiredSlots(int count) {
+            metrics.counter("qfae.shadow.cut.automatic", "result", "expired_optional_slot").increment(count);
         }
 
         private void dispatchAutomatic(long now) {
             verifyEpoch();
             for (int index = 0; index < autoCuts.size(); index++) {
                 String key = Integer.toString(index);
-                Long due = dirtyCuts.get(key);
-                Instant current = clock.instant();
-                if (due == null || current.getEpochSecond() < due) continue;
-                String trailingKey = key + "/trailing";
-                Long trailing = dirtyCuts.get(trailingKey);
-                if (trailing != null && trailing <= current.getEpochSecond()) due = trailing;
+                Long latest = dirtyCuts.get(key);
+                if (latest == null) continue;
                 var schedule = autoCuts.get(index);
-                try {
-                    var cut = schedule.at(plan.epoch(), references.generation(), Instant.ofEpochSecond(due));
-                    if (!current.isAfter(cut.deadline())) {
-                        if (causalAutomatic) routeAutomaticSlot(index, due, cut, now);
-                        else send("automatic-cut-v1", cut.scope(), cut, now);
-                    } else {
-                        metrics.counter("qfae.shadow.cut.automatic", "result", "expired_optional_slot").increment();
-                    }
-                } catch (IllegalArgumentException expiredReference) {
-                    metrics.counter("qfae.shadow.cut.automatic", "result", "ineligible_reference").increment();
+                // A restored pre-R2 store may contain a second explicit boundary.
+                // Recover only recorded demand, never fill the gap between endpoints.
+                Long trailing = dirtyCuts.get(key + "/trailing");
+                if (trailing != null) {
+                    markSlot(key, trailing, schedule.cadenceSeconds());
+                    dirtyCuts.delete(key + "/trailing");
+                    latest = Math.max(latest, trailing);
                 }
-                if (trailing != null && trailing > due) dirtyCuts.put(key, trailing);
-                else dirtyCuts.delete(key);
-                if (trailing != null) dirtyCuts.delete(trailingKey);
+                String pending = key + "/pending";
+                Long stored = dirtyCuts.get(pending);
+                long mask = stored == null ? 1L : stored;
+                Instant current = clock.instant();
+                while (mask != 0) {
+                    long oldest = Long.highestOneBit(mask);
+                    long due = latest - (long) Long.numberOfTrailingZeros(oldest) * schedule.cadenceSeconds();
+                    if (due > current.getEpochSecond()) break;
+                    dispatchSlot(index, due, current, now);
+                    mask ^= oldest;
+                }
+                if (mask == 0) dirtyCuts.delete(key);
+                if (stored != null && mask != stored) {
+                    if (mask <= 1) dirtyCuts.delete(pending);
+                    else dirtyCuts.put(pending, mask);
+                }
             }
+        }
+
+        private void dispatchSlot(int index, long due, Instant current, long now) {
+            ChainCut cut;
+            try {
+                cut = autoCuts.get(index).at(plan.epoch(), references.generation(), Instant.ofEpochSecond(due));
+            } catch (IllegalArgumentException expiredReference) {
+                metrics.counter("qfae.shadow.cut.automatic", "result", "ineligible_reference").increment();
+                return;
+            }
+            if (current.isAfter(cut.deadline())) expiredSlots(1);
+            else if (causalAutomatic) routeAutomaticSlot(index, due, cut, now);
+            else send("automatic-cut-v1", cut.scope(), cut, now);
         }
 
         private void routeAutomaticSlot(int index, long due, ChainCut cut, long timestamp) {

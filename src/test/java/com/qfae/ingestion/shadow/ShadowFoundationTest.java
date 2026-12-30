@@ -638,6 +638,77 @@ class ShadowFoundationTest {
     }
 
     @Test
+    void delayedPunctuationRetainsDistinctObservedSlotsWithoutInventingQuietOnes() throws IOException {
+        var plan = routing(1);
+        var topics = ShadowTopology.Topics.from("qfae-shadow-auto", plan.epoch());
+        var cutTopics = ShadowTopology.CutTopics.from("qfae-shadow-auto", plan.epoch());
+        var expiry = EXPIRY.atTime(15, 30).atZone(java.time.ZoneId.of("Asia/Kolkata")).toInstant();
+        var time = new java.util.concurrent.atomic.AtomicReference<>(NOW);
+        var clock = new Clock() {
+            public java.time.ZoneId getZone() { return ZoneOffset.UTC; }
+            public Clock withZone(java.time.ZoneId zone) { return this; }
+            public Instant instant() { return time.get(); }
+        };
+        var coordinator = new ChainCutCoordinator(new com.qfae.pricing.service.AlignedOptionValuation(
+                new com.qfae.pricing.iv.BrentImpliedVolatilitySolver(100, 1e-7, .0001, 5)));
+        var auto = new ChainCut.Automatic(SPOT, "NSE", "TEST", expiry,
+                new ChainCut.Carry(0, 0, "fixture-rates", "fixture-yield", START, NOW.plusSeconds(60), START), null, 2);
+        var registry = new SimpleMeterRegistry();
+        var topology = new ShadowTopology(JSON, cutReferences(expiry), plan, topics, clock,
+                registry, "auto-fixture", 8, Duration.ofMinutes(1)).buildCuts(cutTopics,
+                coordinator, List.of(auto), List.of(), true, TICKS);
+        var settings = new Properties();
+        settings.put(StreamsConfig.APPLICATION_ID_CONFIG, "shadow-auto-fixture");
+        settings.put(StreamsConfig.BOOTSTRAP_SERVERS_CONFIG, "unused:9092");
+        settings.put(StreamsConfig.STATE_DIR_CONFIG, state.toString());
+        try (var driver = new TopologyTestDriver(topology, settings, NOW)) {
+            var keys = Serdes.String();
+            var bytes = Serdes.ByteArray();
+            var ticks = driver.createInputTopic(TICKS, keys.serializer(), bytes.serializer());
+            var out = driver.createOutputTopic(cutTopics.admissions(), keys.deserializer(), bytes.deserializer());
+            var store = driver.<String, Long>getKeyValueStore(ShadowTopology.DIRTY_CUTS);
+            ticks.pipeInput(SPOT.toString(), chainTick(SPOT, 101, "100", null), NOW);
+            time.set(NOW.plusSeconds(2));
+            ticks.pipeInput(CALL.toString(), chainTick(CALL, 201, "5", 20L), NOW.plusSeconds(2));
+            time.set(NOW.plusSeconds(4));
+            ticks.pipeInput(PUT.toString(), chainTick(PUT, 202, "5", 10L), NOW.plusSeconds(4));
+            time.set(NOW.plusSeconds(6));
+            driver.advanceWallClockTime(Duration.ofSeconds(6));
+            for (int due : List.of(2, 4, 6)) {
+                var cut = JSON.readValue(out.readValue(), ChainCut.class);
+                assertThat(cut.marketCut()).isEqualTo(NOW.plusSeconds(due));
+                assertThat(cut.knowledgeCut()).isEqualTo(cut.marketCut());
+                assertThat(cut.deadline()).isEqualTo(cut.marketCut().plusSeconds(25));
+            }
+            assertThat(out.isEmpty()).isTrue();
+
+            // V1 state recorded only endpoints. Do not synthesize demand at +10.
+            store.put("0", NOW.plusSeconds(8).getEpochSecond());
+            store.put("0/trailing", NOW.plusSeconds(12).getEpochSecond());
+            time.set(NOW.plusSeconds(11));
+            driver.advanceWallClockTime(Duration.ofSeconds(5));
+            assertThat(JSON.readValue(out.readValue(), ChainCut.class).marketCut()).isEqualTo(NOW.plusSeconds(8));
+            assertThat(out.isEmpty()).isTrue();
+            assertThat(store.get("0/trailing")).isNull();
+            time.set(NOW.plusSeconds(12));
+            driver.advanceWallClockTime(Duration.ofSeconds(1));
+            assertThat(JSON.readValue(out.readValue(), ChainCut.class).marketCut()).isEqualTo(NOW.plusSeconds(12));
+            assertThat(store.get("0")).isNull();
+            assertThat(store.get("0/pending")).isNull();
+
+            // Expiry remains anchored to each original cut, even after a long pause.
+            store.put("0", NOW.plusSeconds(14).getEpochSecond());
+            store.put("0/trailing", NOW.plusSeconds(20).getEpochSecond());
+            time.set(NOW.plusSeconds(41));
+            driver.advanceWallClockTime(Duration.ofSeconds(29));
+            assertThat(JSON.readValue(out.readValue(), ChainCut.class).marketCut()).isEqualTo(NOW.plusSeconds(20));
+            assertThat(registry.counter("qfae.shadow.cut.automatic", "result", "expired_optional_slot").count())
+                    .isEqualTo(1);
+            assertThat(out.isEmpty()).isTrue();
+        }
+    }
+
+    @Test
     void configuredQuoteScopeDispatchesAnAutomaticCutWithoutOperatorRequest() throws IOException {
         var plan = routing(1);
         var topics = ShadowTopology.Topics.from("qfae-shadow-auto", plan.epoch());
