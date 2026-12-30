@@ -165,10 +165,12 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
         require(prior == null || prior.target.canonicalId().equals(target.canonicalId()) && prior.group == group
                 && prior.use == use && !prior.marketCut.isAfter(market) && !prior.knowledgeCut.isAfter(knowledge));
         var r = rule(target,group);
+        var old = prior == null || prior.selected == null ? null : prior.selected.fact;
         var reviewed = new ArrayList<Candidate>();
         var allowed = new ArrayList<Candidate>();
+        var delayed = new ArrayList<Candidate>();
         if (r != null) for (var choice : r.priority) {
-            var candidate = evaluate(target,group,choice,use,market,knowledge,inputs,grants,certified);
+            var candidate = evaluate(target,group,choice,use,market,knowledge,inputs,grants,certified,prior,delayed);
             reviewed.add(candidate);
             if ("SELECTABLE".equals(candidate.reason)) allowed.add(candidate);
         }
@@ -176,16 +178,17 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
         String reason = r == null ? "NO_RULE" : selected == null
                 ? reviewed.stream().map(Candidate::reason).filter(v -> !v.equals("MISSING")).findFirst().orElse("MISSING")
                 : selected == reviewed.getFirst() ? "PREFERRED" : "FALLBACK";
+        reviewed.addAll(delayed);
         var query = CutIdentity.hash("provider-input-v1",this,target,group,use,market,knowledge,reviewed,reason);
         if (prior != null && query.equals(prior.query)) return prior;
         var high = prior == null ? null : prior.lastAccepted;
-        var old = prior == null || prior.selected == null ? null : prior.selected.fact;
         var next = selected == null ? null : selected.fact;
         BigDecimal change = null;
         String transition;
         if (next == null) transition = old == null ? "UNAVAILABLE" : "WITHDRAW";
         else if (high != null && high.source().equals(next.source()) && !high.equals(next)
-                && (next.at().isBefore(high.at()) || next.position().compareTo(high.position()) <= 0)) {
+                && (next.at().isBefore(high.at()) || next.position().compareTo(high.position()) <= 0
+                    && !(high.equals(old) && delayedPrice(next,high)))) {
             transition = "WITHDRAW";
             reason = "CLOCK_OR_POSITION_REGRESSION";
             selected = null;
@@ -223,8 +226,18 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
         return x == null || y == null ? null : x.subtract(y);
     }
 
+    // Source position is delivery order, not necessarily exchange order. A backwards
+    // receipt, missing continuity or unresolved update cannot prove a delayed quote.
+    private static boolean delayedPrice(Fact newer, Fact late) {
+        return newer.group() == Group.PRICE && newer.clock() == Clock.EXCHANGE && late.clock() == Clock.EXCHANGE
+                && newer.continuous() && late.continuous() && newer.issue() == null && late.issue() == null
+                && newer.at().isAfter(late.at()) && newer.position().compareTo(late.position()) < 0
+                && !late.receipt().isBefore(newer.receipt()) && !late.known().isBefore(newer.known());
+    }
+
     private Candidate evaluate(Binding target, Group group, Choice choice, Use use, Instant market,
-                               Instant knowledge, List<Fact> inputs, List<Attestation> grants,Map<Fact,Candidate> certified) {
+                               Instant knowledge, List<Fact> inputs, List<Attestation> grants,Map<Fact,Candidate> certified,
+                               Decision prior, List<Candidate> delayed) {
         var byPosition = new TreeMap<Position,Fact>();
         Source current = null;
         for (var f : inputs) {
@@ -243,15 +256,25 @@ record ProviderPolicy(String version, Mode mode, String reference, LocalDate ses
             if (old != null && !old.equals(f)) return new Candidate(null,"CONFLICT",null);
         }
         if (byPosition.isEmpty()) return new Candidate(null,"MISSING",null);
-        var f = byPosition.lastEntry().getValue();
+        // A withdrawn high-water mark can fence a conflicting retry. Only a currently selected
+        // quote may compete with a delayed delivery, subject to all the original checks below.
+        var retained = prior == null ? null : prior.lastAccepted;
+        if (group == Group.PRICE && retained != null && current.equals(retained.source())) {
+            var same = byPosition.get(retained.position());
+            if (same != null && !same.equals(retained)) return new Candidate(null,"CONFLICT",null);
+            if (prior.selected != null && version.equals(prior.policy) && mode == prior.mode)
+                byPosition.put(retained.position(),retained);
+        }
+        Fact f = null;
+        for (var e : byPosition.values()) {
+            if (f != null && f.at().isAfter(e.at())) {
+                if (!delayedPrice(f,e)) return new Candidate(byPosition.lastEntry().getValue(),"CLOCK_REGRESSION",null);
+                delayed.add(new Candidate(e,"LATE_PRICE",null));
+            } else f = e;
+        }
         if (!market.atZone(MARKET_ZONE).toLocalDate().equals(session)
                 || Duration.between(f.at(),market).compareTo(choice.fresh) > 0
                 || f.expires() != null && !market.isBefore(f.expires())) return new Candidate(f,"STALE",null);
-        Instant last = null;
-        for (var e : byPosition.values()) {
-            if (last != null && last.isAfter(e.at())) return new Candidate(f,"CLOCK_REGRESSION",null);
-            last = e.at();
-        }
         if (f.issue() != null) return new Candidate(f,f.issue(),null);
         if (use == Use.REFERENCE) return new Candidate(f,"SELECTABLE",null);
         if (mode == Mode.REFERENCE_COMPARISON || !f.continuous()
