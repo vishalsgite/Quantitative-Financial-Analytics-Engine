@@ -1,0 +1,111 @@
+{
+  "schema": "qfae.private.analytical.v1",
+  "series": "00000000-0000-002a-0000-000000000064",
+  "view": "SYNTHETIC_REPLAY",
+  "underlying": "00000000-0000-002a-0000-000000000000",
+  "digest": "f8d9b5135a49d6d98e2588e75a19a5318f8ee6340d09026d486e950bf45340aa",
+  "predecessor": "e7e538998a64c9403b5b1a43504c48d1538f3f37ccafdabe27f6a11f13a2aba9",
+  "revision": "00000000-0000-002a-0000-00000000012c",
+  "cause": "00000000-0000-002a-0000-00000000030b",
+  "market": "2026-12-04T03:50:00Z",
+  "knowledge": "2026-12-04T04:50:02Z",
+  "asOf": "2026-12-04T04:50:02Z",
+  "available": "2026-12-30T00:43:55.036393Z",
+  "delivery": {
+    "topic": "qfae.private.history.synthetic.result",
+    "partition": 0,
+    "offset": 4,
+    "calculated": "2026-12-30T00:43:54.807859Z",
+    "projected": "2026-12-30T00:43:55.033522Z",
+    "acknowledged": "2026-12-30T00:43:55.036393Z"
+  },
+  "replay": "886571a959ed146f413ea520537be11794c912c47e7d224466e23cbbce956154",
+  "formula": "private-history-v1",
+  "calculationPolicy": "786bdad7bc7f0421a9a004925c5b85d6bee4ec40afb88ecaf3d29614c83ca9cb",
+  "resultHash": "f8a29d353050bbd0a3cffd523c65c305d3ff2a859d54fdf3314dc8564b048c59",
+  "disposition": "WITHDRAWN",
+  "manifest": null,
+  "permissionJournal": null,
+  "featureIngestion": false,
+  "predictionInputs": false,
+  "observations": [],
+  "sections": [
+    {
+      "domain": "chains",
+      "pointer": "/reconstruction/chains",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "windows",
+      "pointer": "/reconstruction/windows",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "relative",
+      "pointer": "/reconstruction/relative",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "positioning",
+      "pointer": "/reconstruction/positioning",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "liquidity",
+      "pointer": "/reconstruction/liquidity",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "volatility",
+      "pointer": "/reconstruction/volatility",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "exposure",
+      "pointer": "/reconstruction/exposure",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "exchange",
+      "pointer": "/reconstruction/exchange",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "analytics",
+      "pointer": "/reconstruction/analytics",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "portfolio",
+      "pointer": "/reconstruction/portfolio",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    },
+    {
+      "domain": "research",
+      "pointer": "/reconstruction/research",
+      "digest": null,
+      "usage": "WITHDRAWN",
+      "reason": "WITHDRAWN"
+    }
+  ]
+}

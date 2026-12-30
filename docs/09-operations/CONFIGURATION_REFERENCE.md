@@ -327,3 +327,9 @@ Rollback by stopping the exact-epoch workers and selecting the intact incumbent 
 Use the opt-in [activation guide](../verification/VYT-E2E-QFAE-12A/activation.md) and synthetic activation.json. Omit upstream to keep legacy history. The grant issuer list, directory, source stream and byte bound are mandatory in joined mode. Account for 1,024 bytes of Kafka framing above the application value cap on producer and consumer. Align topic, broker, replica and memory limits separately. Run large historical jobs apart from the real-time-shaped JVM. No downstream ingestion or broker access is enabled by this option.
 
 See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
+
+## 13-R1 and 14
+
+Optional shadow transport settings are pollMs (1-100), commitMs (1-500), batchBytes and fetchBytes (1-1048576), lingerMs (0-commitMs), retryMs (1-1000), fetchWaitMs (1-500), pollRecords (1-1000) and lz4. Omitting the block retains existing transport. History settings accept sessionMs above the 3000 ms heartbeat, default 10000 ms, subject to broker bounds. The worker exits nonzero on incomplete recovery. Reuse the same prefix and durable database on takeover. The explicit --private-analytical-read file supplies settings, series, knowledge and a new private output path. No automatic publication.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).

@@ -1,0 +1,7 @@
+com.qfae.ingestion.shadow.AnalyticalRightsTest.clockCutsAndOwnerReplacement	passed
+com.qfae.ingestion.shadow.AnalyticalRightsTest.independentScopesAndConflicts	passed
+com.qfae.ingestion.shadow.ResearchIsolationTest.cashSurvivesWithoutPhantomContracts	passed
+com.qfae.ingestion.shadow.ResearchIsolationTest.correctedFinalAndSurvivingCalendar	passed
+com.qfae.ingestion.shadow.ResearchIsolationTest.publicationLossWithholdsInsteadOfSettling	passed
+com.qfae.ingestion.shadow.ResearchIsolationTest.unrelatedVarianceDoesNotSuppressJumpDiffusion	passed
+com.qfae.ingestion.shadow.ResearchIsolationTest.supportAndKeysAreLocalToLaw	passed

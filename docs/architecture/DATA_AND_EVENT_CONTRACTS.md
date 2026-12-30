@@ -353,3 +353,9 @@ Required APIs are existing latest analytics/chain/liquidity reads, optional late
 MBDC mbdc-archive-v2 binds the metadata, sorted parts, page hashes and reviewed evidence. mbdc-authority-v1 pins an issuer journal. mbdc-fields-v1 holds original observations. The opt-in request is a digest of manifest, journal, optional fields and calculation. The private-history-v1 result adds authority only for that mode. The model-study-v2 nested result adds per-portfolio status. No public consumer, topic or execution authority is added. Corrections require a successor digest and later knowledge, with original input files retained for deterministic replay.
 
 See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
+
+## 13-R1 and 14
+
+Private history retains its digest, predecessor and existing topics. The authority envelope can include optional prices using exchange-last-private-v1. Empty native withdrawals fence the matching depth capability. The separate qfae.private.analytical.v1 document allows approved observations, qualified bars and linked inversion diagnostics. Mixed and retrospective sections are digest references. Both downstream activation flags are false. An unprojected successor prevents fallback.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).

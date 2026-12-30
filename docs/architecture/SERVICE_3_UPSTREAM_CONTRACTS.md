@@ -95,3 +95,9 @@ Pipeline A should keep causal feature snapshots by market cutoff, knowledge cuto
 | Legacy outputs | Respect their existing consumers and external authority. This review does not extend their lineage guarantees to a newly authoritative Service 3 pipeline. |
 
 Further cross-checks are in the [published qualification](../11-roadmap/NIFTY_F4_F4R_QUALIFICATION.md), [source and event contracts](DATA_AND_EVENT_CONTRACTS.md), [mathematical specification](../quantitative-specification/MATHEMATICAL_SPECIFICATION.md) and [MBDC downstream contract](https://github.com/vishalsgite/Market-Broker-Data-Cluster/blob/main/docs/06-api-contracts/DOWNSTREAM_INTEGRATION_CONTRACT.md).
+
+## 13-R1 and 14
+
+The private qfae.private.analytical.v1 schema and isolated reader cover Service 2 evidence custody. The current Service 3 parser expects a different envelope. No activation or parser change. Availability is bounded below by both projections and knowledge. Revalidate later revisions and permissions at consumption. Do not turn section references, subsequent outcomes or risk-neutral probabilities into predictive inputs.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).

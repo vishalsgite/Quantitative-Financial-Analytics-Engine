@@ -186,3 +186,9 @@ Redis remains in the legacy market-state and serving path. The internal shadow t
 The disabled MBDC export reads original rows and separately qualified evidence. AnalyticalJournal provides immutable scoped permissions. MbdcImport rechecks the approved mount and assembles HistoryBatch for the existing private worker. Field decisions use ProviderPolicy without changing the shadow topology's live authority. Tier 3 and 4 remain explicit jobs, one unprojected command per history writer. Each shard task can reuse the decode of one byte-identical context replica. Placement, clocks, fingerprint, source position and financial decisions still run per receipt.
 
 See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
+
+## 13-R1 and 14
+
+The shadow path can reuse byte-identical immutable quote objects inside one topology and use a transaction-visible tail record to defer redundant gap polling. Neither shortcut authorizes a cut. Bounded history workers fence the writer, recover projections from the committed broker prefix, then take new work. A private reader verifies positioned Kafka delivery, SQL and approved source evidence. No new topic or Service 3 subscriber.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).

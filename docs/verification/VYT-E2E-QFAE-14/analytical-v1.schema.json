@@ -1,0 +1,1180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:veryathis:qfae:analytical:1",
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "properties": {
+        "identity": {
+          "type": "string"
+        },
+        "usage": {
+          "enum": [
+            "OBSERVED",
+            "DERIVED",
+            "MODEL_ESTIMATE",
+            "UNAVAILABLE",
+            "WITHDRAWN"
+          ]
+        },
+        "financialEvidence": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "evidence": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/bar"
+            },
+            {
+              "$ref": "#/$defs/field"
+            },
+            {
+              "$ref": "#/$defs/model"
+            }
+          ]
+        }
+      },
+      "required": [
+        "identity",
+        "usage",
+        "financialEvidence",
+        "status",
+        "evidence"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "usage": {
+                "enum": [
+                  "UNAVAILABLE",
+                  "WITHDRAWN"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "financialEvidence": {
+                "const": false
+              },
+              "evidence": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "oi"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "volume"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "close"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "open"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "low"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "high"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "parameters"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "inversion"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "greeks"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "fields"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "bids"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "asks"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "financialEvidence": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage": {
+                "const": "MODEL_ESTIMATE"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/model",
+                "required": [
+                  "parameters",
+                  "inversion",
+                  "spot",
+                  "expiry"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage": {
+                "const": "DERIVED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/bar",
+                "required": [
+                  "origin",
+                  "close"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "usage": {
+                "const": "OBSERVED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/field",
+                "required": [
+                  "permission",
+                  "source",
+                  "at",
+                  "receipt",
+                  "known",
+                  "delivery",
+                  "fields"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "block": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^/reconstruction/"
+        },
+        "digest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "usage": {
+          "enum": [
+            "OBSERVED",
+            "DERIVED",
+            "CONDITIONAL_RISK_NEUTRAL",
+            "MODEL_ESTIMATE",
+            "CALIBRATION_ONLY",
+            "REFERENCE_ONLY",
+            "HYPOTHETICAL",
+            "EVALUATION_ONLY",
+            "UNAVAILABLE",
+            "WITHDRAWN"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "pointer",
+        "digest",
+        "usage",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "field": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "object",
+          "properties": {
+            "canonicalId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "underlyingId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "providerToken": {
+              "type": "integer"
+            },
+            "exchange": {
+              "type": "string"
+            },
+            "segment": {
+              "type": "string"
+            },
+            "symbol": {
+              "type": "string"
+            },
+            "product": {
+              "enum": [
+                "SPOT",
+                "FUTURE",
+                "OPTION"
+              ]
+            },
+            "expiry": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "strike": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "side": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "CE",
+                    "PE"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tickSize": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lotSize": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "specVersion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "canonicalId",
+            "underlyingId",
+            "provider",
+            "providerToken",
+            "exchange",
+            "segment",
+            "symbol",
+            "product",
+            "expiry",
+            "strike",
+            "side",
+            "tickSize",
+            "lotSize",
+            "specVersion"
+          ],
+          "additionalProperties": false
+        },
+        "group": {
+          "enum": [
+            "PRICE",
+            "TRADE",
+            "OI",
+            "BOOK",
+            "VOLUME"
+          ]
+        },
+        "mode": {
+          "enum": [
+            "KITE_ONLY",
+            "DHAN_ONLY",
+            "HYBRID",
+            "REFERENCE_COMPARISON"
+          ]
+        },
+        "policy": {
+          "type": "string"
+        },
+        "transition": {
+          "type": "string"
+        },
+        "marketCut": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "knowledgeCut": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "permission": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "position": {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "type": "integer"
+            },
+            "packet": {
+              "type": "integer"
+            },
+            "component": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "frame",
+            "packet",
+            "component"
+          ],
+          "additionalProperties": false
+        },
+        "delivery": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "clock": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "receipt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "known": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fields": {
+          "type": "object",
+          "properties": {
+            "OI": {
+              "type": "number"
+            },
+            "VOLUME": {
+              "type": "number"
+            },
+            "TRADE": {
+              "type": "number"
+            },
+            "PRICE": {
+              "type": "number"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "depth": {
+          "enum": [
+            0,
+            5,
+            20,
+            200
+          ]
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "nativeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "token": {
+              "type": "integer"
+            },
+            "provider": {
+              "enum": [
+                "KITE",
+                "DHAN"
+              ]
+            },
+            "master": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "capability": {
+              "type": "string"
+            },
+            "generation": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "mapping": {
+              "type": "string"
+            },
+            "session": {
+              "type": "string"
+            },
+            "reference": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "nativeId",
+            "token",
+            "provider",
+            "master",
+            "capability",
+            "generation",
+            "mapping",
+            "session",
+            "reference"
+          ],
+          "additionalProperties": false
+        },
+        "unit": {
+          "type": "string"
+        },
+        "counter": {
+          "type": "string"
+        },
+        "bids": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rank": {
+                "type": "integer"
+              },
+              "price": {
+                "type": "number"
+              },
+              "units": {
+                "type": "integer"
+              },
+              "orders": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "rank",
+              "price",
+              "units",
+              "orders"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "asks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rank": {
+                "type": "integer"
+              },
+              "price": {
+                "type": "number"
+              },
+              "units": {
+                "type": "integer"
+              },
+              "orders": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "rank",
+              "price",
+              "units",
+              "orders"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "target",
+        "group",
+        "mode",
+        "policy",
+        "marketCut",
+        "knowledgeCut",
+        "unit",
+        "counter"
+      ],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "method": {
+          "const": "exchange-last-private-v1"
+        },
+        "instrument": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expiry": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "option": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "spot": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "future": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bookStatus": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "enum": [
+                "BLACK_76",
+                "BLACK_SCHOLES_MERTON"
+              ]
+            },
+            "call": {
+              "type": "boolean"
+            },
+            "underlying": {
+              "type": "number"
+            },
+            "strike": {
+              "type": "number"
+            },
+            "time": {
+              "type": "number"
+            },
+            "rate": {
+              "type": "number"
+            },
+            "yield": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "model",
+            "call",
+            "underlying",
+            "strike",
+            "time",
+            "rate",
+            "yield"
+          ],
+          "additionalProperties": false
+        },
+        "inversion": {
+          "type": "object",
+          "properties": {
+            "impliedVolatility": {
+              "type": "number"
+            },
+            "status": {
+              "type": "string"
+            },
+            "iterations": {
+              "type": "integer"
+            },
+            "finalPriceResidual": {
+              "type": "number"
+            },
+            "halfTickVolatilityUncertainty": {
+              "type": "number"
+            },
+            "targetPremium": {
+              "type": "number"
+            },
+            "repricedPremium": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "impliedVolatility",
+            "status",
+            "targetPremium",
+            "repricedPremium"
+          ],
+          "additionalProperties": false
+        },
+        "greeks": {
+          "type": "object",
+          "properties": {
+            "delta": {
+              "type": "number"
+            },
+            "gamma": {
+              "type": "number"
+            },
+            "theta": {
+              "type": "number"
+            },
+            "vega": {
+              "type": "number"
+            },
+            "rho": {
+              "type": "number"
+            },
+            "vanna": {
+              "type": "number"
+            },
+            "volga": {
+              "type": "number"
+            },
+            "charm": {
+              "type": "number"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "method",
+        "instrument",
+        "option",
+        "bookStatus"
+      ],
+      "additionalProperties": false
+    },
+    "bar": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "type": "object",
+          "properties": {
+            "canonicalId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "underlyingId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "providerToken": {
+              "type": "integer"
+            },
+            "exchange": {
+              "type": "string"
+            },
+            "segment": {
+              "type": "string"
+            },
+            "symbol": {
+              "type": "string"
+            },
+            "product": {
+              "enum": [
+                "SPOT",
+                "FUTURE",
+                "OPTION"
+              ]
+            },
+            "expiry": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "strike": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "side": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "CE",
+                    "PE"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tickSize": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lotSize": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "specVersion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "canonicalId",
+            "underlyingId",
+            "provider",
+            "providerToken",
+            "exchange",
+            "segment",
+            "symbol",
+            "product",
+            "expiry",
+            "strike",
+            "side",
+            "tickSize",
+            "lotSize",
+            "specVersion"
+          ],
+          "additionalProperties": false
+        },
+        "expiry": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string"
+        },
+        "frame": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expected": {
+          "type": "integer"
+        },
+        "present": {
+          "type": "integer"
+        },
+        "origin": {
+          "type": "object",
+          "properties": {
+            "logical": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "dataset": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revision": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "constituent": {
+              "type": "integer"
+            },
+            "snapshot": {
+              "type": "integer"
+            },
+            "mode": {
+              "type": "string"
+            },
+            "previous": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "baseline": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "evidence": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "open": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "close": {
+          "type": "number"
+        },
+        "oi": {
+          "type": "integer"
+        },
+        "volume": {
+          "type": "integer"
+        },
+        "volumeStatus": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "contract",
+        "start",
+        "end",
+        "present",
+        "expected"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "qfae.private.analytical.v1"
+    },
+    "series": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "view": {
+      "enum": [
+        "AS_KNOWN",
+        "LATEST_APPROVED",
+        "SYNTHETIC_REPLAY"
+      ]
+    },
+    "underlying": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "predecessor": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revision": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "cause": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "market": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "knowledge": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "asOf": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "available": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "delivery": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "pattern": "^qfae[.]private[.]history[.][a-z0-9-]+[.]result$"
+        },
+        "partition": {
+          "type": "integer"
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "calculated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "projected": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "acknowledged": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "topic",
+        "partition",
+        "offset",
+        "calculated",
+        "projected",
+        "acknowledged"
+      ],
+      "additionalProperties": false
+    },
+    "replay": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "formula": {
+      "const": "private-history-v1"
+    },
+    "calculationPolicy": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "resultHash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "disposition": {
+      "enum": [
+        "RECONSTRUCTED",
+        "PARTIAL",
+        "WITHHELD",
+        "WITHDRAWN"
+      ]
+    },
+    "manifest": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "permissionJournal": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "featureIngestion": {
+      "const": false
+    },
+    "predictionInputs": {
+      "const": false
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sample"
+      }
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "series",
+    "view",
+    "underlying",
+    "digest",
+    "predecessor",
+    "revision",
+    "cause",
+    "market",
+    "knowledge",
+    "asOf",
+    "available",
+    "delivery",
+    "replay",
+    "formula",
+    "calculationPolicy",
+    "resultHash",
+    "disposition",
+    "manifest",
+    "permissionJournal",
+    "featureIngestion",
+    "predictionInputs",
+    "observations",
+    "sections"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "disposition": {
+        "const": "WITHDRAWN"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "observations": {
+        "maxItems": 0
+      },
+      "sections": {
+        "items": {
+          "properties": {
+            "usage": {
+              "const": "WITHDRAWN"
+            },
+            "digest": {
+              "const": null
+            }
+          }
+        }
+      }
+    }
+  }
+}

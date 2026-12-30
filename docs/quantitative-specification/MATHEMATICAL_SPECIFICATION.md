@@ -155,3 +155,9 @@ Sources for specialized checks. [SVI and static arbitrage](https://arxiv.org/abs
 For a settled portfolio, the existing ledger owns realized cash and fees. Expired legs have no additional valuation, stress or Monte Carlo paths. A surviving calendar is valued only on its open legs. model-study-v2 projects law inputs per family before transport and cache lookup. Apply the volatility shock once to diffusion. For Heston and Bates take the square of sqrt(v0) plus the shock after checking that the sum is nonnegative. Scale SABR alpha by one plus the shock divided by the positive reference volatility. Full replacements are absolute. A law-specific failure remains local. The common economic coordinate, independent raw market marks and prior numerical tolerances are preserved.
 
 See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
+
+## 13-R1 and 14
+
+Exchange-last private mark v1 reuses HistoryPricing inversion and tick-aware tolerances for qualified last premiums. The coordinate is spot for BSM and a unique exact-maturity future for Black-76 with no second dividend adjustment. Repricing the inversion input tests consistency only. Risk-neutral estimates, conditional scenarios and retrospective observations have separate use classifications. No valuation kernel, annualization convention or tolerance change.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).

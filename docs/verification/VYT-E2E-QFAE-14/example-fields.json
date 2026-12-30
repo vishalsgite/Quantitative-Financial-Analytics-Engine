@@ -1,0 +1,564 @@
+{
+  "schema": "qfae.private.analytical.v1",
+  "series": "00000000-0000-002a-0000-0000000003e0",
+  "view": "SYNTHETIC_REPLAY",
+  "underlying": "00000000-0000-002a-0000-000000000000",
+  "digest": "9401c6d626902e46bdb9f82a689644c0d668d7fcc6402193e36db2a81e2ce200",
+  "predecessor": null,
+  "revision": "00000000-0000-002a-0000-00000000012c",
+  "cause": "00000000-0000-002a-0000-0000000026c0",
+  "market": "2026-12-01T03:50:00Z",
+  "knowledge": "2026-12-01T04:50:00Z",
+  "asOf": "2026-12-01T04:50:00Z",
+  "available": "2026-12-30T00:42:15.819072Z",
+  "delivery": {
+    "topic": "qfae.private.history.synthetic.result",
+    "partition": 0,
+    "offset": 4,
+    "calculated": "2026-12-30T00:42:15.774110Z",
+    "projected": "2026-12-30T00:42:15.816697Z",
+    "acknowledged": "2026-12-30T00:42:15.819072Z"
+  },
+  "replay": "ea847f930bb63f28de56f9e9a4d9aa0258a9feb05c812ee34647e28a1aa4b97b",
+  "formula": "private-history-v1",
+  "calculationPolicy": "a0ec994f47ef2e0343f104ceaafb571087a3285c1f977bb9b1d03658bcaadb2d",
+  "resultHash": "3c7c098cb1354222e8136464ddae5291595afbc3b69d6265b08193a9dea1a693",
+  "disposition": "RECONSTRUCTED",
+  "manifest": "ba9bbd5cc2ac43d58315ac2d1c6a2852417c2e88597f6310453afe1819158b70",
+  "permissionJournal": "570150fe39c70b2b1ac91c29552c09a1e3246f7eaf8fc6458edecec017db57d7",
+  "featureIngestion": false,
+  "predictionInputs": false,
+  "observations": [
+    {
+      "identity": "26094560b02527da8ef80f11a11eca540af65e34e661646ba38ce3f130a62b13",
+      "usage": "OBSERVED",
+      "financialEvidence": true,
+      "status": "PREFERRED",
+      "evidence": {
+        "target": {
+          "canonicalId": "00000000-0000-002a-0000-000000000000",
+          "underlyingId": "00000000-0000-002a-0000-000000000000",
+          "provider": "kite",
+          "providerToken": 1,
+          "exchange": "NSE",
+          "segment": "INDICES",
+          "symbol": "SYN-0",
+          "product": "SPOT",
+          "expiry": null,
+          "strike": null,
+          "side": null,
+          "tickSize": 0.05,
+          "lotSize": null,
+          "specVersion": "terms"
+        },
+        "group": "PRICE",
+        "mode": "HYBRID",
+        "policy": "offline",
+        "transition": "INITIAL",
+        "marketCut": "2026-12-01T03:50:00Z",
+        "knowledgeCut": "2026-12-01T04:50:00Z",
+        "unit": "INR",
+        "counter": "INTERVAL",
+        "permission": "00000000-0000-002a-0000-000000001f50",
+        "position": {
+          "frame": 1,
+          "packet": 0,
+          "component": 0
+        },
+        "delivery": "7a2a9f537abe72e0c88da725e956b26462372211931a425e1c26578a02f8c0ea",
+        "clock": "EXCHANGE",
+        "at": "2026-12-01T03:49:59Z",
+        "receipt": "2026-12-01T03:49:59Z",
+        "known": "2026-12-01T03:49:59Z",
+        "fields": {
+          "PRICE": 25000
+        },
+        "depth": 0,
+        "source": {
+          "nativeId": "00000000-0000-002a-0000-000000000000",
+          "token": 901,
+          "provider": "DHAN",
+          "master": "00000000-0000-002a-0000-0000000001f4",
+          "capability": "standard",
+          "generation": "00000000-0000-002a-0000-00000000012f",
+          "mapping": "source",
+          "session": "2026-12-01",
+          "reference": "references"
+        }
+      }
+    },
+    {
+      "identity": "b547df773124a99d8bdbf40cda72c538990fcd7fc51997ce36b40e0f16c03ca0",
+      "usage": "OBSERVED",
+      "financialEvidence": true,
+      "status": "PREFERRED",
+      "evidence": {
+        "target": {
+          "canonicalId": "00000000-0000-002a-0000-000000000008",
+          "underlyingId": "00000000-0000-002a-0000-000000000000",
+          "provider": "kite",
+          "providerToken": 9,
+          "exchange": "NSE",
+          "segment": "NFO",
+          "symbol": "SYN-8",
+          "product": "FUTURE",
+          "expiry": "2026-12-22",
+          "strike": null,
+          "side": null,
+          "tickSize": 0.05,
+          "lotSize": 65,
+          "specVersion": "terms"
+        },
+        "group": "PRICE",
+        "mode": "HYBRID",
+        "policy": "offline",
+        "transition": "INITIAL",
+        "marketCut": "2026-12-01T03:50:00Z",
+        "knowledgeCut": "2026-12-01T04:50:00Z",
+        "unit": "INR",
+        "counter": "INTERVAL",
+        "permission": "00000000-0000-002a-0000-000000001f54",
+        "position": {
+          "frame": 9,
+          "packet": 0,
+          "component": 0
+        },
+        "delivery": "dac373f50bda613faae4b98a6451a170a869fe550b18cfa24d775b22220913d7",
+        "clock": "EXCHANGE",
+        "at": "2026-12-01T03:49:59Z",
+        "receipt": "2026-12-01T03:49:59Z",
+        "known": "2026-12-01T03:49:59Z",
+        "fields": {
+          "PRICE": 25030
+        },
+        "depth": 0,
+        "source": {
+          "nativeId": "00000000-0000-002a-0000-000000000008",
+          "token": 909,
+          "provider": "DHAN",
+          "master": "00000000-0000-002a-0000-0000000001f4",
+          "capability": "standard",
+          "generation": "00000000-0000-002a-0000-00000000012f",
+          "mapping": "source",
+          "session": "2026-12-01",
+          "reference": "references"
+        }
+      }
+    },
+    {
+      "identity": "6dcdbc8b20ab8d0984365c202cc8ab2ef777bcf1b4da0ea04c79431e5295b95a",
+      "usage": "OBSERVED",
+      "financialEvidence": true,
+      "status": "PREFERRED",
+      "evidence": {
+        "target": {
+          "canonicalId": "00000000-0000-002a-0000-00000000000b",
+          "underlyingId": "00000000-0000-002a-0000-000000000000",
+          "provider": "kite",
+          "providerToken": 12,
+          "exchange": "NSE",
+          "segment": "NFO",
+          "symbol": "SYN-11",
+          "product": "OPTION",
+          "expiry": "2026-12-22",
+          "strike": 25000,
+          "side": "CE",
+          "tickSize": 0.05,
+          "lotSize": 65,
+          "specVersion": "terms"
+        },
+        "group": "PRICE",
+        "mode": "HYBRID",
+        "policy": "offline",
+        "transition": "INITIAL",
+        "marketCut": "2026-12-01T03:50:00Z",
+        "knowledgeCut": "2026-12-01T04:50:00Z",
+        "unit": "INR",
+        "counter": "INTERVAL",
+        "permission": "00000000-0000-002a-0000-000000001f5a",
+        "position": {
+          "frame": 12,
+          "packet": 0,
+          "component": 0
+        },
+        "delivery": "4030be90def778a5f70cb12459b50d5727ca1de14649caf8675e0bf97b998147",
+        "clock": "EXCHANGE",
+        "at": "2026-12-01T03:49:59Z",
+        "receipt": "2026-12-01T03:49:59Z",
+        "known": "2026-12-01T03:49:59Z",
+        "fields": {
+          "PRICE": 150
+        },
+        "depth": 0,
+        "source": {
+          "nativeId": "00000000-0000-002a-0000-00000000000b",
+          "token": 912,
+          "provider": "DHAN",
+          "master": "00000000-0000-002a-0000-0000000001f4",
+          "capability": "standard",
+          "generation": "00000000-0000-002a-0000-00000000012f",
+          "mapping": "source",
+          "session": "2026-12-01",
+          "reference": "references"
+        }
+      }
+    },
+    {
+      "identity": "f1698495c92dcbd1ad7900a545f304fce5ed2151ec27f52956e1f5481984c5f9",
+      "usage": "OBSERVED",
+      "financialEvidence": true,
+      "status": "PREFERRED",
+      "evidence": {
+        "target": {
+          "canonicalId": "00000000-0000-002a-0000-00000000000b",
+          "underlyingId": "00000000-0000-002a-0000-000000000000",
+          "provider": "kite",
+          "providerToken": 12,
+          "exchange": "NSE",
+          "segment": "NFO",
+          "symbol": "SYN-11",
+          "product": "OPTION",
+          "expiry": "2026-12-22",
+          "strike": 25000,
+          "side": "CE",
+          "tickSize": 0.05,
+          "lotSize": 65,
+          "specVersion": "terms"
+        },
+        "group": "OI",
+        "mode": "HYBRID",
+        "policy": "offline",
+        "transition": "INITIAL",
+        "marketCut": "2026-12-01T03:50:00Z",
+        "knowledgeCut": "2026-12-01T04:50:00Z",
+        "unit": "CONTRACTS",
+        "counter": "INTERVAL",
+        "permission": "00000000-0000-002a-0000-000000001f5c",
+        "position": {
+          "frame": 12,
+          "packet": 0,
+          "component": 0
+        },
+        "delivery": "4030be90def778a5f70cb12459b50d5727ca1de14649caf8675e0bf97b998147",
+        "clock": "EXCHANGE",
+        "at": "2026-12-01T03:49:59Z",
+        "receipt": "2026-12-01T03:49:59Z",
+        "known": "2026-12-01T03:49:59Z",
+        "fields": {
+          "OI": 0
+        },
+        "depth": 0,
+        "source": {
+          "nativeId": "00000000-0000-002a-0000-00000000000b",
+          "token": 912,
+          "provider": "DHAN",
+          "master": "00000000-0000-002a-0000-0000000001f4",
+          "capability": "standard",
+          "generation": "00000000-0000-002a-0000-00000000012f",
+          "mapping": "source",
+          "session": "2026-12-01",
+          "reference": "references"
+        }
+      }
+    },
+    {
+      "identity": "18deff73a66be536b83f2afcf6d601bcdbf26aa6aa4479156fb144a941ca3c8a",
+      "usage": "OBSERVED",
+      "financialEvidence": true,
+      "status": "PREFERRED",
+      "evidence": {
+        "target": {
+          "canonicalId": "00000000-0000-002a-0000-00000000000b",
+          "underlyingId": "00000000-0000-002a-0000-000000000000",
+          "provider": "kite",
+          "providerToken": 12,
+          "exchange": "NSE",
+          "segment": "NFO",
+          "symbol": "SYN-11",
+          "product": "OPTION",
+          "expiry": "2026-12-22",
+          "strike": 25000,
+          "side": "CE",
+          "tickSize": 0.05,
+          "lotSize": 65,
+          "specVersion": "terms"
+        },
+        "group": "VOLUME",
+        "mode": "HYBRID",
+        "policy": "offline",
+        "transition": "INITIAL",
+        "marketCut": "2026-12-01T03:50:00Z",
+        "knowledgeCut": "2026-12-01T04:50:00Z",
+        "unit": "CONTRACTS",
+        "counter": "INTERVAL",
+        "permission": "00000000-0000-002a-0000-000000001f5d",
+        "position": {
+          "frame": 12,
+          "packet": 0,
+          "component": 0
+        },
+        "delivery": "4030be90def778a5f70cb12459b50d5727ca1de14649caf8675e0bf97b998147",
+        "clock": "EXCHANGE",
+        "at": "2026-12-01T03:49:59Z",
+        "receipt": "2026-12-01T03:49:59Z",
+        "known": "2026-12-01T03:49:59Z",
+        "fields": {
+          "VOLUME": 10
+        },
+        "depth": 0,
+        "source": {
+          "nativeId": "00000000-0000-002a-0000-00000000000b",
+          "token": 912,
+          "provider": "DHAN",
+          "master": "00000000-0000-002a-0000-0000000001f4",
+          "capability": "standard",
+          "generation": "00000000-0000-002a-0000-00000000012f",
+          "mapping": "source",
+          "session": "2026-12-01",
+          "reference": "references"
+        }
+      }
+    },
+    {
+      "identity": "1002c9e10247c02fa374ecd5495389562e36260d484698623f6b6a70c77af665",
+      "usage": "OBSERVED",
+      "financialEvidence": true,
+      "status": "PREFERRED",
+      "evidence": {
+        "target": {
+          "canonicalId": "00000000-0000-002a-0000-00000000000b",
+          "underlyingId": "00000000-0000-002a-0000-000000000000",
+          "provider": "kite",
+          "providerToken": 12,
+          "exchange": "NSE",
+          "segment": "NFO",
+          "symbol": "SYN-11",
+          "product": "OPTION",
+          "expiry": "2026-12-22",
+          "strike": 25000,
+          "side": "CE",
+          "tickSize": 0.05,
+          "lotSize": 65,
+          "specVersion": "terms"
+        },
+        "group": "BOOK",
+        "mode": "HYBRID",
+        "policy": "offline",
+        "transition": "INITIAL",
+        "marketCut": "2026-12-01T03:50:00Z",
+        "knowledgeCut": "2026-12-01T04:50:00Z",
+        "unit": "CONTRACTS",
+        "counter": "INTERVAL",
+        "permission": "00000000-0000-002a-0000-000000001f5b",
+        "position": {
+          "frame": 12,
+          "packet": 0,
+          "component": 0
+        },
+        "delivery": "4030be90def778a5f70cb12459b50d5727ca1de14649caf8675e0bf97b998147",
+        "clock": "EXCHANGE",
+        "at": "2026-12-01T03:49:59Z",
+        "receipt": "2026-12-01T03:49:59Z",
+        "known": "2026-12-01T03:49:59Z",
+        "fields": {},
+        "depth": 5,
+        "bids": [
+          {
+            "rank": 1,
+            "price": 149.95,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 2,
+            "price": 149.9,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 3,
+            "price": 149.85,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 4,
+            "price": 149.8,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 5,
+            "price": 149.75,
+            "units": 10,
+            "orders": 2
+          }
+        ],
+        "asks": [
+          {
+            "rank": 1,
+            "price": 150.05,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 2,
+            "price": 150.1,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 3,
+            "price": 150.15,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 4,
+            "price": 150.2,
+            "units": 10,
+            "orders": 2
+          },
+          {
+            "rank": 5,
+            "price": 150.25,
+            "units": 10,
+            "orders": 2
+          }
+        ],
+        "source": {
+          "nativeId": "00000000-0000-002a-0000-00000000000b",
+          "token": 912,
+          "provider": "DHAN",
+          "master": "00000000-0000-002a-0000-0000000001f4",
+          "capability": "standard",
+          "generation": "00000000-0000-002a-0000-00000000012f",
+          "mapping": "source",
+          "session": "2026-12-01",
+          "reference": "references"
+        }
+      }
+    },
+    {
+      "identity": "59c7e89502139588348e787cc686f04b94377e056a28888107121743fa90453c",
+      "usage": "MODEL_ESTIMATE",
+      "financialEvidence": true,
+      "status": "OWN_PREMIUM_INVERSION",
+      "evidence": {
+        "method": "exchange-last-private-v1",
+        "instrument": "00000000-0000-002a-0000-00000000000b",
+        "expiry": "2026-12-22T03:50:00Z",
+        "option": "6dcdbc8b20ab8d0984365c202cc8ab2ef777bcf1b4da0ea04c79431e5295b95a",
+        "spot": "26094560b02527da8ef80f11a11eca540af65e34e661646ba38ce3f130a62b13",
+        "bookStatus": "SAME_PACKET",
+        "parameters": {
+          "model": "BLACK_SCHOLES_MERTON",
+          "call": true,
+          "underlying": 25000.0,
+          "strike": 25000.0,
+          "time": 0.057534246575342465,
+          "rate": 0.061,
+          "yield": 0.014
+        },
+        "inversion": {
+          "impliedVolatility": 0.04737272712098094,
+          "status": "CONVERGED",
+          "iterations": 5,
+          "finalPriceResidual": 2.5067947717616335e-11,
+          "halfTickVolatilityUncertainty": 1.0773785246350628e-05,
+          "targetPremium": 150.0,
+          "repricedPremium": 150.00000000002507
+        },
+        "greeks": {
+          "delta": 0.5957717713161841,
+          "gamma": 0.0013621874034647735,
+          "theta": -1646.1903596112534,
+          "vega": 2320.4472177935954,
+          "rho": 848.3018628520441,
+          "vanna": -1.89748591015246,
+          "volga": 2772.4330776087713,
+          "charm": -0.8110504653034227
+        }
+      }
+    }
+  ],
+  "sections": [
+    {
+      "domain": "chains",
+      "pointer": "/reconstruction/chains",
+      "digest": "0563ff6f2f7c192a3e3086580193daa52944ec4438b5e2044a19a0915724c52a",
+      "usage": "EVALUATION_ONLY",
+      "reason": "REFERENCE_ONLY_MIXED_CONTENT"
+    },
+    {
+      "domain": "windows",
+      "pointer": "/reconstruction/windows",
+      "digest": "7c2148065f50f47acbabc936ee09adefb76ed2f272d405f5d99dbde9b719e7b8",
+      "usage": "DERIVED",
+      "reason": "REFERENCE_ONLY_MIXED_CONTENT"
+    },
+    {
+      "domain": "relative",
+      "pointer": "/reconstruction/relative",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "positioning",
+      "pointer": "/reconstruction/positioning",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "liquidity",
+      "pointer": "/reconstruction/liquidity",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "volatility",
+      "pointer": "/reconstruction/volatility",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "exposure",
+      "pointer": "/reconstruction/exposure",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "exchange",
+      "pointer": "/reconstruction/exchange",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "analytics",
+      "pointer": "/reconstruction/analytics",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "portfolio",
+      "pointer": "/reconstruction/portfolio",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    },
+    {
+      "domain": "research",
+      "pointer": "/reconstruction/research",
+      "digest": null,
+      "usage": "UNAVAILABLE",
+      "reason": "NOT_SUPPLIED"
+    }
+  ]
+}

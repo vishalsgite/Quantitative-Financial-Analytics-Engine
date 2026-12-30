@@ -1139,3 +1139,9 @@ Offline Maven verification on an isolated source copy with Java 21 and Maven 3.9
 Both targeted corrections are verified offline. The private contract, signed-off inputs, correction timing, scoped denial, synthetic hybrid choices and recovery have bounded evidence. Real provider permissions, historical export with real upstream inputs, sustained automatic capacity at peak load, distributed failure coverage and OPS-09 remain open. Preserve [all 105 IDs and assignments](../verification/VYT-E2E-QFAE-12A/backlog.tsv). QFAE-14 owns consumption readiness, QFAE-15 owns consolidated acceptance.
 
 See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
+
+## 13-R1 and 14
+
+13-R1 and 14 implemented private analytical readback, native book exclusion, permission-qualified inversion, automatic cold projection recovery and opt-in shadow transport tuning. The 16-minute 96/s, 20-second control completed 96 chains. Repeatable 1000/s certification and interrupted deadlines remain open. Preserve all original phases, OPS-09 and Service 3 ownership through consolidated acceptance.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).

@@ -252,3 +252,9 @@ G3 correctness evidence remains the baseline. This phase reproduced a queue befo
 Closed the settled research indexing failure and the unrelated-law shock failure. The new producer and consumer support controlled, reviewed artifacts and private as-of field decisions. Open gaps include independent Dhan candle coverage, automatic denial fanout, live hybrid cut admission, entitlement verification, real historical lake inputs and operational/distributed capacity at the original financial deadlines. No provider ranking, predictive performance or permission is inferred from the offline load tests.
 
 See [input evidence](../verification/VYT-E2E-QFAE-12A/) and [workload results](../verification/VYT-E2E-QFAE-13/).
+
+## 13-R1 and 14
+
+Field selection now supplies private aligned option inversions. Live grants, uninterrupted mixed-provider financial coverage, out-of-process withdrawal acknowledgements and consolidated OPS-09 remain open. The downstream reader withholds unsupported numbers and references complex families privately. Acquisition, Feature Engineering ingestion, predictive fitting and operational acceptance remain separate. Timely delivery at 1000/s under contention remains unproven.
+
+See [recovery and capacity](../verification/VYT-E2E-QFAE-13-R1/) and [private contract](../verification/VYT-E2E-QFAE-14/).
