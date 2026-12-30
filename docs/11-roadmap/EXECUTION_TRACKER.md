@@ -1,5 +1,10 @@
 # Execution tracker
 
+## PRE-LIVE-01 R2
+
+[Focused engineering verification](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R2/README.md) covers automatic demand retention, resource limits and workload isolation. Use its per-scenario ledger for remaining misses and incomplete proofs. Independent requalification, upstream integration and operational acceptance remain separate gates.
+
+
 ## PRE-LIVE-01-R1 targeted requalification
 
 The frozen 836-case record remains authoritative for the original run. The [R1 evidence](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/) tracks the successor race, replay bytes, tail identification, surface support, delayed prices and centered close location. Apply V31 with old historical processes stopped. Retest changed paths independently. The [R2 workload ledger](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R1/R2.md) retains the six required and two exploratory failures. Live activation and production acceptance remain open.

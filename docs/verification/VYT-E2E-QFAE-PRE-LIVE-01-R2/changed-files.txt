@@ -1,0 +1,12 @@
+﻿docs/09-operations/CONFIGURATION_REFERENCE.md
+docs/11-roadmap/EXECUTION_TRACKER.md
+docs/architecture/DATA_AND_EVENT_CONTRACTS.md
+docs/architecture/PERFORMANCE_ARCHITECTURE.md
+docs/verification/VYT-E2E-QFAE-PRE-LIVE-01-R2/README.md
+docs/verification/VYT-E2E-QFAE-PRE-LIVE-01-R2/retest.md
+src/main/java/com/qfae/ingestion/shadow/ResearchStudy.java
+src/main/java/com/qfae/ingestion/shadow/ShadowTopology.java
+src/test/java/com/qfae/ingestion/shadow/ResearchTest.java
+src/test/java/com/qfae/ingestion/shadow/RevisionQueueTest.java
+src/test/java/com/qfae/ingestion/shadow/ShadowFoundationTest.java
+docs/verification/VYT-E2E-QFAE-PRE-LIVE-01-R2/changed-files.txt

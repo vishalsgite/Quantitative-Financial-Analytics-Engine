@@ -4,6 +4,10 @@
 
 Leave research absent to disable model studies. An approved request selects versioned laws, availability, exact cuts, model list, simulation streams, numerical and fitting policies, market monitoring and work, result-byte and cache ceilings. historyShock is optional with a portfolio. Its default preserves relative spot changes and point changes for exact forwards. The existing worker poll, capture, retention and outer envelope limits still apply. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).
 
+A research command preserves its first exhausted work or cache limit through family-level numerical abstention. A cache refusal reports MODEL_CACHE_LIMIT, work exhaustion reports MODEL_WORK_LIMIT and result overflow reports MODEL_OUTPUT_LIMIT. No partial report is admitted. Keep research in an independently budgeted process when testing concurrent throughput.
+
+For the [R2 offline comparison](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R2/README.md), the optional Windows runner sets R2_RESEARCH_MASK for the new synthetic competitor process tree only. Omit the wrapper for the unrestricted control. Choose a nonempty proper subset of the host's available logical processors and verify the child affinity and below-normal priority. The measured host used 0xc00 on a 12-logical-processor machine. This setting belongs to the external experiment. No default CPU assignment, subscriber setting, service instance count or deadline is changed by QFAE.
+
 ## QFAE-11 hypothetical portfolios
 
 Enable by supplying a versioned portfolio request on an approved private history capture with pricingFrame and INR curves. Configure explicit cuts, hypothetical orders, templates, independent volatilities, scenario vectors, optional effective plan, depth proof, hedge targets, capital-independent loss tail and validated limits. No live switch or implicit charge table. Optional analytics.cohorts controls session type and spread strata. See [configuration and ceilings](../verification/VYT-E2E-QFAE-11/contracts.md). See the [QFAE-11 evidence](../verification/VYT-E2E-QFAE-11/).
