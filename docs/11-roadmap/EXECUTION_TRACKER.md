@@ -1,5 +1,16 @@
 # Execution tracker
 
+## VYT-E2E-FINAL-FIX-01
+
+[Coordinated release evidence](../verification/VYT-E2E-FINAL-FIX-01/README.md)
+covers dated exposure changes, exact tick checks, safe client diagnostics, the
+private notice acknowledgement and adaptive historical pricing comparisons.
+The public coordinate and private financial deadlines remain unchanged.
+Use the [study protocol](../verification/VYT-E2E-FINAL-FIX-01/adaptive-study.md)
+for reproducing decisions. Synthetic price comparisons, replay and observed
+budget do not authorize live service, forecasting or an automatic change to
+public pricing.
+
 ## PRE-LIVE-01 R2
 
 [Focused engineering verification](../verification/VYT-E2E-QFAE-PRE-LIVE-01-R2/README.md) covers automatic demand retention, resource limits and workload isolation. Use its per-scenario ledger for remaining misses and incomplete proofs. Independent requalification, upstream integration and operational acceptance remain separate gates.

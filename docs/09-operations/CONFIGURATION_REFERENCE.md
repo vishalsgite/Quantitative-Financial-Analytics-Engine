@@ -1,5 +1,18 @@
 # Existing configuration and verification
 
+## Private notice verification
+
+The opt-in publisher setting `qfae.evidence.notice-publisher` defaults to blank.
+Use only with V32, preapproved exact scopes, a separate receipt role, verified
+publisher ACL and a reviewed source prefix. A legacy record without a header
+will block strict intake. Preserve it and reconcile the transition. Do not
+skip offsets, invent an origin or grant the application owner privileges.
+See [the rehearsal](../verification/VYT-E2E-FINAL-FIX-01/README.md).
+
+## Conditional historical comparisons
+
+Keep `research.adaptive` absent unless the approved private job includes dated, independently qualified conditional laws and a versioned evaluation policy. Use matching upgraded readers and writers for v4 requests in the isolated history namespace. Keep the real-time and historical process budgets separate. The feature adds no scheduled market subscription or serving output. See [policy, controls and limitations](../verification/VYT-E2E-FINAL-FIX-01/adaptive-study.md).
+
 ## QFAE-12 Private research admission
 
 Leave research absent to disable model studies. An approved request selects versioned laws, availability, exact cuts, model list, simulation streams, numerical and fitting policies, market monitoring and work, result-byte and cache ceilings. historyShock is optional with a portfolio. Its default preserves relative spot changes and point changes for exact forwards. The existing worker poll, capture, retention and outer envelope limits still apply. See the [QFAE-12 record](../verification/VYT-E2E-QFAE-12/contracts.md).

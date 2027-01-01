@@ -176,7 +176,11 @@ final class MbdcObservationDecoder {
             if (policy == Reason.ACCEPTED && body instanceof Quote && clockSource != TimestampSource.EXCHANGE_WIRE) {
                 policy = Reason.CLOCK_UNVERIFIED;
             }
-            if (policy == Reason.ACCEPTED && body instanceof Quote q && q.lastPrice().signum() == 0) {
+            if (policy == Reason.ACCEPTED && body instanceof Quote q && (q.lastPrice().signum() == 0
+                    || (wire != null || lastTrade != null) && !TradeGrid.valid(resolved.binding(),q.lastPrice()))) {
+                policy = Reason.INVALID_MARKET_VALUE;
+            }
+            if (policy == Reason.ACCEPTED && bar != null && !TradeGrid.valid(resolved.binding(),bar)) {
                 policy = Reason.INVALID_MARKET_VALUE;
             }
             if (policy == Reason.ACCEPTED && bar != null && (!bar.isClosed() || bar.isSynthetic())) {
@@ -239,6 +243,7 @@ final class MbdcObservationDecoder {
                                 Binding binding, Instant known) {
         return bar.bucketStartTime().equals(q.bucketStart()) && bar.bucketEndTime().equals(q.bucketEnd())
                 && bar.timeFrame().equals(q.timeFrame()) && bar.isClosed() && !bar.isSynthetic()
+                && TradeGrid.valid(binding, bar)
                 && validCandleClock(bar, recorded, known) && validCandleDuration(bar, binding, known);
     }
 

@@ -47,6 +47,17 @@ class JsonLinesEncoderTest {
         assertEquals("0000000000", record.path("traceId").asText());
     }
 
+    @Test
+    void suppressesNestedEscapedAndQueryPayloadsAndUntrustedContext() {
+        for (String text : new String[]{"{\"x\":{\"password\":\"private example\"}}",
+                "{\\\"api_key\\\":\\\"private\\\"}", "/foo?x=private", "Bearer private", "cookie: private"}) {
+            ILoggingEvent event = event("1234567890");
+            when(event.getFormattedMessage()).thenReturn(text);
+            when(event.getMDCPropertyMap()).thenReturn(Map.of("message","private","spanId","private"));
+            assertFalse(new String(new JsonLinesEncoder().encode(event), StandardCharsets.UTF_8).contains("private"));
+        }
+    }
+
     private ILoggingEvent event(String traceId) {
         ILoggingEvent event = mock(ILoggingEvent.class);
         when(event.getMDCPropertyMap()).thenReturn(Map.of(

@@ -14,6 +14,33 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class PricingNumericsTest {
+    @Test void subnormalTrialDoesNotDiscardAWelldefinedInteriorRoot() {
+        var solver = new BrentImpliedVolatilitySolver(120,1e-8,.0001,8,.1);
+        // Independent 90-digit normal integrals and inverse roots. The second Brent
+        // trial used to subtract two equal, subnormal CDFs with unequal weights.
+        for (boolean call : List.of(false,true)) {
+            var input = new Input(PricingModelType.BLACK_SCHOLES_MERTON,call,26900,25000,3d/365,.061,.014);
+            var model = prepare(input);
+            assertEquals(2*Double.MIN_VALUE,model.evaluate(.021121964179943588).discountedExtrinsic());
+            assertEquals(0d,model.evaluate(.021).discountedExtrinsic());
+            double target = call ? 1917.8849981803592 : 8.449057611027614;
+            var root = solver.solve(input,target);
+            assertTrue(root.isSuccess(),root::toString);
+            assertEquals(call ? .40880575334201626 : .40880575334155084,root.impliedVolatility(),1e-9);
+            assertEquals(target,model.price(root.impliedVolatility()),1e-8);
+        }
+    }
+
+    @Test void scaledCoordinateRetainsRepresentableTimeValueBeyondCdfUnderflow() {
+        // Compare both signs of log moneyness. At this scale the unweighted normal
+        // probabilities underflow but the option price is still representable.
+        for (boolean call : List.of(false,true)) {
+            var f = new Input(PricingModelType.BLACK_76,call,call?1e200:1.5e200,call?1.5e200:1e200,1,0,0);
+            assertEquals(5.38739610067445e-130,prepare(f).price(.0105),1e-141);
+            assertEquals(5.592876813090768e-118,prepare(f).price(.0107),1e-129);
+        }
+    }
+
     @Test void absoluteDatesRebaseDiscountFactorsAndDoNotRollTenors() {
         var later = T.plus(Duration.ofDays(10));
         var rate = new Curve(Kind.RATE,"absolute","INR",Quote.DISCOUNT_FACTOR,T,END,T,T,

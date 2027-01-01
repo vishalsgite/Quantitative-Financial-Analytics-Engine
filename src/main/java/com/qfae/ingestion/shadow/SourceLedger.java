@@ -65,6 +65,20 @@ final class SourceLedger {
                 cut,cut,id,cut,cut).stream().findFirst();
     }
 
+    /** Require a single configured publisher on the independently ACL-restricted source topic.
+     * Body identity is checked against an explicit issuer grant. Neither creates analytical authority. */
+    void authorizedNotice(ConsumerRecord<String,String> record, String publisher) {
+        var headers = record.headers().headers("mbdc.publisher.v1").iterator();
+        require(publisher.matches("[A-Za-z0-9_.-]{1,96}") && headers.hasNext()
+                && java.util.Arrays.equals(headers.next().value(),
+                        publisher.getBytes(java.nio.charset.StandardCharsets.US_ASCII)) && !headers.hasNext());
+        accept(0,record);
+        jdbc.update("""
+                INSERT INTO shadow_notice_origin(topic,partition_id,physical_offset,publisher)
+                VALUES(?,?,?,?)
+                """,record.topic(),record.partition(),record.offset(),publisher);
+    }
+
     void accept(int schema, ConsumerRecord<String,String> record) {
         try {
             JsonNode doc = json.readTree(record.value());

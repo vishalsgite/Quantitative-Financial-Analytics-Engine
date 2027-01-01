@@ -1,5 +1,38 @@
 # Data and event contracts
 
+## Verified private incidents and dated inputs
+
+On the notice reader only, a nonblank `qfae.evidence.notice-publisher` requires
+exactly one matching `mbdc.publisher.v1` header. The V32 owner-managed grant
+binds topic, publisher, kind, source, issuer, policy, exact stream, independent
+receiver and half-open time range. The notice availability and recorded position
+must both be in scope. The origin, input position and durable projection prefix
+share a transaction. A rejected notice must leave the prefix unadvanced. A
+physical retry can prove another position without authorizing a second revision.
+A blank configuration preserves legacy intake. Such intake alone cannot close
+a verified incident. A topic ACL binding remains an independent deployment gate.
+
+The private receiver reads committed deliveries, then records the UTF-8 wire
+SHA-256, exact position, target revision and notice key in `shadow_incident_ack`.
+The database attaches its own time and session user. A mismatched scope, wrong
+role, pending successor or superseded evidence cannot qualify. Query
+`shadow_incident_state` per affected target. Acknowledgement never restores
+permissions, changes exchange time or proves consumer business action.
+Read [the operator sequence](../verification/VYT-E2E-FINAL-FIX-01/README.md).
+
+Option and future prices must be positive integral multiples of their pinned
+decimal tick. Check both correction images and historical bars. Indices use
+their separate convention. Keep observations, trades and book state distinct.
+For adjacent admissible OI observations in contracts at a dated multiplier
+change, attribute quantity change at the previous multiplier, then the lot
+effect on current quantity. Report reevaluation and assumption changes separately.
+Preserve coverage gaps and signed scenario assumptions. Do not infer trading
+flow or a dealer position from an unsigned market total.
+
+## Private historical model decisions
+
+An optional `research.adaptive` block enables model-study-v4 in the private historical worker. Each cut carries a `decision`, its earlier decision revision and the exact temporal validation boundary. The parent capture pins the job, authority, knowledge, approved dataset and correction predecessor. A withdrawal carries no reconstruction. Legacy requests omit the extension and keep their existing wire representation. The policy cannot set the serving pricing model. See [policy, controls and limitations](../verification/VYT-E2E-FINAL-FIX-01/adaptive-study.md).
+
 ## PRE-LIVE-01-R1 continuity rules
 
 History readers exclude SUPERSEDED siblings before ranking by the requested knowledge cut. The ranked capture must be COMPLETE, sent and projected with matching bytes. A pending correction or withdrawal blocks obsolete reads. A newly serialized historical position mark writes pnlPerLongUnit before pnlPerSignedLot after its components. The history mapper alone applies that order. Retained bytes and revision determinants stay immutable.

@@ -121,6 +121,11 @@ public final class BlackScholesFormula {
         }
 
         private double extrinsic(double w, double center, double d1, double d2) {
+            // At 37 standard deviations both tails approach the binary64 subnormal range.
+            // Rounding them separately before multiplying by the coordinate can reverse
+            // their order and abort a valid IV search far from its eventual root.
+            double near = Math.abs(center) - .5 * w;
+            if (near >= 37) return farTailExtrinsic(near, w);
             if (w < 1e-4 && Math.abs(center) <= 8) {
                 // Integrate the density over the narrow CDF interval before subtracting the carry spread.
                 double z = -Math.abs(center);
@@ -134,6 +139,23 @@ public final class BlackScholesFormula {
             if (result >= 0) return result;
             if (result >= -8 * Math.ulp(first)) return 0;
             throw new ArithmeticException("Negative time value outside roundoff budget");
+        }
+
+        private double farTailExtrinsic(double near, double w) {
+            if (!Double.isFinite(near)) return 0;
+            // The two discounted densities are equal. Factor out the common density
+            // and evaluate R(near)-R(near+w) for Mills ratio R by divided differences of
+            // the Laplace fraction. This retains the interval even if near+w rounds to near.
+            double far = near + w;
+            double left = near, right = far, slope = 1;
+            for (int j = 8; j > 0; j--) {
+                slope = 1 - j * slope / left / right;
+                left = near + j / left;
+                right = far + j / right;
+            }
+            double base = moneyness <= 0 ? x : k;
+            double logDensity = Math.log(base) - .5 * near * near - .5 * Math.log(2 * Math.PI);
+            return Math.exp(logDensity + Math.log(w) + Math.log(slope) - Math.log(left) - Math.log(right));
         }
 
         private double width(double vol) {

@@ -1,0 +1,25 @@
+# Coordinated offline candidate · VYT-E2E-FINAL-FIX-01
+
+Use only for restricted synthetic testing. BSS remains the session owner. The matching MBDC revision must apply V68 and independently qualify its instrument master, exchange calendar, counter origins, field rights and trade grid. A numerical match cannot certify completeness.
+
+## Private readers and incident handling
+
+Apply V32 before opting in to qfae.evidence.notice-publisher. Retain the established default for existing consumers. Bind an immutable shadow_notice_issuer to the reviewed topic, source, publisher, issuer, stream, policy, kind and receiver. Enforce real publisher identity using broker ACLs. A header alone is insufficient. Do not infer identity for missing or duplicated headers. Require independent reviewer privileges and compare successor bytes and physical position before recording acknowledgement. Preserve revisions and pending effects through restart. If mixed-version readers are present withhold new traffic, retain additive tables and recover forward.
+
+Run FF01-20270101-225908 exercised the MBDC producer, a local Kafka broker, QFAE ledger, review and private successor, SQL state and a separate read-committed witness. A forced stop after the first SQL commit resumed at offset one. A repeat did not create a second logical effect. Three physical deliveries, two logical resolutions, four private effects and two acknowledged successors were observed. Other issuer kinds, deployed credentials and external operational closure remain separate tests.
+
+The normalized-byte witness replayed nine records from the paired fixture. One parent and six contracts passed 18 IV and 144 sensitivity comparisons. The surface remained partial. Quarantine off-grid historical prices and both malformed correction images. Do not treat provider units as qualified without the corresponding grant. The dated exposure control separated risk, holdings and the 65 to 75 multiplier change across thirteen dimensions. Client error and encoder checks used synthetic markers.
+
+## Research and current work
+
+[Adaptive study](adaptive-study.md) documents the private versioned historical entry point, causal holdouts, calibration gates and examples. Enable only after upgrading private readers. Baseline coordinate selection and public serving stay unchanged. A regime can justify evaluation. It cannot prove model superiority. Historical evidence is assessed at approved knowledge time. No live parameter cache or forecasting promotion was introduced.
+
+Retain the 25 s automatic and 58 s explicit budgets. All six 1,000/s automatic controls (one and two workers with quiet, unrestricted competing or CPU-restricted competing research) delivered 96/96 original parents with 384 linked positions on both observers. All three interrupted explicit controls matched 192 physical deliveries to 96 logical obligations. The smallest measured remainder from visible contributing events was 8.56 s with unrestricted research and 16.06 s when a separate synthetic research process used two logical CPUs at reduced priority. Use separate bounded research capacity for rehearsal and measure anew on the target host. Host variation, inactive downstream services and absent real-provider timing limit this evidence.
+
+For isolated reproduction use the application and dependency fingerprints, offline Maven profile and synthetic observers in the FF01 engineering package. From a prepared disposable root use `python -B tools/paired.py ops4` and `python -B tools/chainwire.py wirecut4 u1`, followed by `python -B tools/wireoracle.py wirecut4 u1`. Always choose fresh destination tags on replay. The independent pricing, Monte Carlo, QuantLib, ownership, adverse attempts and residual registers are external evidence. Live activation remains out of scope.
+
+## Numerical and timing controls
+
+The last clean offline build passed 468 test occurrences with the single live-dependent skip. The independent verification included 420 prices, five repeatable Monte Carlo families and 15,796 / 31,568 / 4,288 QFAE-10 to QFAE-12 checks. Earlier controls which inspect legacy shapes or use another convention remain in the evidence. A 90-digit reference covered a subnormal failure in the tail of the normal distribution. The adaptive witness recorded 118 cut decisions across 22 requests. Analytical pricing accounted for 87 decisions, SABR for 11 and no model for 20. See the private study for limits on calibration and historical comparison.
+
+The separate 48-token exercise scheduled 500 option events and 20 context events per second for 240 s. Of 124,800 submissions, 124,799 occurred by offer end and all were acknowledged. The original 96 parents and 2,112 children met the 25 s policy. The 6,336 IV and 50,688 Greek contrasts exclude the two later withheld cuts. Correcting the observer's fixed 128 s cap and separating stale post-offer cuts did not change a product clock. A withdrawal offered first to the OPS-09 reader was rejected at prefix zero. Cold replay from an intact ordered log preserved earlier views.

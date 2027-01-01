@@ -27,6 +27,7 @@ public class HistoryRehearsal {
         var jar=Path.of(argv[1]).toAbsolutePath();
         String url=argv[2];
         assertTrue(url.matches("jdbc:postgresql://127[.]0[.]0[.]1:[0-9]+/qfae_chain_test"));
+        boolean adaptive=argv.length==4 && "adaptive".equals(argv[3]);
         boolean research=argv.length==4 && "research".equals(argv[3]);
         boolean portfolio=argv.length==4 && "portfolio".equals(argv[3]);
         boolean analytics=argv.length==4 && "analytics".equals(argv[3]);
@@ -36,6 +37,7 @@ public class HistoryRehearsal {
         boolean micro=argv.length==4 && "micro".equals(argv[3]);
         boolean enabled=micro || argv.length==4 && "positioning".equals(argv[3]);
         var job=enabled ? PositioningTest.matched() : example(4,3,2,0,null,0);
+        if(adaptive) job=AdaptiveStudyTest.task(0,null);
         if(research) job=ResearchTest.job(0,null);
         if(portfolio) job=PortfolioTest.job(0,null);
         if(analytics) job=StudyTest.job(0,null);
@@ -46,6 +48,7 @@ public class HistoryRehearsal {
         var initial=save(job,root);
         var second=example(4,3,2,1,initial,0);
         var next=enabled ? PositioningTest.enable(second,"ONE_DAY") : second;
+        if(adaptive) next=AdaptiveStudyTest.task(1,initial);
         if(research) next=ResearchTest.job(1,initial);
         if(portfolio) next=PortfolioTest.job(1,initial);
         if(analytics) next=StudyTest.job(1,initial);
@@ -66,7 +69,7 @@ public class HistoryRehearsal {
             captures.add(current);
             unique.add(save(current,root));
         }
-        var revoked=change(example(4,3,2,captures.size(),unique.getLast(),0),x->{
+        var revoked=change(example(adaptive?12:4,3,adaptive?1:2,captures.size(),unique.getLast(),0),x->{
             x.put("withdraw",true);
             x.putArray("slices");
         });
@@ -83,6 +86,9 @@ public class HistoryRehearsal {
             sql.execute("create schema "+schema);
             sql.execute("set search_path to "+schema);
             try(var in=HistoryWorker.class.getResourceAsStream("/db/migration/V28__private_history.sql")) {
+                sql.execute(new String(Objects.requireNonNull(in).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if(adaptive) try(var in=HistoryWorker.class.getResourceAsStream("/db/migration/V31__history_superseded_captures.sql")) {
                 sql.execute(new String(Objects.requireNonNull(in).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
             }
             var local=new HistoryWorker(sql,new TransactionTemplate(new DataSourceTransactionManager(db)),root,LIMITS);

@@ -46,7 +46,9 @@ final class ExposureHistory {
     record Concentration(Double centroid,Double hhi,List<Double> top,Map<Double,Double> share) {}
     record Motion(double change,double velocity,Double acceleration,Double centroidChange,Double redistribution) {}
     record Migration(String status,Instant baseline,int matched,List<UUID> entered,List<UUID> left,
-                     Map<Risk,Motion> movement,Map<String,Double> gammaDrivers) {}
+                     Map<Risk,Motion> movement,Map<String,Double> gammaDrivers,
+                     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+                     Map<UUID,DatedExposure.Change> terms) {}
     record Holding(Bucket bar,Bucket context,HistoryPricing.Leg leg,double vol,ChainCut.QuantityEvidence proof,
                    double units,Map<Risk,Double> raw,Curve curve,Row row) {}
     record Frame(Instant at,Map<UUID,Holding> members,Cut result) {}
@@ -139,7 +141,7 @@ final class ExposureHistory {
                 bounds.put(risk,bound);
                 if(bound>0) distribution.put(risk,concentration(current.values(),risk,bound,r.topK));
             }
-            var migration=migrate(current,previous,at,complete,bounds,distribution,calendar);
+            var migration=migrate(job,current,previous,at,complete,bounds,distribution,calendar);
             var scenarios=new ArrayList<Hedge.Result>();
             if(complete) for(var assumption:r.assumptions)
                 scenarios.add(Hedge.run(job,assumption,current,books,previous,migration));
@@ -164,7 +166,7 @@ final class ExposureHistory {
         return new Concentration(map.entrySet().stream().mapToDouble(e->e.getKey()*e.getValue()).sum(),
                 map.values().stream().mapToDouble(x->x*x).sum(),leaders,map);
     }
-    private static Migration migrate(Map<UUID,Holding> current,Frame prior,Instant at,boolean complete,
+    private static Migration migrate(HistoryBatch job,Map<UUID,Holding> current,Frame prior,Instant at,boolean complete,
                                      Map<Risk,Double> bounds,Map<Risk,Concentration> distribution,
                                      Map<String,NavigableSet<Instant>> calendar) {
         var old=prior==null ? Map.<UUID,Holding>of() : prior.members;
@@ -173,13 +175,19 @@ final class ExposureHistory {
         var motion=new EnumMap<Risk,Motion>(Risk.class);
         var drivers=new TreeMap<String,Double>();
         int count=0;
+        var terms=new TreeMap<UUID,DatedExposure.Change>();
         for(var e:current.entrySet()) {
             var a=old.get(e.getKey());
             var b=e.getValue();
             if(a!=null && a.proof.equals(b.proof) && adjacent(b.bar,b.context,a,calendar)) count++;
+            else if (complete && a!=null && entered.isEmpty() && left.isEmpty()) {
+                var change=DatedExposure.compare(job,a,b,calendar);
+                if (change!=null) terms.put(e.getKey(),change);
+            }
         }
         String status=!complete ? "COVERAGE" : prior==null ? "INITIAL" : !entered.isEmpty() || !left.isEmpty()
-                ? "MEMBERSHIP" : count!=current.size() ? "TERMS_SOURCE_OR_GAP" : "MATCHED";
+                ? "MEMBERSHIP" : count==current.size() ? "MATCHED"
+                : count+terms.size()==current.size() ? "DATED_TERMS" : "TERMS_SOURCE_OR_GAP";
         if(status.equals("MATCHED")) {
             double dt=seconds(prior.at,at);
             for(var risk:Risk.values()) {
@@ -198,7 +206,7 @@ final class ExposureHistory {
             for(var e:current.entrySet()) explain(old.get(e.getKey()),e.getValue(),drivers);
             drivers.put("RESIDUAL",motion.get(Risk.GAMMA).change-drivers.values().stream().mapToDouble(x->x).sum());
         }
-        return new Migration(status,prior==null ? null : prior.at,count,entered,left,motion,drivers);
+        return new Migration(status,prior==null ? null : prior.at,count,entered,left,motion,drivers,terms);
     }
     private static void explain(Holding a,Holding b,Map<String,Double> drivers) {
         Input start=a.leg.input(),end=b.leg.input();

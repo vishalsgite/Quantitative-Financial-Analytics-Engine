@@ -15,9 +15,17 @@ import java.util.regex.Pattern;
 public final class JsonLinesEncoder extends EncoderBase<ILoggingEvent> {
 
     private static final Pattern TRACE_ID = Pattern.compile("[0-9]{10}");
-    private static final Pattern SECRET = Pattern.compile(
-            "(?i)(authorization\\s*[:=]\\s*(?:bearer\\s+)?|(?:password|api[_-]?key|secret|access[_-]?token)\\s*[:=]\\s*)[^\\s,;]+"
-    );
+    // Suppress the entire payload. Field-level replacements cannot safely handle nested
+    // JSON, escaped JSON, query parameters or whitespace inside quoted values.
+    private static final Pattern SENSITIVE = Pattern.compile(
+            "(?i)[{}?]|\\b(?:authorization|bearer|password|secret|cookie|api[ _-]?key|"
+                    + "(?:access|refresh|id)[ _-]?token|response[ _-]?body|request[ _-]?body)\\b");
+    private static final Map<String, Pattern> CONTEXT = Map.of(
+            "spanId", Pattern.compile("[0-9a-fA-F]{16}"),
+            "parentSpanId", Pattern.compile("[0-9a-fA-F]{16}"),
+            "traceparent", Pattern.compile("[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}"),
+            "eventId", Pattern.compile("[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"),
+            "instrumentToken", Pattern.compile("[0-9]{1,19}"));
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String service = System.getenv().getOrDefault("QFAE_LOG_SERVICE", "QFAE");
     private final String environment = System.getenv().getOrDefault("QFAE_APP_ENVIRONMENT", "local");
@@ -37,10 +45,8 @@ public final class JsonLinesEncoder extends EncoderBase<ILoggingEvent> {
         record.put("message", sanitize(event.getFormattedMessage()));
         record.put("logger", event.getLoggerName());
         new TreeMap<>(mdc).forEach((key, value) -> {
-            if (!key.equals("traceId") && !key.toLowerCase().matches(
-                    ".*(password|secret|api.?key|access.?token|authorization|tracestate|baggage).*")) {
-                record.put(key, sanitize(value));
-            }
+            Pattern allowed = CONTEXT.get(key);
+            if (allowed != null && value != null && allowed.matcher(value).matches()) record.put(key, value);
         });
         if (event.getThrowableProxy() != null) {
             record.put("exceptionType", event.getThrowableProxy().getClassName());
@@ -65,6 +71,6 @@ public final class JsonLinesEncoder extends EncoderBase<ILoggingEvent> {
     }
 
     private String sanitize(String value) {
-        return value == null ? null : SECRET.matcher(value).replaceAll("$1[REDACTED]");
+        return value != null && SENSITIVE.matcher(value).find() ? "[REDACTED]" : value;
     }
 }

@@ -1,5 +1,6 @@
 package com.qfae.ingestion.shadow;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.qfae.pricing.blackscholes.BlackScholesFormula;
 import com.qfae.pricing.blackscholes.BlackScholesFormula.Input;
 import com.qfae.pricing.iv.BrentImpliedVolatilitySolver;
@@ -14,6 +15,7 @@ import static com.qfae.pricing.research.Models.*;
 
 /** Optional, request-scoped private research. No model is fitted or promoted on quote arrival. */
 final class ResearchStudy {
+    private static final org.slf4j.Logger LOG=org.slf4j.LoggerFactory.getLogger(ResearchStudy.class);
     record Limits(int observations,int work,int bytes,int cache) {
         Limits { check(observations>=1 && observations<=4096 && cache>=1 && cache<=100000 && work>=1 && work<=500_000_000 &&
                 bytes>=1 && bytes<=8_000_000,"RESEARCH_LIMITS"); }
@@ -32,7 +34,17 @@ final class ResearchStudy {
                    Parameters law,Budget budget,Simulation.Settings mc,Calibration.Policy fitting,
                    Distribution.Policy recovery,List<UUID> monitor,Extremes.Policy extremes,
                    List<Reaction.Release> releases,List<Reaction.Expectation> expectations,
+                   List<Dividend> cash,List<Family> stress,Map<String,Parameters> overrides,Validation validation,Limits limits,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) AdaptiveStudy.Policy adaptive) {
+        Request(String version,Instant known,List<Instant> cuts,List<UUID> instruments,List<Family> families,
+                   Parameters law,Budget budget,Simulation.Settings mc,Calibration.Policy fitting,
+                   Distribution.Policy recovery,List<UUID> monitor,Extremes.Policy extremes,
+                   List<Reaction.Release> releases,List<Reaction.Expectation> expectations,
                    List<Dividend> cash,List<Family> stress,Map<String,Parameters> overrides,Validation validation,Limits limits) {
+            this(version,known,cuts,instruments,families,law,budget,mc,fitting,recovery,monitor,extremes,
+                    releases,expectations,cash,stress,overrides,validation,limits,null);
+        }
+
         Request {
             cuts=List.copyOf(cuts); families=List.copyOf(families); instruments=List.copyOf(instruments);
             releases=List.copyOf(releases); expectations=List.copyOf(expectations); monitor=List.copyOf(monitor);
@@ -72,7 +84,8 @@ final class ResearchStudy {
     record Cut(UUID logical,UUID revision,Instant at,String status,String surface,List<Row> observations,
                List<Score> comparison,List<ShapeChecks.Diagnostic> shape,List<CalibrationRun> calibrations,List<Distribution.Law> densities,
                List<Distribution.Local> local,List<ResearchPortfolio.Analysis> packages,
-               Reaction.Panel market,List<Verification> checks,Map<String,String> exclusions) {}
+               Reaction.Panel market,List<Verification> checks,Map<String,String> exclusions,
+               @JsonInclude(JsonInclude.Include.NON_NULL) AdaptiveStudy.Decision decision) {}
     record Report(String formula,String measure,UUID datasetRevision,Instant knowledge,String policy,
                   Request settings,List<Cut> cuts,long charged,int cached,int evaluations) {}
     private record Cache(Family family,Input input,Parameters law) {}
@@ -87,6 +100,8 @@ final class ResearchStudy {
     final HistoryBatch job;
     final PortfolioStudy.Report portfolios;
     private final String policy;
+    private final AdaptiveStudy adaptive;
+    private final Map<String,long[]> times=new TreeMap<>();
     private final SurfaceHistory.Index quotes;
     private final Reaction reactions;
     private final BrentImpliedVolatilitySolver solver;
@@ -95,6 +110,7 @@ final class ResearchStudy {
     private String exhausted;
 
     private String formula() {
+        if(settings.adaptive()!=null) return "model-study-v4";
         return settings.monitor().isEmpty() ? "model-study-v2" : "model-study-v3";
     }
 
@@ -118,6 +134,7 @@ final class ResearchStudy {
             ends.put(day.segment()+"/"+day.from(),day.to());
         quotes=job.advanced()==null?null:new SurfaceHistory.Index(tape,job.advanced());
         reactions=new Reaction(this,byId.values(),advanced,quotes);
+        adaptive=settings.adaptive()==null?null:new AdaptiveStudy(job,byId,advanced);
         var p=job.policy();
         solver=new BrentImpliedVolatilitySolver(p.iterations(),p.tolerance(),p.volMin(),p.volMax(),p.volRadius());
     }
@@ -137,6 +154,9 @@ final class ResearchStudy {
         var report=new Report(e.formula(),"CONDITIONAL_Q_AND_SEPARATE_DESCRIPTIVE/"+job.view(),
                 job.revisionId(),job.knowledge(),e.policy,e.settings,List.copyOf(results),e.work,e.hits,e.prices.size());
         check(HistoryWorker.bytes(report).length<=e.settings.limits.bytes,"MODEL_OUTPUT_LIMIT");
+        // Wall time is diagnostic. Never put it into a financial identity or deterministic replay payload.
+        e.times.forEach((family,cost)->LOG.info("history study={} family={} invocations={} elapsedNs={}",
+                e.policy,family,cost[0],cost[1]));
         return report;
     }
     // Family-level numerical abstention can catch an exception. Budget failure
@@ -153,8 +173,15 @@ final class ResearchStudy {
         work+=cost;
     }
     static boolean stochastic(Family f) { return f.name().endsWith("_MC"); }
-    private long cost(Family f) {
-        var b=settings.budget;
+    private long cost(Family f) { return cost(settings,f); }
+    static long fitUnits(Calibration.Policy p) { return p.starts()*(1L+7L*p.iterations())+8; }
+
+    static long cost(Request request,Family f) {
+        if(stochastic(f)) {
+            var mc=request.mc;
+            return (mc.antithetic()?2L:1)*mc.samples()*(1L+mc.steps());
+        }
+        var b=request.budget;
         return switch(f) {
             case HESTON,BATES,KOU -> 2L*b.panels()+1;
             case CRR -> 1L*b.steps()*b.steps();
@@ -194,19 +221,26 @@ final class ResearchStudy {
                 d.vega()>0?abs(e)/d.vega():null,quote?e/(d.ask()-d.bid()):null,
                 quote?v.price()>=d.bid() && v.price()<=d.ask():null,v.error(),v.terms(),mc);
     }
-    private Comparison model(Family family,Calibration.Datum d,Double iv,List<Simulation.Cash> dividends) {
+    private void record(String method,long start) {
+        var sample=times.computeIfAbsent(method,k->new long[2]);
+        sample[0]++;
+        sample[1]+=System.nanoTime()-start;
+    }
+    private Comparison model(Family family,Calibration.Datum d,Double iv,List<Simulation.Cash> dividends,Parameters law) {
         String name=dividends.isEmpty()?family.name():"CASH_GBM_MC";
+        long started=adaptive==null?0:System.nanoTime();
         try {
             Simulation.Estimate mc=null;
             Value v;
             if(stochastic(family)) {
                 mc=simulate(family,List.of(new Simulation.Contract(d.input(),1)),dividends);
                 v=new Value(mc.price(),mc.error(),mc.paths(),mc.method());
-            } else v=value(family,d.input(),settings.law);
+            } else v=value(family,d.input(),law);
             return compare(name,d,iv,v,mc);
         } catch(IllegalArgumentException | ArithmeticException e) { return failed(name,e.getMessage()); }
+        finally { if(adaptive!=null) record(name,started); }
     }
-    private void fit(boolean h,Instant expiry,List<Calibration.Datum> data,String split,List<CalibrationRun> out) {
+    private void fit(boolean h,Instant at,Instant expiry,List<Calibration.Datum> data,String split,List<CalibrationRun> out) {
         var p=settings.fitting;
         var train=new ArrayList<Calibration.Datum>();
         var test=new ArrayList<Calibration.Datum>();
@@ -220,9 +254,14 @@ final class ResearchStudy {
             };
             (held?test:train).add(d);
         }
-        debit((long)data.size()*(p.starts()*(1L+7L*p.iterations())+8)*cost(h?Family.HESTON:Family.SABR));
+        var family=h?Family.HESTON:Family.SABR;
+        debit((long)data.size()*fitUnits(p)*cost(family));
+        // Keep held strike and tenor audits on the original independent starts.
+        var seed=adaptive!=null && split.equals("FULL")?adaptive.seed(family,expiry,at):settings.law;
+        long started=adaptive==null?0:System.nanoTime();
         out.add(new CalibrationRun(h?"HESTON":"SABR",split,expiry,
-                Calibration.fit(h,settings.law,settings.budget,p,train,test)));
+                Calibration.fit(h,seed,settings.budget,p,train,test)));
+        if(adaptive!=null) record(h?"FIT_HESTON":"FIT_SABR",started);
     }
     private void verify(List<Verification> out,UUID bar,Input i) {
         var v=settings.validation;
@@ -243,6 +282,12 @@ final class ResearchStudy {
         var logical=CutIdentity.id(job.series(),"model-cut",at,job.policy().pricingFrame());
         var excluded=new TreeMap<String,String>();
         var surface=fits.get(at);
+        if(adaptive!=null) adaptive.begin(at,chains.getOrDefault(at,List.of()),surface);
+        String restriction=adaptive==null?null:adaptive.restriction();
+        if(restriction!=null) {
+            surface=null;
+            excluded.put("SELECTION",restriction);
+        }
         var slices=new TreeMap<Instant,SmileCalibration.Curve>();
         var densities=new ArrayList<Distribution.Law>();
         var local=new ArrayList<Distribution.Local>();
@@ -258,7 +303,8 @@ final class ResearchStudy {
         }
         boolean authorized=!settings.known.isAfter(at) && !settings.known.isAfter(job.knowledge());
         SmileCalibration.Curve previous=null;
-        if(authorized) for(var chain:chains.getOrDefault(at,List.of())) {
+        boolean allowed=authorized && restriction==null;
+        if(allowed) for(var chain:chains.getOrDefault(at,List.of())) {
             var c=slices.get(chain.expiry());
             if(chain.options().isEmpty()) { excluded.put(chain.expiry().toString(),chain.status()); previous=null; continue; }
             if(c!=null && settings.recovery!=null && c.ssvi().valid()) {
@@ -298,7 +344,10 @@ final class ResearchStudy {
                 var d=new Calibration.Datum(i,market,tick,iv==null?0:BlackScholesFormula.prepare(i).vega(iv),bid,ask);
                 if(iv!=null && iv>0) sample.add(d);
                 var list=new ArrayList<Comparison>();
-                for(var f:settings.families) list.add(model(f,d,iv,List.of()));
+                for(var f:settings.families) {
+                    var law=adaptive==null?settings.law:adaptive.parameters(f,chain.expiry(),at);
+                    list.add(law==null?failed(f.name(),adaptive.reason(f)):model(f,d,iv,List.of(),law));
+                }
                 if(!settings.cash.isEmpty()) {
                     var drops=new ArrayList<Simulation.Cash>();
                     boolean pending=false;
@@ -308,7 +357,7 @@ final class ResearchStudy {
                         else drops.add(new Simulation.Cash(HistoryPricing.years(at,a.ex),a.amount));
                     }
                     if(pending || drops.isEmpty()) list.add(failed("CASH_GBM_MC","NO_QUALIFIED_CASH"));
-                    else list.add(model(Family.GBM_MC,d,iv,drops));
+                    else list.add(model(Family.GBM_MC,d,iv,drops,settings.law));
                 }
                 if(c!=null) for(boolean joint:new boolean[]{false,true}) {
                     var fit=joint?c.ssvi():c.svi();
@@ -327,29 +376,35 @@ final class ResearchStudy {
                 String group=(abs(dist)<=tick?"AT_FORWARD":dist>0?"ITM":"OTM")+"/"+(bid==null?"CLOSE":"BOOK")+
                         "/"+(b.start().equals(b.session())?"OPEN":at.equals(sessionEnd)?"CLOSE":"INTERIOR")+
                         "/"+(b.expiry().equals(sessionEnd)?"EXPIRY":"NONFINAL")+
-                        "/"+(released?"RELEASE_KNOWN":"NO_RELEASE_EVIDENCE")+"/"+regimes.getOrDefault(at,"UNCLASSIFIED");
+                        "/"+(released?"RELEASE_KNOWN":"NO_RELEASE_EVIDENCE")+"/"+
+                        (adaptive==null?regimes.getOrDefault(at,"UNCLASSIFIED"):adaptive.classification());
+                if(adaptive!=null) group=adaptive.group(l,group);
                 observations.add(new Row(l.bar(),id,i.model()==com.qfae.pricing.model.PricingModelType.BLACK_76?
                         chain.future():chain.spot(),chain.expiry(),i,market,tick,iv,bid,ask,
                         point==null?null:point.id(),group,List.copyOf(list)));
             }
             if(settings.fitting!=null && !sample.isEmpty()) {
-                if(settings.families.contains(Family.SABR)) for(String split:List.of("FULL","STRIKE"))
-                    fit(false,chain.expiry(),sample,split,calibrated);
+                if(settings.families.contains(Family.SABR) && (adaptive==null || adaptive.fitDue(Family.SABR))) for(String split:List.of("FULL","STRIKE"))
+                    fit(false,at,chain.expiry(),sample,split,calibrated);
                 pooled.addAll(sample);
             }
         }
-        if(authorized && !pooled.isEmpty() && settings.families.contains(Family.HESTON))
-            for(String split:List.of("FULL","STRIKE","MATURITY")) fit(true,null,pooled,split,calibrated);
-        if(authorized && settings.validation!=null && checks.isEmpty())
+        if(allowed && !pooled.isEmpty() && settings.families.contains(Family.HESTON)
+                && (adaptive==null || adaptive.fitDue(Family.HESTON)))
+            for(String split:List.of("FULL","STRIKE","MATURITY")) fit(true,at,null,pooled,split,calibrated);
+        if(allowed && settings.validation!=null && checks.isEmpty())
             excluded.put("GENERATOR","NO_MATCHING_VALIDATION_INPUT");
-        if(authorized) for(var id:settings.instruments) if(!seen.contains(id)) excluded.put(id.toString(),"NO_CHAIN");
-        var packages=authorized?ResearchPortfolio.at(this,at):List.<ResearchPortfolio.Analysis>of();
-        var panel=authorized?reactions.at(at,chains.getOrDefault(at,List.of())):null;
-        String status=!authorized?"PARAMETERS_NOT_AVAILABLE":observations.isEmpty()?"NO_ELIGIBLE_OPTIONS":"RESEARCH_ONLY";
+        if(allowed) for(var id:settings.instruments) if(!seen.contains(id)) excluded.put(id.toString(),"NO_CHAIN");
+        var packages=allowed?ResearchPortfolio.at(this,at):List.<ResearchPortfolio.Analysis>of();
+        var panel=allowed?reactions.at(at,chains.getOrDefault(at,List.of())):null;
+        String status=!authorized?"PARAMETERS_NOT_AVAILABLE":restriction!=null?"WITHHELD":observations.isEmpty()?"NO_ELIGIBLE_OPTIONS":"RESEARCH_ONLY";
         var revision=CutIdentity.id(logical,policy,job.revisionId(),job.cause(),job.knowledge(),reference,status,
                 observations,calibrated,densities,local,packages,panel,checks,excluded);
-        return new Cut(logical,revision,at,status,reference,List.copyOf(observations),scores(observations),ShapeChecks.of(observations,settings.budget.precision()),
-                List.copyOf(calibrated),List.copyOf(densities),List.copyOf(local),packages,panel,List.copyOf(checks),excluded);
+        var shape=ShapeChecks.of(observations,settings.budget.precision());
+        var decision=adaptive==null?null:adaptive.decide(at,observations,shape,calibrated,policy,authorized);
+        if(decision!=null) revision=CutIdentity.id(revision,decision);
+        return new Cut(logical,revision,at,status,reference,List.copyOf(observations),scores(observations),shape,
+                List.copyOf(calibrated),List.copyOf(densities),List.copyOf(local),packages,panel,List.copyOf(checks),excluded,decision);
     }
     private static List<Score> scores(List<Row> rows) {
         var grouped=new TreeMap<String,List<Comparison>>();

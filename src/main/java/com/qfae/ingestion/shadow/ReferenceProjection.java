@@ -20,6 +20,9 @@ class ReferenceProjection {
     @org.springframework.beans.factory.annotation.Autowired
     private ProjectionArchive archive=ProjectionArchive.NONE;
 
+    @Value("${qfae.evidence.notice-publisher:}")
+    private String publisher = "";
+
     private final String brokers;
     private final Map<Integer,String> topics;
     private final Duration budget;
@@ -63,7 +66,10 @@ class ReferenceProjection {
     private KafkaMessageListenerContainer<String,String> reader(int schema) {
         return ShadowChainProjection.listener(topics.get(schema),brokers,
                 new ProjectionProof(brokers,jdbc,new TransactionTemplate(tx),budget,archive),
-                r -> inputs.accept(schema,r));
+                r -> {
+                    if (schema==0 && !publisher.isBlank()) inputs.authorizedNotice(r,publisher);
+                    else inputs.accept(schema,r);
+                });
     }
 
     @Bean KafkaMessageListenerContainer<String,String> noticeEvidence() { return reader(0); }

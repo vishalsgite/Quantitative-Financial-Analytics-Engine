@@ -171,7 +171,7 @@ class RevisionQueueTest {
             var db=new JdbcTemplate(new DriverManagerDataSource(test,"postgres",""));
             try (var files=Files.list(Path.of("src/main/resources/db/migration"))) {
                 for (var file:files.filter(p->p.getFileName().toString().matches(
-                        "V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25|26|27)__.*"))
+                        "V(7|8|9|10|12|13|14|16|17|18|21|22|23|24|25|26|27|30|32)__.*"))
                         .sorted(Comparator.comparingInt(p->Integer.parseInt(p.getFileName().toString().split("__")[0].substring(1)))).toList())
                     db.execute(Files.readString(file));
             }
@@ -289,7 +289,23 @@ class RevisionQueueTest {
             assertEquals(rv(102),before.at("/run/result/intradayRealizedVariance").asDouble(),1e-14);
             for (int i=0;i<2;i++) {
                 var input=new ConsumerRecord<>("source",0,++offset,"review/"+root,raw);
-                tx.executeWithoutResult(s->ledger.accept(0,input));
+                if (family.equals("history")) {
+                    input.headers().add("mbdc.publisher.v1", "fixture".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                    if (i==0) {
+                        assertThrows(IllegalArgumentException.class,
+                                ()->tx.executeWithoutResult(s->ledger.authorizedNotice(input,"another")));
+                        assertThrows(org.springframework.dao.DataAccessException.class,
+                                ()->tx.executeWithoutResult(s->ledger.authorizedNotice(input,"fixture")));
+                        assertNotNull(read(db,id,Instant.now()));
+                        db.update("insert into shadow_notice_issuer values('source','fixture','HISTORY',?,?,?,?,"+
+                                "'independent_reader',?::timestamptz,now()+interval '1 day')",
+                                msg.at("/request/source").asText(),msg.at("/review/actor").asText(),POLICY,
+                                input.key(),"2000-01-01T00:00Z");
+                    }
+                    tx.executeWithoutResult(s->ledger.authorizedNotice(input,"fixture"));
+                    assertEquals(i+1,db.queryForObject(
+                            "select count(*) from shadow_notice_origin where event_key=?",Integer.class,event));
+                } else tx.executeWithoutResult(s->ledger.accept(0,input));
             }
             assertNull(read(db,id,Instant.now()));
             assertNotNull(read(db,unrelated,Instant.now()));

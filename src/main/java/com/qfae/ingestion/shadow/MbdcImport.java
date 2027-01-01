@@ -14,6 +14,21 @@ import static com.qfae.ingestion.shadow.DhanReference.text;
 /** Decode content-addressed objects only from an operator-installed, read-only MBDC snapshot. */
 final class MbdcImport {
     static final String SCOPE="MBDC_ARCHIVE_V2";
+    // Check market OHLC after resolving amendments. A theoretical value and an index
+    // have no derivative trade grid. Never round an off-grid historical observation.
+    static boolean onGrid(CanonicalObservation.Binding binding, JsonNode row) {
+        if (binding.product()==CanonicalObservation.Product.SPOT) return true;
+        for (String name : List.of("open","high","low","close")) {
+            var node=row.path(name);
+            if (!node.isNumber() && !node.isTextual()) return false;
+            try {
+                var price=new java.math.BigDecimal(node.asText());
+                if (!TradeGrid.valid(binding,price)) return false;
+            } catch (NumberFormatException invalid) { return false; }
+        }
+        return true;
+    }
+
     record Trust(Path directory,Set<String> issuers,int maxBytes,String position) {
         Trust {
             issuers=Set.copyOf(issuers);
@@ -170,6 +185,7 @@ final class MbdcImport {
                             default -> throw new IllegalArgumentException("AMENDMENT");
                         }
                     }
+                    if(reason==null && (!onGrid(binding,row) || !onGrid(binding,raw))) reason="TRADE_GRID_UNQUALIFIED";
                     if(reason!=null) decision.put("exclusion",reason);
                     decision.put("unit",inv.unit);
                     decision.set("permission",JSON.valueToTree(verdict.decision()));

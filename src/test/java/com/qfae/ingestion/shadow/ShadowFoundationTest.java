@@ -834,6 +834,20 @@ class ShadowFoundationTest {
         assertThat(ChainCutAnalytics.basisChange(cut,previousGeneration,spotNow,replacement)).isNull();
     }
 
+    @Test void offGridTradeRetainsRawEvidenceWithoutEconomicEligibility() throws Exception {
+        var reader = new MbdcObservationDecoder(JSON,cutReferences(NOW.plusSeconds(300)));
+        for (String price : List.of("102.03","102.05")) {
+            var tick = JSON.readTree(chainTick(CALL,201L,price,0L));
+            ((ObjectNode) tick.get("payload")).put("lastTradedTimestamp",NOW.minusSeconds(1).toString());
+            var input = new MbdcObservationDecoder.Input(TICKS,0,0,CALL.toString(),NOW.toEpochMilli());
+            var decoded = reader.decode(input,JSON.writeValueAsBytes(tick),NOW);
+            assertThat(decoded.observation()).as(String.valueOf(decoded.disposition())).isNotNull();
+            var observed=decoded.observation();
+            assertThat(((CanonicalObservation.Quote)observed.body()).lastPrice()).isEqualByComparingTo(price);
+            assertThat(observed.quality().eligible()).isEqualTo(price.equals("102.05"));
+        }
+    }
+
     static ReferenceSnapshot cutReferences(Instant expiry) {
         return new ReferenceSnapshot(new ReferenceSnapshot.Manifest("test", List.of(
                 entry(binding(SPOT, "kite", 101, Product.SPOT, null), START, null, START),

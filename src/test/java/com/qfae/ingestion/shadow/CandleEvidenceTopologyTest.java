@@ -2,6 +2,7 @@ package com.qfae.ingestion.shadow;
 
 import static com.qfae.ingestion.shadow.ShadowFoundationTest.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.data.Offset.offset;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -31,6 +32,25 @@ class CandleEvidenceTopologyTest {
     private final ShadowTopology.CutTopics cuts = ShadowTopology.CutTopics.from("qfae-shadow-f1", plan.epoch());
     private final Serdes.StringSerde keys = new Serdes.StringSerde();
     private final Serdes.ByteArraySerde bytes = new Serdes.ByteArraySerde();
+
+    @Test void correctionRecoveryChecksBothImagesAgainstTheEffectiveTick() throws Exception {
+        var decoder = new MbdcObservationDecoder(JSON, references());
+        var end = START.plusSeconds(60);
+        var id = UUID.randomUUID();
+        var prior = bar(START, end, "ONE_MINUTE", 101);
+        var next = bar(START, end, "ONE_MINUTE", 102);
+        var valid = payload(prior, next, 1, id);
+        var request = new CandleEvidenceControl.Request(CALL, "KITE", 201, "ONE_MINUTE", START, end, 0, 1, id, NOW);
+        var job = new CandleEvidenceControl.Job("local", 0, "synthetic", request);
+        var complete = new CandleEvidenceControl.Result(job, "COMPLETE", recovered(valid), NOW);
+        assertThat(decoder.recover(complete)).hasSize(2).allMatch(o -> o.quality().eligible());
+        for (var image : List.of("originalCandle", "correctedCandle")) {
+            var invalid = valid.deepCopy();
+            ((ObjectNode) invalid.get(image)).put("high", new BigDecimal("104.01"));
+            var conflict = new CandleEvidenceControl.Result(job, "COMPLETE", recovered(invalid), NOW);
+            assertThatThrownBy(() -> decoder.recover(conflict)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})

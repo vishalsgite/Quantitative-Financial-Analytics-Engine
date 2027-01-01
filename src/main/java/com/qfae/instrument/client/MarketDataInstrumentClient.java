@@ -62,7 +62,22 @@ public class MarketDataInstrumentClient {
 
     /** Reads the active gateway's immutable manifest pin once at restricted shadow startup. */
     public UpstreamLiveScope fetchLiveScope() {
-        return restClient.get().uri("/api/v1/subscriptions/live-scope").retrieve().body(UpstreamLiveScope.class);
+        try {
+            return restClient.get().uri("/api/v1/subscriptions/live-scope").retrieve().body(UpstreamLiveScope.class);
+        } catch (RuntimeException e) {
+            throw unavailable("live-scope", e);
+        }
+    }
+
+    // Spring HTTP exceptions embed query strings and untrusted response bodies.
+    // Keep only a constant operation and numeric status across the client boundary.
+    private static String status(Exception e) {
+        return e instanceof org.springframework.web.client.RestClientResponseException response
+                ? Integer.toString(response.getStatusCode().value()) : "UNAVAILABLE";
+    }
+
+    private static IllegalStateException unavailable(String operation, Exception e) {
+        return new IllegalStateException("Service 1 " + operation + " unavailable, status=" + status(e));
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -142,7 +157,7 @@ public class MarketDataInstrumentClient {
                     .body(UpstreamMasterVersionDto.class);
             return dto != null && dto.versionId() != null ? Optional.of(dto.toDomain()) : Optional.empty();
         } catch (Exception e) {
-            log.error("Failed fetching active instrument master version from Service 1", e);
+            log.error("Service 1 active-master unavailable, status={}", status(e));
             return Optional.empty();
         }
     }
@@ -161,9 +176,7 @@ public class MarketDataInstrumentClient {
                     .body(new ParameterizedTypeReference<List<LocalDate>>() {});
             return expiries != null ? expiries : Collections.emptyList();
         } catch (Exception e) {
-            log.error("Failed fetching available expiries for underlying [{}] from Service 1", underlying, e);
-            throw new IllegalStateException(
-                    "Service 1 failed fetching derivative expiries for underlying " + underlying, e);
+            throw unavailable("expiries", e);
         }
     }
 
@@ -182,10 +195,7 @@ public class MarketDataInstrumentClient {
                     .body(new ParameterizedTypeReference<List<UpstreamDerivativeContractDto>>() {});
             return chain != null ? chain : Collections.emptyList();
         } catch (Exception e) {
-            log.error("Failed fetching derivative chain for underlying [{}], expiry [{}] from Service 1",
-                    underlying, expiry, e);
-            throw new IllegalStateException(
-                    "Service 1 failed fetching derivative chain for " + underlying + " expiry " + expiry, e);
+            throw unavailable("chain", e);
         }
     }
 
@@ -200,7 +210,7 @@ public class MarketDataInstrumentClient {
                     .body(UpstreamExchangeInstrumentDto.class);
             return Optional.ofNullable(dto);
         } catch (Exception e) {
-            log.debug("Could not resolve token {} via Service 1 /token endpoint: {}", instrumentToken, e.getMessage());
+            log.debug("Service 1 token unavailable, status={}", status(e));
             return Optional.empty();
         }
     }
@@ -219,8 +229,7 @@ public class MarketDataInstrumentClient {
                     .body(UpstreamExchangeInstrumentDto.class);
             return Optional.ofNullable(dto);
         } catch (Exception e) {
-            log.debug("Could not resolve symbol {}:{} via Service 1 /symbol endpoint: {}",
-                    exchange, tradingSymbol, e.getMessage());
+            log.debug("Service 1 symbol unavailable, status={}", status(e));
             return Optional.empty();
         }
     }
